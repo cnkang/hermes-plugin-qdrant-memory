@@ -1,7 +1,7 @@
 # Extra dependencies used by the Linux Python 3.11 model evaluation.
 # Runtime and remote dependencies come from pyproject.toml.
 pytest==9.2.0
-PyYAML==6.0.3
+PyYAML==6.0.4
 requests==2.34.2
 ruamel.yaml==0.19.1
 mcp==2.3.0
