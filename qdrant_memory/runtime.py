@@ -139,7 +139,7 @@ class Runtime:
             group = self._fenced_upsert_group(group)
             if not group:
                 return
-        # Invalidate in-process Owner recall before any possibly accepted remote
+        # Invalidate in-process recall before any possibly accepted remote
         # mutation, including an operation whose acknowledgement is then lost.
         self.mutation_revision += 1
         try:

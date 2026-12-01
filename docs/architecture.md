@@ -99,6 +99,17 @@ and no extraction.
 Prefetch runs in the worker. `prefetch()` itself reads only a matching cached value
 or returns an empty string. Each queued search has a generation. Session/author
 changes invalidate the generation so late results cannot repopulate stale recall.
+The worker reads the results and mutation revision under the Runtime lock. It
+publishes only while the provider attempt, scope, generation and revision still
+match. Foreground delivery checks that same state without the Runtime lock. If
+Shared Recall runs, the final check follows the external lookup and authorization.
+The final revision check is the cache delivery boundary. A local mutation that
+reaches its pre-write revision increment before that check makes older results
+unusable, including when the remote write loses its acknowledgement. A mutation
+that starts after the check can overlap delivery. A cache miss leaves retrieval
+to the worker. The revision applies to one Runtime instance and its writes.
+Maintenance uses the existing writer lease and shutdown rules. External writers
+do not participate in this revision.
 System prompt text and tool schemas remain static throughout the conversation.
 
 ## Pipeline and mutation identity
