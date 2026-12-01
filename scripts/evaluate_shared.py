@@ -368,12 +368,15 @@ def measure(dataset, invoke, shared):
         saved = checked(invoke("qdrant_memory_add", data))
         writes.append((time.perf_counter() - began) * 1000)
         identifiers[memory["id"]] = saved["id"]
-    validate_ids(list(identifiers.values()), "Saved memory IDs")
+    corpus_ids = validate_ids(list(identifiers.values()), "Saved memory IDs")
     for query in dataset["queries"]:
         began = time.perf_counter()
         rows = checked(invoke("qdrant_memory_search", {"query": query["query"]}))["memories"]
         searches.append((time.perf_counter() - began) * 1000)
-        samples.append(quality(rows, {identifiers[key] for key in query["relevant_ids"]}))
+        scores = quality(rows, {identifiers[key] for key in query["relevant_ids"]})
+        if any(row["id"] not in corpus_ids for row in rows):
+            raise ValueError("Search returned an identity outside the evaluation corpus")
+        samples.append(scores)
     return {
         "writes": timings(writes),
         "write_records_per_second": len(writes) / (sum(writes) / 1000),
