@@ -1,8 +1,9 @@
 """Fail-closed scoring for anonymous lifecycle evaluations; no memory I/O."""
 
-import math
 import re
 import unicodedata
+
+from .percentiles import nearest_rank
 
 THRESHOLDS = {"precision": 0.95, "positive_case_recall": 0.9, "recall_at_5": 0.9, "mrr": 0.8}
 
@@ -246,8 +247,8 @@ def latency_summary(values):
     ordered = sorted(values)
     return {
         "samples": len(values),
-        "p50_ms": ordered[(len(ordered) - 1) // 2],
-        "p95_ms": ordered[math.ceil(0.95 * len(ordered)) - 1],
+        "p50_ms": nearest_rank(ordered, 50),
+        "p95_ms": nearest_rank(ordered, 95),
     }
 
 

@@ -11,6 +11,7 @@ from threading import RLock
 
 from .event_quarantine import record_json
 from .models import digest, now, timestamp
+from .percentiles import nearest_rank
 from .retry import safe_error
 
 DELETE_FENCE_PREFIX = "hermes-qdrant-delete-fence-v1:"
@@ -1007,8 +1008,8 @@ class Ledger:
             values.sort()
             result[name] = {
                 "samples": len(values),
-                "p50": values[(len(values) - 1) // 2],
-                "p95": values[min(len(values) - 1, int(len(values) * 0.95))],
+                "p50": nearest_rank(values, 50),
+                "p95": nearest_rank(values, 95),
             }
         return result
 
