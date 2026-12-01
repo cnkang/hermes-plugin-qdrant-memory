@@ -149,3 +149,36 @@ def test_shared_invalid_ranked_identity(row):
         shared.quality([row], {"gold"})
     with pytest.raises(ValueError):
         shared.quality([], set())
+
+
+@pytest.mark.parametrize(
+    "rows,expected,error",
+    [
+        ([{"id": "saved-other"}, {"id": "saved-gold"}], 0.5, None),
+        ([], 0, None),
+        ([{"id": "foreign"}], None, "outside the evaluation corpus"),
+        ([{"id": "saved-gold"}] * 2, None, "duplicate"),
+        ([{"id": "saved-other"}] * 2, None, "duplicate"),
+        ([{}], None, "nonblank string IDs"),
+    ],
+)
+def test_shared_measure_requires_saved_corpus_ids(rows, expected, error):
+    """Check measured identities against saved records without changing relevance scoring."""
+    dataset = {
+        "memories": [{"id": key, "text": f"saved-{key}"} for key in ("gold", "other")],
+        "queries": [{"query": "q", "relevant_ids": ["gold"]}],
+    }
+
+    def invoke(name, args):
+        if name == "qdrant_memory_add":
+            return {"id": args["text"]}
+        assert name == "qdrant_memory_search"
+        return {"memories": rows}
+
+    if error:
+        with pytest.raises(ValueError, match=error):
+            shared.measure(dataset, invoke, True)
+    else:
+        result = shared.measure(dataset, invoke, True)["quality"]
+        assert result == shared.quality(rows, {"saved-gold"})
+        assert result["mrr"] == expected

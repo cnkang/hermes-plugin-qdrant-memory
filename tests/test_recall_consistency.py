@@ -1,10 +1,13 @@
 """Verify private prefetch through the provider and its normal mutation entry points."""
 
 import json
-from threading import Event, Thread
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event, Thread, current_thread
 from types import SimpleNamespace
 
 import pytest
+
+from qdrant_memory.tools import dispatch
 
 from .test_provider import provider
 
@@ -170,3 +173,51 @@ def test_shutdown_and_reinitialization_drop_prepared_recall(memory, tmp_path):
         assert text in warm(reopened)
     finally:
         reopened.shutdown()
+
+
+def test_mutation_during_cache_metric_fences_final_delivery(memory, monkeypatch):
+    """Reject a cached hit superseded during metric recording without foreground I/O."""
+    original = "cats prefer silver tags"
+    replacement = "cats prefer gold tags"
+    identifier = tool(memory, "add", text=original)["id"]
+    assert original in warm(memory)
+    runtime = memory.runtime
+    foreground = current_thread()
+    original_lock = runtime.lock
+    original_measure = memory.ledger.measure
+
+    class WriterOnlyLock:
+        def __enter__(self):
+            assert current_thread() is not foreground, "foreground took Runtime.lock"
+            return original_lock.__enter__()
+
+        def __exit__(self, *exc):
+            return original_lock.__exit__(*exc)
+
+    def unexpected_search(*args, **kwargs):
+        pytest.fail("foreground performed a synchronous private search")
+
+    with ThreadPoolExecutor(max_workers=1) as writer, monkeypatch.context() as patch:
+
+        def measure(name, value):
+            if name == "prefetch_cache_hit_rate":
+                # Dispatch directly so the authorized writer does not need the provider condition.
+                result = writer.submit(
+                    dispatch,
+                    runtime,
+                    "qdrant_memory_update",
+                    {"id": identifier, "text": replacement},
+                    memory.default_scope,
+                    "first",
+                ).result(timeout=5)
+                assert result["action"] == "UPDATE"
+            return original_measure(name, value)
+
+        patch.setattr(runtime, "lock", WriterOnlyLock())
+        patch.setattr(memory.store, "search", unexpected_search)
+        patch.setattr(memory.ledger, "measure", measure)
+        assert memory.prefetch("cats") == ""
+
+    fresh = warm(memory)
+    assert replacement in fresh
+    assert original not in fresh
