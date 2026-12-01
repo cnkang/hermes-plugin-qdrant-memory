@@ -12,9 +12,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from qdrant_memory.config import embedding_config, load_config
 from qdrant_memory.embedding import build_embedder
-from qdrant_memory.models import Scope, normalize, payload, point_id
+from qdrant_memory.models import Scope, payload, point_id
 from qdrant_memory.qdrant_store import QdrantStore, build_client
 from qdrant_memory.quality_metrics import latency_summary
+from scripts.evaluate import (
+    dataset_rows,
+    ranked_memory_ids,
+    reciprocal_rank,
+    validate_corpus,
+    validate_ids,
+    validate_relevance,
+    validate_text,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 VARIANTS = ("broad", "focused")
@@ -22,28 +31,26 @@ VARIANTS = ("broad", "focused")
 
 def validate(corpus, variants):
     """Reject unusable labels before any store mutation."""
-    memories = corpus.get("memories")
-    if not isinstance(memories, list) or not memories:
-        raise ValueError("Corpus memories must be nonempty")
-    identifiers = {memory["id"] for memory in memories}
-    for query in variants.get("queries", []):
-        if not isinstance(query.get("relevant_ids"), list) or not query["relevant_ids"]:
-            raise ValueError("Each variant query needs relevant IDs")
-        if not set(query["relevant_ids"]) <= identifiers:
-            raise ValueError(f"{query.get('id')}: unknown relevant ID")
+    known = validate_corpus(corpus)
+    queries = dataset_rows(variants, "queries")
+    validate_ids([query.get("id") for query in queries], "Variant query IDs")
+    for index, query in enumerate(queries, 1):
+        location = f"Variant query {index}"
+        validate_relevance(query, known, location)
         for name in VARIANTS:
-            if not isinstance(query.get(name), str) or not normalize(query[name]):
-                raise ValueError(f"{query.get('id')}: missing {name} text")
+            validate_text(query, name, location)
 
 
 def metrics(retrieved, relevant):
-    """Return Recall@1/5 and MRR for one retrieved list."""
+    """Score a ranking requested at depth ten."""
+    mrr_at_10 = reciprocal_rank(retrieved[:10], relevant)
     return {
-        "recall_at_1": len(relevant & set(retrieved[:1])) / len(relevant),
-        "recall_at_5": len(relevant & set(retrieved[:5])) / len(relevant),
-        "mrr": next(
-            (1 / (i + 1) for i, identifier in enumerate(retrieved) if identifier in relevant), 0
-        ),
+        "recall_at_1": len(relevant.intersection(retrieved[:1])) / len(relevant),
+        "recall_at_5": len(relevant.intersection(retrieved[:5])) / len(relevant),
+        "hit_rate_at_5": int(bool(relevant.intersection(retrieved[:5]))),
+        "mrr_at_5": reciprocal_rank(retrieved[:5], relevant),
+        "mrr_at_10": mrr_at_10,
+        "mrr": mrr_at_10,
     }
 
 
@@ -91,7 +98,7 @@ def main(argv=None):
                     started = time.monotonic()
                     hits = store.search(query[name], scope, top_k=10)
                     elapsed = (time.monotonic() - started) * 1000
-                    retrieved = [names[str(hit.id)] for hit in hits]
+                    retrieved = ranked_memory_ids(hits, names)
                     sample = metrics(retrieved, relevant)
                     results[name]["samples"].append(sample)
                     results[name]["latencies"].append(elapsed)
@@ -108,7 +115,7 @@ def main(argv=None):
                     **{
                         metric: sum(sample[metric] for sample in data["samples"])
                         / len(data["samples"])
-                        for metric in ("recall_at_1", "recall_at_5", "mrr")
+                        for metric in data["samples"][0]
                     },
                     **latency_summary(data["latencies"]),
                 }

@@ -17,32 +17,79 @@ from qdrant_memory.qdrant_store import QdrantStore, build_client
 from qdrant_memory.quality_metrics import latency_summary
 
 
-def validate_dataset(dataset):
-    """Reject unusable labels and empty samples before any store mutation."""
-    if not isinstance(dataset.get("queries"), list) or not dataset["queries"]:
-        raise ValueError("Dataset queries must be nonempty")
-    if not isinstance(dataset.get("memories"), list) or not dataset["memories"]:
-        raise ValueError("Dataset memories must be nonempty")
-    allow_abstention = dataset.get("allow_abstention") is True
-    identifiers = []
-    for memory in dataset["memories"]:
-        if not isinstance(memory.get("id"), str) or not memory["id"]:
-            raise ValueError("Dataset memory IDs must be nonempty strings")
-        identifiers.append(memory["id"])
-    known = set(identifiers)
-    if len(known) != len(identifiers):
-        raise ValueError("Dataset memory IDs must be unique")
-    for query in dataset["queries"]:
-        if not isinstance(query.get("query"), str) or not normalize(query["query"]):
-            raise ValueError("Dataset query text must be nonempty")
+def dataset_rows(dataset, field):
+    """Require a nonempty array of objects and report errors by position."""
+    if not isinstance(dataset, dict):
+        raise ValueError("Dataset must be an object")
+    rows = dataset.get(field)
+    if not isinstance(rows, list) or not rows:
+        raise ValueError(f"Dataset {field} must be a nonempty array")
+    if any(not isinstance(row, dict) for row in rows):
+        raise ValueError(f"Dataset {field} entries must be objects")
+    return rows
+
+
+def validate_ids(identifiers, field):
+    """Validate stable, distinct identities without including input values in errors."""
+    if any(not isinstance(value, str) or not value.strip() for value in identifiers):
+        raise ValueError(f"{field} must contain nonblank string IDs")
+    unique = set(identifiers)
+    if len(unique) != len(identifiers):
+        raise ValueError(f"{field} contains duplicate IDs")
+    return unique
+
+
+def validate_text(row, field, location):
+    """Require meaningful text before constructing a payload or query."""
+    value = row.get(field)
+    if not isinstance(value, str) or not normalize(value):
+        raise ValueError(f"{location}.{field} must be nonblank text")
+
+
+def validate_corpus(dataset):
+    """Validate memory rows and return the known IDs."""
+    memories = dataset_rows(dataset, "memories")
+    known = validate_ids([memory.get("id") for memory in memories], "Dataset memory IDs")
+    for index, memory in enumerate(memories, 1):
+        validate_text(memory, "text", f"Memory {index}")
+    return known
+
+
+def validate_relevance(query, known, location, *, allow_abstention=False):
+    """Validate the labels against the corpus and the abstention policy."""
+    relevant = query.get("relevant_ids")
+    if not isinstance(relevant, list) or (not relevant and not allow_abstention):
+        raise ValueError(f"{location}.relevant_ids must be an array with at least one ID")
+    if not validate_ids(relevant, f"{location}.relevant_ids") <= known:
+        raise ValueError(f"{location}.relevant_ids contains an unknown memory ID")
+
+
+def validate_dataset(dataset, *, permit_abstention=True):
+    """Validate the ordinary retrieval format, which allows queries without IDs."""
+    known = validate_corpus(dataset)
+    allow_abstention = permit_abstention and dataset.get("allow_abstention") is True
+    for index, query in enumerate(dataset_rows(dataset, "queries"), 1):
+        location = f"Dataset query {index}"
+        validate_text(query, "query", location)
         category = query.get("category")
         if category is not None and (not isinstance(category, str) or not category.strip()):
-            raise ValueError("Dataset query category must be a nonempty string")
-        relevant = query.get("relevant_ids")
-        if not isinstance(relevant, list) or (not relevant and not allow_abstention):
-            raise ValueError("Dataset relevant_ids must be nonempty")
-        if not all(isinstance(identifier, str) and identifier in known for identifier in relevant):
-            raise ValueError("Dataset relevant_ids contains an unknown memory ID")
+            raise ValueError(f"{location}.category must be a nonblank string")
+        validate_relevance(query, known, location, allow_abstention=allow_abstention)
+
+
+def ranked_memory_ids(hits, names):
+    """Reject a ranking containing a duplicated or foreign point."""
+    ids = [str(hit.id) for hit in hits]
+    if not validate_ids(ids, "Search results") <= names.keys():
+        raise ValueError("Search returned an identity outside the evaluation corpus")
+    return [names[identifier] for identifier in ids]
+
+
+def reciprocal_rank(retrieved, relevant):
+    """Return the reciprocal rank of the first relevant ID, or zero."""
+    return next(
+        (1 / rank for rank, identifier in enumerate(retrieved, 1) if identifier in relevant), 0
+    )
 
 
 def evaluate(dataset, store, scope):
@@ -59,7 +106,7 @@ def evaluate(dataset, store, scope):
         started = time.monotonic()
         hits = store.search(query["query"], scope, top_k=10)
         latencies.append((time.monotonic() - started) * 1000)
-        retrieved = [names[str(h.id)] for h in hits]
+        retrieved = ranked_memory_ids(hits, names)
         relevant = set(query["relevant_ids"])
         if not relevant:
             # No memory answers this query. Record the top score so separability can be
@@ -73,12 +120,14 @@ def evaluate(dataset, store, scope):
             continue
         sample = {"category": query.get("category") or "uncategorized"}
         for k in (1, 5, 10):
-            sample[f"recall_at_{k}"] = len(relevant & set(retrieved[:k])) / len(relevant)
+            matched = relevant.intersection(retrieved[:k])
+            sample[f"recall_at_{k}"] = len(matched) / len(relevant)
+            sample[f"hit_rate_at_{k}"] = int(bool(matched))
         for k in (1, 5):
             sample[f"precision_at_{k}"] = len(relevant & set(retrieved[:k])) / min(k, len(rows))
-        sample["mrr"] = next(
-            (1 / (i + 1) for i, identifier in enumerate(retrieved) if identifier in relevant), 0
-        )
+        sample["mrr_at_5"] = reciprocal_rank(retrieved[:5], relevant)
+        sample["mrr_at_10"] = reciprocal_rank(retrieved[:10], relevant)
+        sample["mrr"] = sample["mrr_at_10"]
         samples.append(sample)
     latencies.sort()
 
@@ -87,13 +136,18 @@ def evaluate(dataset, store, scope):
         return {
             "queries": len(items),
             **{
-                metric: sum(item[metric] for item in items) / len(items)
+                metric: sum(item[metric] for item in items) / len(items) if items else None
                 for metric in (
                     "recall_at_1",
                     "recall_at_5",
                     "recall_at_10",
                     "precision_at_1",
                     "precision_at_5",
+                    "hit_rate_at_1",
+                    "hit_rate_at_5",
+                    "hit_rate_at_10",
+                    "mrr_at_5",
+                    "mrr_at_10",
                     "mrr",
                 )
             },
@@ -108,6 +162,7 @@ def evaluate(dataset, store, scope):
         "memories": len(rows),
         **summarize(samples),
         "labeled_queries": len(samples),
+        "relevance_quality_measured": bool(samples),
         "abstention_queries": len(abstentions),
         "abstention_top1_score": {
             "samples": score_summary["samples"],
@@ -128,7 +183,7 @@ def evaluate(dataset, store, scope):
     }
 
 
-def main():
+def main(argv=None):
     """Run a UTF-8 dataset evaluation in a disposable store and print JSON."""
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -136,7 +191,9 @@ def main():
         type=Path,
         default=Path(__file__).resolve().parents[1] / "tests/fixtures/retrieval.json",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    dataset = json.loads(args.dataset.read_text(encoding="utf-8"))
+    validate_dataset(dataset)
     with tempfile.TemporaryDirectory(prefix="hermes-qdrant-evaluation-") as home:
         cfg = load_config(
             home, {"qdrant": {"mode": "embedded"}, "search": {"top_k": 10, "candidate_k": 24}}
@@ -146,7 +203,7 @@ def main():
         try:
             store.initialize()
             result = evaluate(
-                json.loads(args.dataset.read_text(encoding="utf-8")),
+                dataset,
                 store,
                 Scope("evaluation", "hermes"),
             )

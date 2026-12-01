@@ -25,17 +25,30 @@ from qdrant_memory.quality_metrics import latency_summary
 from qdrant_memory.shared_client import call
 from qdrant_memory.shared_service import SharedOwner, load_policy
 from qdrant_memory.standalone import call_tool, open_runtime
+from scripts.evaluate import reciprocal_rank, validate_dataset, validate_ids
 
 
 def quality(rows, relevant, k=5):
-    """Calculate binary-label Recall, Precision, MRR and normalized DCG."""
-    found = [row["id"] in relevant for row in rows]
-    dcg = sum(hit / math.log2(i + 2) for i, hit in enumerate(found[:k]))
-    ideal = sum(1 / math.log2(i + 2) for i in range(min(k, len(relevant))))
+    """Score distinct ranked identities at the fixed shared-evaluation cutoff."""
+    if type(k) is not int or k != 5:
+        raise ValueError("Shared retrieval metrics require cutoff k=5")
+    if not isinstance(relevant, (set, frozenset, list, tuple)) or not relevant:
+        raise ValueError("Shared retrieval metrics require nonempty relevance labels")
+    relevant = validate_ids(list(relevant), "Relevance labels")
+    if not isinstance(rows, (list, tuple)) or any(not isinstance(row, dict) for row in rows):
+        raise ValueError("Search results must be a sequence of objects with IDs")
+    retrieved = [row.get("id") for row in rows]
+    validate_ids(retrieved, "Search results")
+    top = retrieved[:k]
+    count = len(relevant.intersection(top))
+    dcg = sum(1 / math.log2(rank + 1) for rank, key in enumerate(top, 1) if key in relevant)
+    ideal = sum(1 / math.log2(rank + 1) for rank in range(1, min(k, len(relevant)) + 1))
     return {
-        "recall_at_5": sum(found[:k]) / len(relevant),
-        "precision_at_5": sum(found[:k]) / k,
-        "mrr": next((1 / (i + 1) for i, hit in enumerate(found) if hit), 0),
+        "recall_at_5": count / len(relevant),
+        "hit_rate_at_5": int(bool(count)),
+        "precision_at_5": count / k,
+        "mrr_at_5": reciprocal_rank(top, relevant),
+        "mrr": reciprocal_rank(retrieved, relevant),
         "ndcg_at_5": dcg / ideal,
     }
 
@@ -130,7 +143,8 @@ def service(home, policy):
 
 def run(args):
     """Use the same labeled corpus/pipeline for both modes; never open user profiles."""
-    dataset = json.loads(args.dataset.read_text())
+    dataset = json.loads(args.dataset.read_text(encoding="utf-8"))
+    validate_dataset(dataset, permit_abstention=False)
     token = uuid.uuid4().hex + uuid.uuid4().hex
     other = uuid.uuid4().hex + uuid.uuid4().hex
     reader_token = uuid.uuid4().hex + uuid.uuid4().hex
@@ -344,6 +358,7 @@ def repeat_load(invoke, query, repeats):
 
 def measure(dataset, invoke, shared):
     """Measure durable writes and cross-agent-equivalent retrieval against labels."""
+    validate_dataset(dataset, permit_abstention=False)
     identifiers, writes, searches, samples = {}, [], [], []
     for i, memory in enumerate(dataset["memories"]):
         data = {"text": memory["text"]}
@@ -353,6 +368,7 @@ def measure(dataset, invoke, shared):
         saved = checked(invoke("qdrant_memory_add", data))
         writes.append((time.perf_counter() - began) * 1000)
         identifiers[memory["id"]] = saved["id"]
+    validate_ids(list(identifiers.values()), "Saved memory IDs")
     for query in dataset["queries"]:
         began = time.perf_counter()
         rows = checked(invoke("qdrant_memory_search", {"query": query["query"]}))["memories"]

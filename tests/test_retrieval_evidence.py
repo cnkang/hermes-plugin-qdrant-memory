@@ -1,0 +1,151 @@
+"""Reject invalid datasets and ranking observations before they can certify quality."""
+
+import json
+from types import SimpleNamespace
+
+import pytest
+
+from qdrant_memory.models import Scope
+from scripts import evaluate
+from scripts import evaluate_query_variants as variants
+from scripts import evaluate_shared as shared
+
+
+@pytest.mark.parametrize(
+    "corpus,queries",
+    [
+        ([], {}),
+        ({"memories": [None]}, {}),
+        ({"memories": [{"id": " ", "text": "fact"}]}, {}),
+        ({"memories": [{"id": "a", "text": " "}]}, {}),
+        ({"memories": [{"id": "a", "text": "fact"}] * 2}, {}),
+        (None, {}),
+        (None, {"queries": []}),
+        (None, {"queries": [None]}),
+        (None, {"queries": [{"broad": "x", "focused": "y", "relevant_ids": ["a"]}]}),
+        (None, {"queries": [{"id": " ", "broad": "x", "focused": "y", "relevant_ids": ["a"]}]}),
+        (None, {"queries": [{"id": "q", "broad": "x", "focused": "y", "relevant_ids": ["a"]}] * 2}),
+        (None, {"queries": [{"id": "q", "broad": " ", "focused": "y", "relevant_ids": ["a"]}]}),
+        (None, {"queries": [{"id": "q", "broad": "x", "relevant_ids": ["a"]}]}),
+        (None, {"queries": [{"id": "q", "broad": "x", "focused": "y", "relevant_ids": []}]}),
+        (
+            None,
+            {"queries": [{"id": "q", "broad": "x", "focused": "y", "relevant_ids": ["a", "a"]}]},
+        ),
+        (None, {"queries": [{"id": "q", "broad": "x", "focused": "y", "relevant_ids": ["other"]}]}),
+    ],
+)
+def test_invalid_variants_do_not_start_services(tmp_path, monkeypatch, corpus, queries):
+    """Reject malformed variants before any service can start."""
+    corpus = {"memories": [{"id": "a", "text": "fact"}]} if corpus is None else corpus
+    corpus_file, query_file = tmp_path / "corpus", tmp_path / "queries"
+    corpus_file.write_text(json.dumps(corpus))
+    query_file.write_text(json.dumps(queries))
+    monkeypatch.setattr(variants, "load_config", lambda *a: pytest.fail("started evaluation"))
+    with pytest.raises(ValueError):
+        variants.main(["--corpus", str(corpus_file), "--variants", str(query_file)])
+
+
+def test_invalid_ordinary_and_shared_datasets_stop_before_services(tmp_path, monkeypatch):
+    """Stop ordinary and shared evaluators at their input boundary."""
+    dataset = {
+        "memories": [{"id": "a", "text": "fact"}],
+        "queries": [{"query": "fact", "relevant_ids": ["a", "a"]}],
+    }
+    path = tmp_path / "dataset"
+    path.write_text(json.dumps(dataset))
+    with monkeypatch.context() as patch:
+        patch.setattr(evaluate, "load_config", lambda *a: pytest.fail("started evaluation"))
+        patch.setattr(shared.uuid, "uuid4", lambda: pytest.fail("started shared evaluation"))
+        with pytest.raises(ValueError, match="duplicate"):
+            evaluate.main(["--dataset", str(path)])
+        with pytest.raises(ValueError, match="duplicate"):
+            shared.run(SimpleNamespace(dataset=path))
+    with pytest.raises(ValueError, match="duplicate"):
+        evaluate.evaluate(dataset, object(), Scope("audit", "test"))
+    with pytest.raises(ValueError, match="duplicate"):
+        shared.measure(dataset, lambda *a: pytest.fail("called tools"), True)
+
+
+class RankedStore:
+    """Return a predictable prefix of the inserted corpus."""
+
+    def upsert(self, rows):
+        """Retain the synthetic corpus for the next search."""
+        self.rows = rows
+
+    def search(self, query, scope, *, top_k):
+        """Return synthetic results up to the requested depth."""
+        return [SimpleNamespace(id=identifier, score=0.75) for identifier, _ in self.rows[:top_k]]
+
+
+def test_all_abstention_is_observed_but_relevance_is_unmeasured():
+    """Report latency and top scores with no fabricated relevance metrics."""
+    output = evaluate.evaluate(
+        {
+            "memories": [{"id": "a", "text": "fact"}],
+            "queries": [{"query": "unknown", "relevant_ids": []}],
+            "allow_abstention": True,
+        },
+        RankedStore(),
+        Scope("audit", "test"),
+    )
+    assert output["labeled_queries"] == 0
+    assert output["abstention_queries"] == output["samples"] == 1
+    assert output["abstention_top1_score"]["p50"] == 0.75
+    assert output["by_category"] == {}
+    assert not output["relevance_quality_measured"]
+    for key in ("recall_at_5", "hit_rate_at_5", "precision_at_5", "mrr"):
+        assert output[key] is None
+
+
+def test_distinct_metric_examples():
+    """Distinguish recall, hit rate, reciprocal rank and precision."""
+    ids = [str(i) for i in range(6)]
+    dataset = {
+        "memories": [{"id": i, "text": f"fact {i}"} for i in ids],
+        "queries": [{"query": "q", "relevant_ids": ids[::2] + [ids[-1]]}],
+    }
+    result = evaluate.evaluate(dataset, RankedStore(), Scope("audit", "test"))
+    assert result["recall_at_1"] == 0.25
+    assert result["hit_rate_at_1"] == 1
+    result = variants.metrics(ids, {ids[-1]})
+    assert result["mrr_at_5"] == 0
+    assert result["mrr_at_10"] == result["mrr"] == 1 / 6
+    dataset["memories"] = dataset["memories"][:1]
+    dataset["queries"][0]["relevant_ids"] = ["0"]
+    result = evaluate.evaluate(dataset, RankedStore(), Scope("audit", "test"))
+    assert result["precision_at_5"] == 1
+    assert shared.quality([{"id": "0"}], {"0"})["precision_at_5"] == 0.2
+
+
+@pytest.mark.parametrize("duplicate", ["gold", "irrelevant"])
+def test_duplicate_ranked_ids_are_invalid(duplicate):
+    """Reject duplicates whether or not they are relevant."""
+    with pytest.raises(ValueError, match="duplicate"):
+        shared.quality([{"id": duplicate}] * 2, {"gold"})
+
+
+@pytest.mark.parametrize("cutoff", [0, -1, 10, 5.0, "5", True])
+def test_shared_cutoff_matches_legacy_field_names(cutoff):
+    """Reject cutoffs that would mislabel the returned metrics."""
+    with pytest.raises(ValueError, match="k=5"):
+        shared.quality([], {"gold"}, cutoff)
+
+
+@pytest.mark.parametrize("ids", [[], ["other"], ["a", "b"], ["other", "b", "a"]])
+def test_shared_scores_are_bounded(ids):
+    """Score empty, fully relevant and partly relevant rankings."""
+    scores = shared.quality([{"id": identifier} for identifier in ids], {"a", "b"})
+    assert all(0 <= value <= 1 for value in scores.values())
+    assert scores["recall_at_5"] == len(set(ids) & {"a", "b"}) / 2
+    assert scores["ndcg_at_5"] == 1 if ids == ["a", "b"] else scores["ndcg_at_5"] < 1
+
+
+@pytest.mark.parametrize("row", [None, {}, {"id": " "}, {"id": 5}])
+def test_shared_invalid_ranked_identity(row):
+    """Reject invalid ranked identities and missing gold labels."""
+    with pytest.raises(ValueError):
+        shared.quality([row], {"gold"})
+    with pytest.raises(ValueError):
+        shared.quality([], set())
