@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Invalidate private Hermes recall when a local memory mutation starts. A new
+  background retrieval can populate the cache once the current data is readable.
+- Validate retrieval fixtures and ranked evidence before reporting quality.
+  Report relevance metrics as unmeasured for all-abstention fixtures.
+- Correct operational p95 to use nearest rank. Some reported values move down
+  one observation at the same sample count.
+
 - Raise the hashed quality-evaluation lock to `opentelemetry-api==1.45.2`,
   fixing GHSA-mf5v-w3w3-f6cg / CVE-2026-126360 (quadratic traceparent parsing).
 

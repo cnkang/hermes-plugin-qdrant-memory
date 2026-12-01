@@ -6,6 +6,9 @@ boundaries, see [security](security.md) and [standalone setup](standalone.md).
 A passing result for one revision does not certify later changes, every agent
 model, or a production deployment.
 
+See [retrieval metric definitions](validation/retrieval-metrics.md) for
+denominators, cutoffs, incomplete evidence and the October 6 pilot fixture.
+
 ## Memory policy evaluation (2026-11-26)
 
 Local measurements on labeled synthetic datasets. The harness now reports
