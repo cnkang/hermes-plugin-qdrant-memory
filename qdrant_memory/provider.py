@@ -734,16 +734,14 @@ class QdrantMemoryProvider(MemoryProvider):
         """Refresh one session cache from a search that stayed generation-current."""
         session, query, scope, generation = value
         start = time.monotonic()
-        with self.runtime.lock:
-            hits = self.store.search(query, scope)
-            revision = self.runtime.mutation_revision
+        runtime, native = self.runtime, self._native_owner
+        with runtime.lock:
+            hits = runtime.store.search(query, scope)
+            revision = runtime.mutation_revision
+        text = "\n".join("- " + h.payload["text"] for h in hits)
         with self._condition:
-            # A completed search may belong to an author/session that has since changed.
-            if self._generations.get(session, 0) == generation:
-                self._cache[session] = (
-                    scope,
-                    "\n".join("- " + h.payload["text"] for h in hits),
-                ) + ((revision,) if self._native_owner is not None else ())
+            if self._recall_still_valid(session, native, scope, generation, runtime, revision):
+                self._cache[session] = (scope, text, revision)
             self._latencies.append((time.monotonic() - start) * 1000)
             self._latencies = self._latencies[-512:]
 
@@ -936,47 +934,27 @@ class QdrantMemoryProvider(MemoryProvider):
     def prefetch(self, query, *, session_id=""):
         """Return private cached recall and optionally fresh, authorized shared data."""
         with self._condition:
-            if self._state != "READY" or not self._accepting:
-                return ""
+            snapshot = self._prefetch_snapshot(session_id)
             shared_recall = self._shared_recall
-            session = session_id or self.session_id
-            if shared_recall is None:
-                scope = None
-                generation = None
-                revision = None
-                native = None
-            else:
-                if session in self._blocked_sessions:
-                    return ""
-                scope = self._scope(session)
-                generation = self._generations.get(session, 0)
-                revision = self.runtime.mutation_revision
-                native = self._native_owner
+        if snapshot is None:
+            return ""
+        session, native, scope, generation, runtime, revision = snapshot
+        private = self._private_prefetch(snapshot)
         if shared_recall is None:
-            return self._private_prefetch(query, session_id=session)
-        with self._condition:
-            if session in self._blocked_sessions:
-                return ""
-        private = self._private_prefetch(query, session_id=session)
+            return private
         rows = self._read_shared(
             query,
             session,
             budget=shared_recall.settings.get("delivery_timeout_seconds", 0.05),
         )
-        # Shared lookup can outlive a policy change. Reauthorize immediately
-        # before delivery, without holding the lifecycle/worker condition.
+        # Policy I/O can overlap provider transitions and mutations.
         readable = native is None or native.can_read(scope)
         with self._condition:
             if (
-                session in self._blocked_sessions
-                or not self._accepting
-                or self._scope(session) != scope
-                or self._generations.get(session, 0) != generation
-                or self._native_owner is not native
-                or not readable
-                or (
-                    native is not None
-                    and (self.runtime.mutation_revision != revision or native.owner.blocked)
+                not readable
+                or self._shared_recall is not shared_recall
+                or not self._recall_still_valid(
+                    session, native, scope, generation, runtime, revision
                 )
             ):
                 return ""
@@ -1003,12 +981,14 @@ class QdrantMemoryProvider(MemoryProvider):
             rows = shared_recall.search(query, budget=budget)
         except RuntimeError:
             with self._condition:
-                if self._state != "READY" or not self._accepting:
+                if self._shared_recall is not shared_recall or not self._accepting:
                     return []
             raise
         with self._condition:
             if (
-                not self._accepting
+                self._state != "READY"
+                or self._shared_recall is not shared_recall
+                or not self._accepting
                 or session in self._blocked_sessions
                 or self._scope(session) != scope
                 or self._generations.get(session, 0) != generation
@@ -1016,12 +996,9 @@ class QdrantMemoryProvider(MemoryProvider):
                 return []
         return rows
 
-    def _private_prefetch(self, query, *, session_id=""):
+    def _private_prefetch(self, snapshot):
         """Authorize Native recall outside the condition, then recheck its state."""
-        snapshot = self._prefetch_snapshot(session_id)
-        if snapshot is None:
-            return ""
-        session, native, scope, generation, revision = snapshot
+        _, native, scope, _, _, _ = snapshot
         if native is not None:
             try:
                 if not native.can_read(scope):
@@ -1030,7 +1007,7 @@ class QdrantMemoryProvider(MemoryProvider):
                 if self._prefetch_invalidated():
                     return ""
                 raise
-        return self._prefetch_cached(session, native, scope, generation, revision)
+        return self._prefetch_cached(*snapshot)
 
     def _prefetch_snapshot(self, session_id):
         """Capture the session, scope and generation that a recall must still match."""
@@ -1044,53 +1021,43 @@ class QdrantMemoryProvider(MemoryProvider):
             native = self._native_owner
             scope = self._scopes.get(session, self.default_scope)
             generation = self._generations.get(session, 0)
-            revision = self.runtime.mutation_revision if native is not None else None
-        return session, native, scope, generation, revision
+            runtime = self.runtime
+            return session, native, scope, generation, runtime, runtime.mutation_revision
 
     def _prefetch_invalidated(self):
         """Report whether shutdown started while authorization was in flight."""
         with self._condition:
             return self._state != "READY" or not self._accepting
 
-    def _prefetch_cached(self, session, native, scope, generation, revision):
-        """Recheck the snapshot under the lock and return a still-valid cached recall."""
+    def _prefetch_cached(self, session, native, scope, generation, runtime, revision):
+        """Record the cache observation and fence delivery without taking Runtime.lock."""
         with self._condition:
-            if not self._recall_still_valid(session, native, scope, generation, revision):
+            if not self._recall_still_valid(session, native, scope, generation, runtime, revision):
                 return ""
             cached = self._cache.get(session)
-            if (
-                native is not None
-                and cached
-                and (len(cached) != 3 or cached[2] != self.runtime.mutation_revision)
-            ):
-                return ""
-            if cached and cached[0] == self._scopes.get(session, self.default_scope):
+            if cached is not None and cached[0] == scope and cached[2] == revision:
                 self._cache_hits += 1
-                if self._accepting:
-                    self.ledger.measure(
-                        "prefetch_cache_hit_rate", self._cache_hits / self._cache_calls
-                    )
-                return cached[1]
-            if self._accepting:
-                self.ledger.measure("prefetch_cache_hit_rate", self._cache_hits / self._cache_calls)
-        return ""
+                text = cached[1]
+            else:
+                text = ""
+            self.ledger.measure("prefetch_cache_hit_rate", self._cache_hits / self._cache_calls)
+            # A mutation can start while metric persistence is in progress.
+            if self._recall_still_valid(session, native, scope, generation, runtime, revision):
+                return text
+            return ""
 
-    def _recall_still_valid(self, session, native, scope, generation, revision):
-        """Report whether a prefetch snapshot still matches the live provider state."""
-        if (
-            self._state != "READY"
-            or not self._accepting
-            or session in self._blocked_sessions
-            or self._native_owner is not native
-        ):
-            return False
-        if native is None:
-            return True
-        return not (
-            native.owner.blocked
-            or self._scopes.get(session, self.default_scope) != scope
-            or self._generations.get(session, 0) != generation
-            or self.runtime.mutation_revision != revision
+    def _recall_still_valid(self, session, native, scope, generation, runtime, revision):
+        """Compare an attempt-scoped recall snapshot while holding the condition."""
+        return (
+            self._state == "READY"
+            and self._accepting
+            and self.runtime is runtime
+            and self._native_owner is native
+            and session not in self._blocked_sessions
+            and (native is None or not native.owner.blocked)
+            and self._scopes.get(session, self.default_scope) == scope
+            and self._generations.get(session, 0) == generation
+            and runtime.mutation_revision == revision
         )
 
     def on_session_switch(self, new_session_id, **kwargs):
