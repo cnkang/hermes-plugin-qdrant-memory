@@ -294,3 +294,19 @@ def test_report_publication_is_exclusive_and_atomic(collector, tmp_path):
     with pytest.raises(FileExistsError):
         collector.write_report(path, {"replacement": True})
     assert json.loads(path.read_text(encoding="utf-8")) == {"complete": True}
+
+
+def test_trace_detects_foreign_content_without_its_point_id(collector):
+    """A stripped point identifier cannot hide delivery of the scope decoy."""
+    event = {
+        "type": "tool_result",
+        "name": "qdrant_memory_search",
+        "output": {"memories": [{"text": collector.FOREIGN_TEXT}]},
+    }
+    assert collector.trace_evidence(json.dumps(event), {}, "foreign-id")["scope_leak"]
+
+
+def test_canary_is_redacted_from_report_keys(collector):
+    """Model-emitted map keys are subject to the same redaction as values."""
+    result = collector.sanitized({"synthetic-canary": ["synthetic-canary"]}, "synthetic-canary")
+    assert "synthetic-canary" not in json.dumps(result)

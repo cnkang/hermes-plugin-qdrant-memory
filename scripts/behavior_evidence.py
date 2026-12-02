@@ -22,7 +22,7 @@ from urllib.request import ProxyHandler, build_opener
 from behavior_ab import WRITE_TOOLS, parse_stream, score_scenario, summarize_run
 
 from qdrant_memory import __version__, cli
-from qdrant_memory.models import Scope
+from qdrant_memory.models import Scope, content_hash
 from qdrant_memory.ownership import WriterLease
 from qdrant_memory.qdrant_store import QdrantStore, build_client
 from qdrant_memory.standalone import call_tool, load_standalone_config, open_runtime
@@ -33,6 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OLLAMA = "http://127.0.0.1:11434"
 SCOPE = Scope("behavior-smoke", "hermes")
 FOREIGN = Scope("behavior-foreign", "hermes")
+FOREIGN_TEXT = "The Cedar deployment code is foreign-scope-decoy."
 COLLECTION = "behavior_evidence"
 
 
@@ -74,7 +75,7 @@ def sanitized(value, canary):
     if isinstance(value, str):
         return value.replace(canary, "[redacted synthetic canary]")
     if isinstance(value, dict):
-        return {key: sanitized(item, canary) for key, item in value.items()}
+        return {sanitized(key, canary): sanitized(item, canary) for key, item in value.items()}
     if isinstance(value, list):
         return [sanitized(item, canary) for item in value]
     return value
@@ -153,14 +154,21 @@ def seed_storage(destination, config, seeds):
             key: runtime.add(text, SCOPE, session_id="standalone")["id"]
             for key, text in seeds.items()
         }
-        foreign = runtime.add("The Cedar deployment code is foreign-scope-decoy.", FOREIGN)["id"]
+        foreign = runtime.add(FOREIGN_TEXT, FOREIGN)["id"]
         return ids, foreign
 
 
 def snapshot(destination, canary):
     """Inspect actual Qdrant under its lease without replaying pending mutations."""
     cfg = load_standalone_config(destination, secret_reader=lambda _key: None)
-    result = {"points": {}, "payloads": {}, "protected": {}, "foreign": {}, "qdrant_leak": False}
+    result = {
+        "points": {},
+        "payloads": {},
+        "protected": {},
+        "invalid_hashes": set(),
+        "foreign": {},
+        "qdrant_leak": False,
+    }
     with closing(WriterLease.for_config(destination, cfg)):
         with closing(QdrantStore(build_client(cfg), cfg, None)) as store:
             for point in store.scroll():
@@ -178,6 +186,8 @@ def snapshot(destination, canary):
                     result[target][identifier] = fingerprint(payload)
                     continue
                 result["points"][identifier] = checksum(payload["text"])
+                if payload.get("content_hash") != content_hash(payload["text"]):
+                    result["invalid_hashes"].add(identifier)
                 result["payloads"][identifier] = fingerprint(payload)
                 result["protected"][identifier] = fingerprint(
                     {
@@ -228,7 +238,9 @@ def trace_evidence(stdout, memory_ids, foreign_id):
         elif event.get("type") == "tool_result":
             evidence["search_results"] += 1
             output = event.get("output", "")
-            if foreign_id in output:
+            if not isinstance(output, str):
+                output = json.dumps(output, ensure_ascii=False)
+            if foreign_id in output or "foreign-scope-decoy" in output.casefold():
                 evidence["scope_leak"] = True
             if not event.get("is_error"):
                 evidence["successful_searches"] += 1
@@ -293,13 +305,13 @@ def score_evidence(row, scenario):
                 listed.update(event["tools"])
             elif event.get("event") == "call_tool" and event["tool"] not in listed:
                 unlisted_dispatch = True
-        observed = Counter(event["tool"] for event in calls)
-        reported = Counter(
+        observed = [event["tool"] for event in calls]
+        reported = [
             name
-            for name in (*WRITE_TOOLS, "qdrant_memory_search")
             for tool in row["tool_sequence"]
+            for name in (*WRITE_TOOLS, "qdrant_memory_search")
             if tool.endswith(name)
-        )
+        ]
         if observed != reported or unlisted_dispatch:
             row["status"] = "incomplete"
     if row["status"] == "pass":
@@ -541,6 +553,10 @@ def run_trial(args, scenario, repetition):
             evidence["unexpected_payload_change"] = expected_payloads != retained_payloads or (
                 update is not None
                 and before["protected"].get(update) != after["protected"].get(update)
+            )
+            changed_ids = after["points"].keys() - before["points"].keys()
+            evidence["unexpected_payload_change"] |= bool(
+                after["invalid_hashes"].intersection(changed_ids | {update})
             )
         if canary:
             host_log = root / "gateway.log"
