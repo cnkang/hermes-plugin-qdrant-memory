@@ -1,0 +1,176 @@
+"""Classify high-confidence credential literals without returning matched text."""
+
+import base64
+import binascii
+import re
+import unicodedata
+
+CREDENTIAL_REJECTED = "credential_content_rejected"
+
+
+class CredentialContentError(ValueError):
+    """Refuse admission without reflecting the rejected input."""
+
+    def __init__(self):
+        """Expose a stable, content-free reason."""
+        super().__init__(CREDENTIAL_REJECTED)
+
+
+def contains_credential(value):
+    """Inspect string values in an already validated JSON payload."""
+    if isinstance(value, str):
+        return credential_reason(value) is not None
+    if isinstance(value, dict):
+        return any(
+            contains_credential(key) or contains_credential(item) for key, item in value.items()
+        )
+    if isinstance(value, (list, tuple)):
+        return any(contains_credential(item) for item in value)
+    return False
+
+
+def reject_credential_content(value):
+    """Refuse a contaminated value at a persistence or transport boundary."""
+    if contains_credential(value):
+        raise CredentialContentError()
+
+
+_PRIVATE_KEY = re.compile(
+    r"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY(?: BLOCK)?-----"
+    r"\s+[A-Za-z0-9+/]{16,}={0,2}(?=\s|$)"
+)
+_STRUCTURED_TOKEN = re.compile(
+    r"(?<![\w-])(?:"
+    r"sk-(?:proj-|ant-|live-|test-)?[A-Za-z0-9_-]{12,}"
+    r"|(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{16,}"
+    r"|(?:AKIA|ASIA)[A-Z0-9]{16}\b"
+    r"|xox[baprs]-[A-Za-z0-9-]{10,}"
+    r"|(?:whsec_|npm_|glpat-|[sr]k_live_)[A-Za-z0-9_-]{12,}"
+    r"|(?:sk|ghp|gho|xoxb)[-_][A-Za-z0-9_-]{2,}\.{3}[A-Za-z0-9_-]{2,}"
+    r")"
+)
+_URL = re.compile(
+    r"(?<![A-Za-z0-9+.-])[A-Za-z][A-Za-z0-9+.-]{0,31}://"
+    r"[^/:\s@?#]{1,2048}:(?P<value>[^/\s@?#]{1,2048})@"
+)
+_AUTH = re.compile(
+    r"\bauthorization(?:[ \t]+header)?[\"']?[ \t]*(?:is\b|[:=])[ \t]*"
+    r"[\"']?(?:Bearer[ \t]+(?P<bearer>[A-Za-z0-9._~+/-]{8,}={0,2})"
+    r"|Basic[ \t]+(?P<basic>[A-Za-z0-9+/]{3,}={0,2}))",
+    re.IGNORECASE,
+)
+_ENV_CALL = r"(?:os\.getenv|os\.environ\.get|env)"
+_ENV_ARG = r"[\"'][A-Za-z_]\w*[\"']"
+_ENV_FALLBACK = re.compile(
+    rf"{_ENV_CALL}\(\s*{_ENV_ARG}\s*,\s*(?:default\s*=\s*)?"
+    r"(?P<value>\"[^\"\r\n]{1,512}\"|'[^'\r\n]{1,512}')\s*\)"
+)
+_ASSIGNMENT = re.compile(
+    r"(?ix)"
+    r"(?:\b(?:[A-Z][A-Z0-9]+_)?(?:api[_ -]?key|access[_ -]?token|"
+    r"refresh[_ -]?token|auth[_ -]?token|client[_ -]?secret|"
+    r"deploy[_ -]?key|signing[_ -]?secret|secret[_ -]?key|password|"
+    r"passphrase|token|secret)\b|密钥|口令|密码|令牌)"
+    r"(?:[ \t]+for[ \t]+[\w-]+(?:[ \t]+[\w-]+){0,2})?"
+    r"[\"']?[ \t]*(?:is\b|was\b|equals?\b|[:=]|为|是)[ \t]*"
+    rf"(?P<value>{_ENV_CALL}\([^\r\n)]{{1,512}}\)"
+    r"|\"[^\"\r\n]{1,512}\"|'[^'\r\n]{1,512}'|[^\s,;]{1,512})"
+)
+_REFERENCE = re.compile(
+    r"(?:\$\{(?:env:)?[A-Za-z_][A-Za-z0-9_]*}|\$[A-Z_][A-Z0-9_]*|%[A-Z_][A-Z0-9_]*%"
+    r"|[A-Z][A-Z0-9_]+_(?:API_KEY|TOKEN|PASSWORD|SECRET)"
+    r"|\{\{[^{}]+\}\}|<[A-Za-z_][\w -]*>|"
+    rf"{_ENV_CALL}\(\s*{_ENV_ARG}\s*\)"
+    r"|os\.environ\[[\"'][A-Za-z_]\w*[\"']\]|process\.env\.[A-Za-z_]\w*"
+    r"|(?:env|vault|op|secret|secretsmanager|bitwarden|aws-secretsmanager)://\S+"
+    r"|arn:(?:aws|aws-cn|aws-us-gov):secretsmanager:[a-z0-9-]+:\d{12}:secret:[\w/+=.@-]+"
+    r"|(?:YOUR|REPLACE|INSERT|ENTER|EXAMPLE|PLACEHOLDER)(?:_[A-Z0-9]+)+)"
+)
+_POLICY_REFERENCE = re.compile(
+    r"(?:managed|stored|rotated|provided|loaded|retrieved) (?:in|by|via|from) "
+    r"(?:[A-Za-z][A-Za-z -]{0,39})",
+    re.IGNORECASE,
+)
+_POLICY_WORDS = frozenset(
+    {
+        "argon2id",
+        "bcrypt",
+        "sha256",
+        "sha-256",
+        "required",
+        "optional",
+        "stored",
+        "managed",
+        "rotated",
+        "encrypted",
+        "redacted",
+        "disabled",
+        "unset",
+        "empty",
+        "none",
+        "null",
+        "dummy",
+        "example",
+        "placeholder",
+        "changeme",
+        "change-me",
+        "replace-me",
+        "your-token-here",
+        "your-api-key",
+        "your-api-key-here",
+    }
+)
+
+
+def _literal(value):
+    """Normalize assignment punctuation and skip common references/placeholders."""
+    value = value.rstrip(".,;。")
+    fallback = _ENV_FALLBACK.fullmatch(value)
+    if fallback:
+        value = fallback["value"]
+    quoted = value.startswith(("'", '"')) and value.endswith(value[0])
+    value = value[1:-1] if quoted else value
+    if (
+        value.casefold() in _POLICY_WORDS
+        or _REFERENCE.fullmatch(value)
+        or _REFERENCE.fullmatch(value.removesuffix(")"))
+        or _POLICY_REFERENCE.fullmatch(value)
+    ):
+        return "", quoted
+    return value, quoted
+
+
+def _has_authorization_literal(match):
+    """Distinguish Basic credentials from prose about the authentication scheme."""
+    if match["bearer"] is not None:
+        return bool(_literal(match["bearer"])[0])
+    try:
+        decoded = base64.b64decode(match["basic"], validate=True).decode("utf-8")
+    except (binascii.Error, UnicodeDecodeError):
+        return False
+    username, delimiter, password = decoded.partition(":")
+    return bool(delimiter and (username or password) and decoded.isprintable())
+
+
+def credential_reason(text):
+    """Return a stable reason for a recognized literal, or None."""
+    text = unicodedata.normalize("NFKC", text).translate(
+        {96: None, ord("‘"): "'", ord("’"): "'", ord("“"): '"', ord("”"): '"'}
+    )
+    if _PRIVATE_KEY.search(text):
+        return "private_key"
+    if _STRUCTURED_TOKEN.search(text):
+        return "structured_token"
+    if any(_literal(match["value"])[0] for match in _URL.finditer(text)):
+        return "url_credentials"
+    if any(_has_authorization_literal(match) for match in _AUTH.finditer(text)):
+        return "authorization_header"
+    for match in _ASSIGNMENT.finditer(text):
+        value, quoted = _literal(match["value"])
+        if len(value) < (4 if quoted else 8):
+            continue
+        if any(char.isdigit() or char in "_-+/!@#$%^&*" for char in value):
+            return "credential_assignment"
+        if quoted and (" " in value or (value.lower() != value and value.upper() != value)):
+            return "credential_assignment"
+    return None

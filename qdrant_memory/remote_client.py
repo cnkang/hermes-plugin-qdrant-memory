@@ -11,6 +11,7 @@ from email.utils import parsedate_to_datetime
 from importlib.metadata import version
 from urllib.parse import urlsplit
 
+from .credential_detector import CredentialContentError, reject_credential_content
 from .mcp_server import create_tool_server
 from .shared_service import shared_schemas
 from .tools import validate_arguments
@@ -252,6 +253,10 @@ async def send_event(url, token, event, *, ca_file=None, retry=True):
 
     Set ``retry=False`` when the caller owns retry pacing and deadlines.
     """
+    try:
+        reject_credential_content(event)
+    except CredentialContentError as exc:
+        raise RemoteRequestNotSent(str(exc)) from exc
     if retry:
         result = await _replay(
             lambda: _event_request(url, token, event, ca_file=ca_file, path="/events")
@@ -361,6 +366,8 @@ async def call_remote(url, token, name, arguments, *, ca_file=None, retry=True):
     try:
         validate_endpoint(url)
         validate_arguments(name, arguments, shared_schemas())
+        if name in {"qdrant_memory_add", "qdrant_memory_update"}:
+            reject_credential_content(arguments["text"])
         if not isinstance(token, str) or not 32 <= len(token) <= 1000 or not token.isascii():
             raise ValueError("A provisioned service credential is required")
     except ValueError as exc:

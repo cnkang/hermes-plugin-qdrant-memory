@@ -48,6 +48,29 @@ select another ref. Workflow triggers alone do not protect credentials.
 
 ## Private storage and retention
 
+New memory admission rejects recognized credential literals with the fixed
+`credential_content_rejected` reason. This includes explicit writes and Owner
+requests. A contaminated automatic turn or Builtin write is declined before it
+enters the Ledger. A host-required contaminated checkpoint fails instead of
+acknowledging a checkpoint it did not store. Extracted candidates are screened
+before preparation, and only the clean candidates continue. Builtin replacement
+and removal use the previous value's hash to address the exact target.
+
+The detector covers high-confidence formats, not all secrets. It distinguishes
+supported environment and secret-manager references from actual literals.
+Ordinary memory search is outside the write-admission guard. Automatic Hermes
+recall skips recognized credential-bearing queries. Explicit approved secrets
+used to authenticate a configured service remain outside this policy.
+
+Existing memories are not scanned or edited. Recovery refuses suspicious
+legacy input before extraction, embedding or replayed writes. A legacy
+pending upsert remains pending, a legacy event rejected by Runtime processing
+is failed with a content-free reason, and an Owner with a rejected durable
+plan may remain blocked for operator reconciliation. Preserve existing state
+and review it in a protected environment. Rolling back while a new-format
+Builtin notification is pending can lose its previous-value target. Drain
+pending work before rollback, or restore a consistent pre-upgrade snapshot.
+
 On POSIX systems, state directories use mode 0700, and SQLite state and saved
 configuration use mode 0600. Windows relies on inherited filesystem ACLs. Protect
 the profile with a private Windows ACL. Protect `state.db`, its WAL/SHM sidecars,

@@ -1,5 +1,6 @@
 """Similarity selects candidates; factual relations decide mutation."""
 
+from .credential_detector import contains_credential
 from .models import content_hash
 
 
@@ -40,7 +41,10 @@ def _review_candidates(candidates, text, extractor, review_kwargs):
     """
     conflict = None
     for top in candidates:
-        relation = extractor.relation(top.payload["text"], text, **review_kwargs)
+        old_text = top.payload["text"]
+        if contains_credential(old_text):
+            continue
+        relation = extractor.relation(old_text, text, **review_kwargs)
         if relation == "SAME":
             return "SKIP", str(top.id), {}
         if relation == "SUPERSEDES":

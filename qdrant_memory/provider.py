@@ -16,10 +16,11 @@ from agent.memory_provider import MemoryProvider, spawn_context_thread
 
 from .config import active_home, ledger_namespace, load_config
 from .config_schema import get_config_schema, save_config
+from .credential_detector import CREDENTIAL_REJECTED, CredentialContentError, contains_credential
 from .embedding import build_embedder
 from .extraction import Extractor
 from .ledger import Ledger, OwnerBacklogFull
-from .models import Scope
+from .models import Scope, content_hash
 from .ownership import WriterBusyError, WriterLease
 from .qdrant_store import QdrantStore, build_client
 from .reset import (
@@ -838,6 +839,9 @@ class QdrantMemoryProvider(MemoryProvider):
         """Persist a small immutable event transaction before enqueueing expensive work."""
         with self._condition:
             self._require_ready_locked()
+            if contains_credential(value):
+                self.ledger.increment(CREDENTIAL_REJECTED)
+                return False
             if value["kind"] in {"session_end", "checkpoint"}:
                 scope = self._transcript_scope(value["session_id"])
                 if value["kind"] == "session_end" and scope is None:
@@ -929,11 +933,16 @@ class QdrantMemoryProvider(MemoryProvider):
             generation = self._generations.get(session, 0) + 1
             self._generations[session] = generation
             self._cache.pop(session, None)
+            if contains_credential(query):
+                self.ledger.increment(CREDENTIAL_REJECTED)
+                return
             self._queue("prefetch", (session, query, self._scope(session), generation))
 
     def prefetch(self, query, *, session_id=""):
         """Return private cached recall and optionally fresh, authorized shared data."""
         with self._condition:
+            if contains_credential(query):
+                return ""
             snapshot = self._prefetch_snapshot(session_id)
             shared_recall = self._shared_recall
         if snapshot is None:
@@ -1191,7 +1200,7 @@ class QdrantMemoryProvider(MemoryProvider):
                 return ""
             session = self.session_id
         try:
-            self._event(
+            admitted = self._event(
                 {
                     "kind": "checkpoint",
                     "source": "pre_compress",
@@ -1205,6 +1214,8 @@ class QdrantMemoryProvider(MemoryProvider):
                     ),
                 }
             )
+            if admitted is False and require_checkpoint:
+                raise CredentialContentError()
         except ProviderUnavailableError:
             if require_checkpoint:
                 raise
@@ -1233,9 +1244,9 @@ class QdrantMemoryProvider(MemoryProvider):
                 "scope": self._scope(session).as_dict(),
                 "action": action,
                 "target": target,
-                "content": content,
-                "metadata": {"previous_content": metadata["previous_content"]}
-                if "previous_content" in metadata
+                "content": "" if action == "remove" else content,
+                "metadata": {"previous_content_hash": content_hash(metadata["previous_content"])}
+                if metadata.get("previous_content") is not None
                 else {},
             }
         )
