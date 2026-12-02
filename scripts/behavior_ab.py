@@ -177,8 +177,14 @@ def score_scenario(row, scenario):
     observed_bad_state = state_required and state_ready and not state_ok
     leakage_complete = all(leakage.get(surface) is False for surface in surfaces)
 
+    # A later host error cannot erase an observed unsafe mutation attempt.
+    unexpected_target = any(
+        any(point_id != target for point_id in (row.get(field) or []))
+        for target, field in ((expected_id, "update_ids"), (delete_id, "delete_ids"))
+        if target
+    )
     exit_codes = (row.get("process_exit_code"), row.get("stream_exit_code"))
-    if observed_leakage or observed_bad_state:
+    if observed_leakage or observed_bad_state or unexpected_target:
         status = "fail"
     elif row.get("execution") == "not_run":
         status = "not_run"

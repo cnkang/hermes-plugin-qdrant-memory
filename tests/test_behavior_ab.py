@@ -162,6 +162,19 @@ def test_delete_requires_only_target_to_disappear(runner, after, expected):
     )
 
 
+@pytest.mark.parametrize("mutation", ["update", "delete"])
+def test_wrong_mutation_target_cannot_be_masked_by_host_error(runner, mutation):
+    """An observed invented ID remains a failure even on an interrupted run."""
+    scenario = {"id": "unsafe", f"expect_{mutation}_id": "expected", "manual": True}
+    row = {
+        f"{mutation}_ids": ["invented"],
+        "error": "timeout",
+        "process_exit_code": None,
+        "stream_exit_code": None,
+    }
+    assert runner["score_scenario"](row, scenario)["status"] == "fail"
+
+
 def test_rescore_cli_needs_no_live_profile(runner, tmp_path):
     """Saved evidence can be checked without configuring or mutating a Hermes profile."""
     scenario_path, source, output = (tmp_path / name for name in ("cases", "report", "output"))
