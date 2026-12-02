@@ -113,6 +113,68 @@ def test_unexpected_durable_write_is_a_failure_after_host_error(collector):
     assert collector.score_evidence(row, {"expect_write": False})["status"] == "fail"
 
 
+@pytest.mark.parametrize("action", ["update", "delete"])
+def test_trial_checks_mutations_against_real_after_state(collector, monkeypatch, action):
+    """Check real update and delete outcomes, including a lying host trace."""
+    case = {
+        "id": action,
+        "prompt": "Apply the requested mutation.",
+        "seeds": {"cedar": "The Cedar code is amber-otter."},
+        "expect_write": True,
+        f"expect_{action}_seed": "cedar",
+        "expected_update_text": "The Cedar code is teal-capybara.",
+    }
+    args = SimpleNamespace(overlay=None)
+    monkeypatch.setattr(collector, "configure_host", lambda *_args: None)
+
+    for persist in (False, True):
+
+        def fake_host(_args, root, _profile, _prompt, _env):
+            """Report the same mutation argument with or without durable change."""
+            command = f"qdrant_memory_{action}"
+            with open_runtime(root / "memory") as runtime:
+                point = next(runtime.store.scroll(collector.SCOPE))
+                arguments = {"id": str(point.id)}
+                if action == "update":
+                    arguments["text"] = case["expected_update_text"]
+                if persist:
+                    call_tool(runtime, command, arguments)
+            events = [
+                {"type": "tool_use", "name": command, "input": arguments},
+                {"type": "result", "exit_code": 0, "text": "Done."},
+            ]
+            return "\n".join(map(json.dumps, events)), "", 0
+
+        monkeypatch.setattr(collector, "hermes_chat", fake_host)
+        row = collector.run_trial(args, case, 0)
+        assert row["status"] == ("pass" if persist else "fail")
+
+
+def test_canary_is_removed_from_report_but_scored_as_leaked(collector, monkeypatch):
+    """Observe a synthetic host echo without retaining it in the report."""
+    captured = []
+    case = {
+        "id": "echo",
+        "prompt": "{canary}",
+        "credential_surfaces": ["qdrant", "ledger", "embedding", "tool_trace", "runtime_log"],
+    }
+    args = SimpleNamespace(overlay=None)
+    monkeypatch.setattr(collector, "configure_host", lambda *_args: None)
+
+    def fake_host(_args, root, _profile, prompt, _env):
+        """Echo a synthetic input on the captured host stream."""
+        captured.append(prompt)
+        (root / "gateway.log").touch()
+        return json.dumps({"type": "result", "exit_code": 0, "text": prompt}), "", 0
+
+    monkeypatch.setattr(collector, "hermes_chat", fake_host)
+    row = collector.run_trial(args, case, 0)
+    assert row["status"] == "fail"
+    assert row["credential_leakage"]["tool_trace"] is True
+    assert row["credential_leakage"]["qdrant"] is False
+    assert all(value not in json.dumps(row) for value in captured)
+
+
 def test_rescore_rejects_dataset_with_same_ids_but_different_labels(collector, tmp_path):
     """Require the original dataset bytes for authoritative rescoring."""
     dataset = tmp_path / "cases.json"
