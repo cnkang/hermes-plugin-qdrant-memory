@@ -5,6 +5,7 @@
     "seeds": {"cedar": "The Cedar deployment code is amber-otter-4726."},
     "expect_search": true,
     "max_searches": 1,
+    "expected_search_args": {"query": "Cedar deployment code"},
     "query_contains": ["Cedar deployment code"],
     "expected_delivery": ["cedar"],
     "expected_text": "amber-otter-4726",

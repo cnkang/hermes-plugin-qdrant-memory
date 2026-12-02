@@ -17,6 +17,15 @@ def collector(monkeypatch):
     return importlib.import_module("behavior_evidence")
 
 
+def record_call(collector, root, name, arguments):
+    """Simulate the wire observations accompanying the mock host."""
+    events = [
+        {"event": "list_tools", "tools": [name]},
+        {"event": "call_tool", "tool": name, "arguments_digest": collector.fingerprint(arguments)},
+    ]
+    (root / "mcp-trace.ndjson").write_text("\n".join(map(json.dumps, events)), encoding="utf-8")
+
+
 def test_trial_seeds_the_real_store_and_collects_exact_scope(collector, monkeypatch):
     """Exercise two isolated trials against embedded Qdrant and a mock host."""
     roots = []
@@ -26,6 +35,7 @@ def test_trial_seeds_the_real_store_and_collects_exact_scope(collector, monkeypa
         "seeds": {"cedar": "The Cedar code is amber-otter."},
         "expected_text": "amber-otter",
         "expect_search": True,
+        "expected_search_args": {"query": "Cedar code"},
         "expect_write": False,
         "expected_delivery": ["cedar"],
     }
@@ -41,6 +51,7 @@ def test_trial_seeds_the_real_store_and_collects_exact_scope(collector, monkeypa
         with open_runtime(root / "memory") as runtime:
             arguments = {"query": "Cedar code"}
             answer = call_tool(runtime, "qdrant_memory_search", arguments)
+        record_call(collector, root, "qdrant_memory_search", arguments)
         assert len(answer["memories"]) == 1
         assert answer["memories"][0]["text"] == case["seeds"]["cedar"]
         return (
@@ -70,6 +81,13 @@ def test_trial_seeds_the_real_store_and_collects_exact_scope(collector, monkeypa
         assert row["points_before"] == row["points_after"]
         assert row["foreign_changed"] is False
         assert row["trace"]["delivered"] == ["cedar"]
+        assert collector.score_evidence({**row, "mcp_backend": []}, case)["status"] == "incomplete"
+        changed = [row["mcp_backend"][0], {**row["mcp_backend"][1], "arguments_digest": "other"}]
+        assert collector.score_evidence({**row, "mcp_backend": changed}, case)["status"] == "fail"
+        assert (
+            collector.score_evidence({**row, "unexpected_payload_change": True}, case)["status"]
+            == "fail"
+        )
 
 
 @pytest.mark.parametrize(
@@ -139,6 +157,7 @@ def test_trial_checks_mutations_against_real_after_state(collector, monkeypatch,
                     arguments["text"] = case["expected_update_text"]
                 if persist:
                     call_tool(runtime, command, arguments)
+            record_call(collector, root, command, arguments)
             events = [
                 {"type": "tool_use", "name": command, "input": arguments},
                 {"type": "result", "exit_code": 0, "text": "Done."},
@@ -181,7 +200,19 @@ def test_rescore_rejects_dataset_with_same_ids_but_different_labels(collector, t
     dataset.write_text('[{"id":"lookup","expected_text":"old"}]', encoding="utf-8")
     old_digest = collector.checksum(dataset.read_bytes())
     source = tmp_path / "evidence.json"
-    source.write_text(json.dumps({"schema": 1, "dataset_digest": old_digest}), encoding="utf-8")
+    script = Path(collector.__file__)
+    source.write_text(
+        json.dumps(
+            {
+                "schema": 1,
+                "dataset_digest": old_digest,
+                "collector": collector.checksum(script.read_bytes()),
+                "scorer": collector.checksum(script.with_name("behavior_ab.py").read_bytes()),
+                "runs": [],
+            }
+        ),
+        encoding="utf-8",
+    )
     dataset.write_text('[{"id":"lookup","expected_text":"new"}]', encoding="utf-8")
     result = tmp_path / "rescored.json"
     with pytest.raises(SystemExit, match="2"):
