@@ -34,6 +34,8 @@ def safe_error(exc):
     result = {"type": error_type, "retryable": retryable(exc)}
     if error_type == "SharedRecoveryRequiredError":
         result["reason"] = "recovery_required"
+    elif error_type == "CredentialContentError":
+        result["reason"] = "credential_content_rejected"
     return result
 
 

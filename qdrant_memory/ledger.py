@@ -9,6 +9,7 @@ from itertools import chain, islice
 from pathlib import Path
 from threading import RLock
 
+from .credential_detector import CREDENTIAL_REJECTED, CredentialContentError, contains_credential
 from .event_quarantine import record_json
 from .models import digest, now, timestamp
 from .percentiles import nearest_rank
@@ -350,8 +351,15 @@ class Ledger:
                 (authority, self.collection),
             ).fetchone()
 
+    def require_credential_free(self, value):
+        """Reject contaminated writes and count only a fixed reason code."""
+        if contains_credential(value):
+            self.increment(CREDENTIAL_REJECTED)
+            raise CredentialContentError()
+
     def enqueue_event(self, value):
         """Persist an immutable event once and return its deterministic key."""
+        self.require_credential_free(value)
         key = digest([self.collection, value])
         authority = value.get("owner_authority", "")
         if not isinstance(authority, str):
@@ -392,6 +400,7 @@ class Ledger:
         A nonempty generation creates fresh migration repair work even when identical
         payloads were committed earlier; the original source ID/version are retained.
         """
+        self.require_credential_free(value)
         identity = [self.collection, identifier, action, value, source_id, source_version]
         if generation:
             identity.append(generation)
@@ -571,6 +580,7 @@ class Ledger:
 
     def prepare_event(self, key, value):
         """Persist extraction or preparation progress before any service mutation."""
+        self.require_credential_free(value)
         with self.lock, self.db:
             self.db.execute(
                 "UPDATE events SET payload_json=? WHERE event_id=?",

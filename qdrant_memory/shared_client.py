@@ -6,6 +6,7 @@ import re
 
 import httpx
 
+from .credential_detector import reject_credential_content
 from .shared_protocol import validate_loopback_url
 from .shared_service import shared_schemas
 
@@ -32,6 +33,8 @@ def call(url, token, name, arguments, *, timeout=120):
     endpoint = httpx.URL("http://127.0.0.1/v1/tool", port=port)
     if not isinstance(token, str) or len(token) < 32:
         raise ValueError("A high-entropy shared credential is required")
+    if name in {"qdrant_memory_add", "qdrant_memory_update"}:
+        reject_credential_content(arguments.get("text"))
     with (
         httpx.Client(trust_env=False, follow_redirects=False, timeout=timeout) as client,
         client.stream(

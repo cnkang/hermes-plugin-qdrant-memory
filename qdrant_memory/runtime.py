@@ -5,6 +5,7 @@ import time
 from itertools import islice
 from threading import RLock
 
+from .credential_detector import CREDENTIAL_REJECTED, contains_credential
 from .dedupe import decide, decide_explicit
 from .event_quarantine import EventQuarantined, ExtractionStageError, extraction_reason
 from .models import Scope, content_hash, enforce_limits, now, payload, point_id
@@ -38,6 +39,7 @@ class Runtime:
         if action == "DELETE" and not source_version:
             source_version = now()
         if action != "DELETE":
+            self.ledger.require_credential_free(value)
             value = enforce_limits(value, self.cfg["limits"])
         return self.ledger.enqueue_operation(
             identifier, action, value, source_id, source_version, generation
@@ -139,6 +141,10 @@ class Runtime:
             group = self._fenced_upsert_group(group)
             if not group:
                 return
+            for row in group:
+                # A pre-upgrade plan may contain text the new admission rule rejects.
+                # Leave it pending for operator reconciliation instead of rewriting it.
+                self.ledger.require_credential_free(json.loads(row["payload_json"]))
         # Invalidate in-process recall before any possibly accepted remote
         # mutation, including an operation whose acknowledgement is then lost.
         self.mutation_revision += 1
@@ -184,6 +190,7 @@ class Runtime:
     def add(self, text, scope, source="manual_tool", session_id="", **fields):
         """Save an explicit scoped fact with deterministic exact-text deduplication."""
         with self.lock:
+            self.ledger.require_credential_free(text)
             action, identifier, relation = decide_explicit(text, scope, self.store)
             self.decisions[action] += 1
             self.ledger.increment(action)
@@ -215,6 +222,7 @@ class Runtime:
             event.setdefault("event_id", key)
             event.setdefault("created_at", row["created_at"])
             try:
+                self.ledger.require_credential_free(event)
                 if "operation_keys" not in event:
                     keys = self._prepare(event)
                     event["operation_keys"] = keys
@@ -267,6 +275,13 @@ class Runtime:
             # Nothing is persisted yet, so this event cannot poison a write plan.
             raise ExtractionStageError(extraction_reason(exc), exc) from exc
         self.ledger.measure("extract_llm_latency_ms", (time.monotonic() - started) * 1000)
+        admitted = []
+        for candidate in event["candidates"]:
+            if contains_credential(candidate):
+                self.ledger.increment(CREDENTIAL_REJECTED)
+            else:
+                admitted.append(candidate)
+        event["candidates"] = admitted
         # Persist extraction before dedupe or remote writes.
         self.ledger.prepare_event(event["event_id"], event)
 
@@ -370,12 +385,16 @@ class Runtime:
     def _prepare_builtin(self, event, scope):
         """Mirror builtin changes using authoritative previous content and exact targets."""
         previous = event["metadata"].get("previous_content")
-        previous_hash = content_hash(previous) if previous is not None else ""
-        if event["action"] in {"replace", "remove"} and previous is None:
+        previous_hash = (
+            content_hash(previous)
+            if previous is not None
+            else event["metadata"].get("previous_content_hash", "")
+        )
+        if event["action"] in {"replace", "remove"} and not previous_hash:
             return []
         old_id = (
             point_id(scope, "builtin_memory", [event["target"], previous_hash])
-            if previous is not None
+            if previous_hash
             else None
         )
         if event["action"] == "remove":

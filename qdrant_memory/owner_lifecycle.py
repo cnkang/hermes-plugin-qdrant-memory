@@ -7,6 +7,7 @@ Identity, space, capture policy, extraction and persistence remain Owner-side.
 import json
 import math
 
+from .credential_detector import CredentialContentError
 from .event_quarantine import EventQuarantined
 from .ledger import OWNER_BACKLOG_PER_AUTHORITY, OWNER_BACKLOG_TOTAL, OwnerBacklogFull
 from .models import digest, now
@@ -240,6 +241,7 @@ class OwnerLifecycle:
                     return {"event_id": event["event_id"], "status": status}
                 created = False
             else:
+                ledger.require_credential_free(event)
                 value, event_key = self._new_plan(
                     ledger, request_key, digest(event), authority, event
                 )
@@ -287,6 +289,7 @@ class OwnerLifecycle:
                 value["user"] = event["replacement_context"]
         else:
             value.update(user=event["user"], assistant=event["assistant"])
+        ledger.require_credential_free(value)
         event_key = digest([ledger.collection, value])
         with ledger.lock, ledger.db:
             ledger.db.execute(
@@ -336,14 +339,18 @@ class OwnerLifecycle:
                 (rt.ledger.collection,),
             ).fetchall()
             deferred = []
+            failures = 0
             for row in rows:
                 try:
                     rt.ledger.enqueue_event(json.loads(row["event_json"]))
+                except CredentialContentError:
+                    # Retain legacy receipts for explicit recovery, but replay unrelated work.
+                    failures += 1
                 except OwnerBacklogFull:
                     # Keep the receipt for a later recovery instead of failing
                     # Owner construction while the budget is full.
                     deferred.append(row)
-            failures = rt.recover()
+            failures += rt.recover()
             if deferred:
                 # Recovery may have committed queued work and released budget.
                 # Retry each deferred receipt exactly once; if the budget is
@@ -352,6 +359,9 @@ class OwnerLifecycle:
                     try:
                         event_key = rt.ledger.enqueue_event(json.loads(row["event_json"]))
                     except OwnerBacklogFull:
+                        continue
+                    except CredentialContentError:
+                        failures += 1
                         continue
                     try:
                         rt.process_event(event_key)

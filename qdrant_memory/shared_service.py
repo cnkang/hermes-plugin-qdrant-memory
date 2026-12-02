@@ -16,6 +16,7 @@ from socketserver import TCPServer
 from threading import BoundedSemaphore, Lock, Thread, Timer
 from typing import cast
 
+from .credential_detector import CredentialContentError
 from .models import (
     Scope,
     content_hash,
@@ -262,6 +263,9 @@ class SharedOwner:
             for row in rows:
                 try:
                     self._apply(row["request_key"], json.loads(row["plan"]))
+                except CredentialContentError:
+                    # An old receipt still owns its request. Fail closed for new writes.
+                    self.blocked = True
                 except SharedConflictError:
                     # A superseded plan is a complete outcome (receipt recorded);
                     # keep replaying the remaining pending requests.
@@ -406,7 +410,10 @@ class SharedOwner:
             if not row["done"]:
                 raise SharedRecoveryRequiredError()
             return json.loads(row["response"])
+        if "text" in args:
+            ledger.require_credential_free(args["text"])
         plan, result = self._plan(grant, scope, name, args)
+        ledger.require_credential_free(plan)
         # A complete immutable plan is durable BEFORE enqueueing a Runtime operation.
         # Restart can recreate the same operation even if killed between these steps.
         with ledger.lock, ledger.db:
