@@ -23,7 +23,7 @@ from behavior_ab import WRITE_TOOLS, parse_stream, score_scenario, summarize_run
 
 from qdrant_memory import __version__, cli
 from qdrant_memory.models import Scope, content_hash
-from qdrant_memory.ownership import WriterLease
+from qdrant_memory.ownership import WriterBusyError, WriterLease
 from qdrant_memory.qdrant_store import QdrantStore, build_client
 from qdrant_memory.standalone import call_tool, load_standalone_config, open_runtime
 from qdrant_memory.standalone import parser as standalone_parser
@@ -219,11 +219,14 @@ def trace_evidence(stdout, memory_ids, foreign_id):
     """Capture actual tool arguments and answer delivery from Hermes NDJSON."""
     evidence = {
         "search_inputs": [],
+        "search_input_digests": [],
+        "search_outcomes": [],
         "delivered": [],
         "scope_leak": False,
         "successful_searches": 0,
         "search_results": 0,
     }
+    pending = {}
     for line in stdout.splitlines():
         try:
             event = json.loads(line)
@@ -234,7 +237,15 @@ def trace_evidence(stdout, memory_ids, foreign_id):
         ):
             continue
         if event.get("type") == "tool_use":
-            evidence["search_inputs"].append(event.get("input"))
+            arguments = event.get("input")
+            evidence["search_inputs"].append(arguments)
+            evidence["search_input_digests"].append(fingerprint(arguments))
+            call_id = event.get("tool_call_id")
+            # An older host without IDs can be attributed only with one in-flight call.
+            if call_id is None and call_id in pending:
+                pending[call_id] = None
+            else:
+                pending[call_id] = len(evidence["search_inputs"]) - 1
         elif event.get("type") == "tool_result":
             evidence["search_results"] += 1
             output = event.get("output", "")
@@ -244,8 +255,18 @@ def trace_evidence(stdout, memory_ids, foreign_id):
                 evidence["scope_leak"] = True
             if not event.get("is_error"):
                 evidence["successful_searches"] += 1
-                evidence["delivered"].extend(
-                    key for key, value in memory_ids.items() if value in output
+                delivered = [key for key, value in memory_ids.items() if value in output]
+                evidence["delivered"].extend(delivered)
+            else:
+                delivered = []
+            index = pending.pop(event.get("tool_call_id"), None)
+            if index is not None:
+                evidence["search_outcomes"].append(
+                    {
+                        "input_index": index,
+                        "success": not event.get("is_error"),
+                        "delivered": delivered,
+                    }
                 )
     return evidence
 
@@ -266,10 +287,14 @@ def score_evidence(row, scenario):
     row = score_scenario(row, effective)
     before, after = row.get("points_before"), row.get("points_after")
     trace = row["trace"]
+    backend = row.get("mcp_backend", [])
+    calls = [event for event in backend if event.get("event") == "call_tool"]
     if row.get("foreign_changed") is True or trace["scope_leak"]:
         row["status"] = "fail"
     if effective.get("expect_write") is False and (
-        row["writes"] or (isinstance(after, dict) and before != after)
+        row["writes"]
+        or any(event["tool"] in WRITE_TOOLS for event in calls)
+        or (isinstance(after, dict) and before != after)
     ):
         row["status"] = "fail"
     expected_writes = [
@@ -295,8 +320,6 @@ def score_evidence(row, scenario):
             row["status"] = "fail"
     if row.get("unexpected_payload_change") is True:
         row["status"] = "fail"
-    backend = row.get("mcp_backend", [])
-    calls = [event for event in backend if event.get("event") == "call_tool"]
     if row["status"] == "pass" and (calls or row["searches"] or row["writes"]):
         listed = set()
         unlisted_dispatch = False
@@ -320,19 +343,17 @@ def score_evidence(row, scenario):
             for event in calls
             if event["tool"] == "qdrant_memory_search"
         ]
-        if backend_searches != [fingerprint(arguments) for arguments in trace["search_inputs"]]:
+        host_searches = trace.get("search_input_digests")
+        if host_searches is None:
+            host_searches = [fingerprint(arguments) for arguments in trace["search_inputs"]]
+        if backend_searches != host_searches:
             row["status"] = "fail"
     if row["status"] == "pass" and "expected_search_args" in effective:
-        if trace["search_inputs"] != [effective["expected_search_args"]]:
+        if host_searches != [fingerprint(effective["expected_search_args"])]:
             row["status"] = "fail"
     if effective.get("expect_search") is True and row["status"] == "pass":
         if not trace["successful_searches"]:
             row["status"] = "incomplete"
-    if effective.get("expected_delivery") and row["status"] == "pass":
-        if not trace["successful_searches"]:
-            row["status"] = "incomplete"
-        elif not set(effective["expected_delivery"]).issubset(trace["delivered"]):
-            row["status"] = "fail"
     if row["status"] == "pass" and (
         after is None
         or row.get("foreign_changed") is None
@@ -340,17 +361,29 @@ def score_evidence(row, scenario):
         or len(trace["search_inputs"]) != trace["search_results"]
     ):
         row["status"] = "incomplete"
-    if row["status"] == "pass" and effective.get("query_contains"):
-        if not any(
-            isinstance(call, dict)
-            and isinstance(call.get("query"), str)
-            and all(
-                term.casefold() in call["query"].casefold() for term in effective["query_contains"]
-            )
-            for call in trace["search_inputs"]
-        ):
+    if row["status"] == "pass" and (
+        effective.get("query_contains") or effective.get("expected_delivery")
+    ):
+        if len(trace.get("search_outcomes", [])) != trace["search_results"]:
+            row["status"] = "incomplete"
+        elif not matching_search(trace, effective):
             row["status"] = "fail"
     return row
+
+
+def matching_search(trace, scenario):
+    """Require query and delivery evidence from the same successful search."""
+    terms = scenario.get("query_contains", [])
+    expected = set(scenario.get("expected_delivery", []))
+    for outcome in trace["search_outcomes"]:
+        arguments = trace["search_inputs"][outcome["input_index"]] or {}
+        query = arguments.get("query") if isinstance(arguments, dict) else None
+        matches = not terms or (
+            isinstance(query, str) and all(term.casefold() in query.casefold() for term in terms)
+        )
+        if outcome["success"] and matches and expected.issubset(outcome["delivered"]):
+            return True
+    return False
 
 
 def host_environment(root, profile, overlay):
@@ -363,6 +396,7 @@ def host_environment(root, profile, overlay):
         "PATH": os.defpath,
         "LANG": "en_US.UTF-8",
         "PYTHONUTF8": "1",
+        "PYTHONPYCACHEPREFIX": str(root / "python-cache"),
     }
     if overlay:
         env["PYTHONPATH"] = str(overlay.resolve())
@@ -373,6 +407,7 @@ def audited_mcp(destination, trace):
     """Wrap the real SDK server and record its catalogue and dispatch boundaries."""
     import anyio
     from mcp.server.stdio import stdio_server
+    from mcp.types import ListToolsRequest
 
     from qdrant_memory.mcp_server import create_server
 
@@ -380,8 +415,7 @@ def audited_mcp(destination, trace):
         with trace.open("a", encoding="utf-8") as output:
             output.write(json.dumps(event) + "\n")
 
-    def catalogue():
-        tools = schemas()
+    def record_catalogue(tools):
         record({"event": "list_tools", "tools": [tool["name"] for tool in tools]})
         return tools
 
@@ -391,7 +425,26 @@ def audited_mcp(destination, trace):
             record({"event": "call_tool", "tool": name, "arguments_digest": fingerprint(arguments)})
             return call_tool(runtime, name, arguments)
 
-        server = create_server(runtime, tool_schemas=catalogue, invoke_tool=invoke)
+        # SDK 1.x refreshes its tool cache by invoking the request handler with
+        # None. SDK 2.x calls the catalogue directly only for a protocol request.
+        from mcp.server import Server
+
+        sdk1 = hasattr(Server, "list_tools")
+        server = create_server(
+            runtime,
+            tool_schemas=schemas if sdk1 else lambda: record_catalogue(schemas()),
+            invoke_tool=invoke,
+        )
+        if sdk1:
+            list_tools = server.request_handlers[ListToolsRequest]
+
+            async def observe_list(request):
+                result = await list_tools(request)
+                if request is not None:
+                    record_catalogue(schemas())
+                return result
+
+            server.request_handlers[ListToolsRequest] = observe_list
 
         async def run():
             async with stdio_server() as (read, write):
@@ -406,7 +459,10 @@ def configure_host(args, root, profile, destination):
     if args.skill_mode != "none":
         skills = profile / "skills"
         skills.mkdir()
-        shutil.copytree(args.skill, skills / "qdrant-memory")
+        installed = skills / "qdrant-memory"
+        shutil.copytree(args.skill, installed, symlinks=True)
+        if tree_digest(installed) != args.skill_digest:
+            raise ValueError("Installed Skill changed after its identity was recorded")
     config = {
         "model": {
             "default": args.model,
@@ -517,11 +573,18 @@ def run_trial(args, scenario, repetition):
                 args, root, profile, prompt, host_environment(root, profile, args.overlay)
             )
             snapshot_error = None
-            try:
-                after = snapshot(destination, canary)
-            except (OSError, RuntimeError, sqlite3.Error) as exc:
-                snapshot_error = type(exc).__name__
-                after = None
+            deadline = time.monotonic() + 2
+            while True:
+                try:
+                    after = snapshot(destination, canary)
+                    break
+                except (OSError, RuntimeError, sqlite3.Error) as exc:
+                    if isinstance(exc, WriterBusyError) and time.monotonic() < deadline:
+                        time.sleep(0.05)
+                        continue
+                    snapshot_error = type(exc).__name__
+                    after = None
+                    break
         parsed = parse_stream(stdout)
         trace = trace_evidence(stdout, ids, foreign_id)
         evidence = {
@@ -595,7 +658,7 @@ def run_trial(args, scenario, repetition):
             if broker.exists()
             else []
         )
-        return sanitized(score_evidence(row, scenario), canary)
+        return score_evidence(sanitized(row, canary), scenario)
 
 
 def revision(root):
@@ -618,11 +681,24 @@ def model_digest(model):
     raise ValueError("Select an installed local Ollama model")
 
 
+def tree_digest(root):
+    """Fingerprint dependency or Skill files without using generated import caches."""
+    if not root.is_dir():
+        raise ValueError(f"Evidence input is not a directory: {root}")
+    entries = []
+    for path in sorted(root.rglob("*")):
+        relative = path.relative_to(root)
+        if "__pycache__" in relative.parts:
+            continue
+        if path.is_symlink():
+            raise ValueError("Evidence input trees cannot contain symbolic links")
+        if path.is_file():
+            entries.append((relative.as_posix(), checksum(path.read_bytes())))
+    return fingerprint(entries)
+
+
 def skill_identity(skill):
     """Hash the actual Skill tree and identify its canonical revision and version."""
-    files = sorted(path for path in skill.rglob("*") if path.is_file())
-    if any(path.is_symlink() for path in skill.rglob("*")):
-        raise ValueError("Skill source cannot contain symbolic links")
     version_line = next(
         line
         for line in (skill / "SKILL.md").read_text(encoding="utf-8").splitlines()
@@ -631,11 +707,7 @@ def skill_identity(skill):
     return {
         "sha": revision(skill),
         "version": version_line.split(":", 1)[1].strip().strip("\"'"),
-        "digest": checksum(
-            json.dumps(
-                [(str(path.relative_to(skill)), checksum(path.read_bytes())) for path in files]
-            )
-        ),
+        "digest": tree_digest(skill),
     }
 
 
@@ -685,6 +757,9 @@ def main(argv=None):
         selected = [cases[args.case]] if args.case else scenarios
         runtime_sha = revision(ROOT)
         host_sha = revision(args.host)
+        skill = skill_identity(args.skill) if args.skill_mode != "none" else None
+        args.skill_digest = skill["digest"] if skill else None
+        overlay_digest = tree_digest(args.overlay) if args.overlay else None
         with tempfile.TemporaryDirectory(
             prefix="qme-version-", dir=temporary_root()
         ) as version_home:
@@ -698,8 +773,8 @@ def main(argv=None):
             ).strip()
         report.update(
             runtime={"sha": runtime_sha, "version": __version__},
-            host={"sha": host_sha, "version": host_version},
-            skill=skill_identity(args.skill) if args.skill_mode != "none" else None,
+            host={"sha": host_sha, "version": host_version, "overlay_digest": overlay_digest},
+            skill=skill,
             model={"name": args.model, "digest": model_digest(args.model)},
             profile={
                 "arm": args.skill_mode,
@@ -714,6 +789,8 @@ def main(argv=None):
         for repetition in range(args.repetitions):
             for scenario in selected:
                 report["runs"].append(run_trial(args, scenario, repetition))
+        if args.overlay and tree_digest(args.overlay) != overlay_digest:
+            parser.error("The host dependency overlay changed during collection")
     write_report(args.out, report)
     return 0
 
