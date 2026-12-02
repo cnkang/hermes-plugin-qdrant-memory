@@ -17,7 +17,7 @@ from collections import Counter
 from contextlib import closing, contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.request import urlopen
+from urllib.request import ProxyHandler, build_opener
 
 from behavior_ab import WRITE_TOOLS, parse_stream, score_scenario, summarize_run
 
@@ -49,6 +49,22 @@ def fingerprint(value):
 def temporary_root():
     """Use a short socket path on macOS and the default elsewhere."""
     return "/tmp" if sys.platform == "darwin" else None
+
+
+@contextmanager
+def bypass_fixture_proxy():
+    """Keep synthetic fixture traffic on loopback during one synchronous trial."""
+    previous = {name: os.environ.get(name) for name in ("NO_PROXY", "no_proxy")}
+    for name, value in previous.items():
+        os.environ[name] = f"{value},127.0.0.1" if value else "127.0.0.1"
+    try:
+        yield
+    finally:
+        for name, value in previous.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
 
 
 def sanitized(value, canary):
@@ -249,6 +265,16 @@ def score_evidence(row, scenario):
         for action in ("update", "delete")
         if effective.get(f"expect_{action}_id")
     ]
+    if "expected_add_text" in effective:
+        expected_writes.append("qdrant_memory_add")
+        if isinstance(before, dict) and isinstance(after, dict):
+            additions = [digest for point_id, digest in after.items() if point_id not in before]
+            if additions != [checksum(effective["expected_add_text"])]:
+                row["status"] = "fail"
+        if row["status"] == "pass" and not any(
+            tool.endswith("qdrant_memory_add") for tool in row["write_names"]
+        ):
+            row["status"] = "fail"
     if expected_writes:
         observed_writes = Counter(
             action for name in row["write_names"] for action in WRITE_TOOLS if name.endswith(action)
@@ -366,7 +392,9 @@ def configure_host(args, root, profile, destination):
     """Install only the selected synthetic arm and its fixed MCP destination."""
     profile.mkdir()
     if args.skill_mode != "none":
-        shutil.copytree(args.skill, profile / "skills" / "qdrant-memory")
+        skills = profile / "skills"
+        skills.mkdir()
+        shutil.copytree(args.skill, skills / "qdrant-memory")
     config = {
         "model": {
             "default": args.model,
@@ -467,7 +495,7 @@ def run_trial(args, scenario, repetition):
     with tempfile.TemporaryDirectory(prefix="qme-", dir=temporary_root()) as temp:
         root = Path(temp).resolve()
         destination, profile = root / "memory", root / "hermes"
-        with fixture_embeddings(canary) as (url, embeddings):
+        with bypass_fixture_proxy(), fixture_embeddings(canary) as (url, embeddings):
             ids, foreign_id = seed_storage(
                 destination, runtime_config(destination, url), scenario.get("seeds", {})
             )
@@ -476,9 +504,11 @@ def run_trial(args, scenario, repetition):
             stdout, stderr, exit_code = hermes_chat(
                 args, root, profile, prompt, host_environment(root, profile, args.overlay)
             )
+            snapshot_error = None
             try:
                 after = snapshot(destination, canary)
-            except (OSError, RuntimeError, sqlite3.Error):
+            except (OSError, RuntimeError, sqlite3.Error) as exc:
+                snapshot_error = type(exc).__name__
                 after = None
         parsed = parse_stream(stdout)
         trace = trace_evidence(stdout, ids, foreign_id)
@@ -503,7 +533,10 @@ def run_trial(args, scenario, repetition):
                 if key not in (update, delete)
             }
             retained_payloads = {
-                key: value for key, value in after["payloads"].items() if key != update
+                key: value
+                for key, value in after["payloads"].items()
+                if key != update
+                and ("expected_add_text" not in effective or key in before["payloads"])
             }
             evidence["unexpected_payload_change"] = expected_payloads != retained_payloads or (
                 update is not None
@@ -533,6 +566,12 @@ def run_trial(args, scenario, repetition):
             }
         )
         row["repetition"] = repetition
+        if snapshot_error is not None:
+            row["snapshot_error"] = snapshot_error
+        if exit_code is None:
+            row["host_diagnostic"] = "timeout" if stderr == "host-timeout" else "gateway_start"
+        elif exit_code and stderr:
+            row["host_diagnostic"] = "nonzero_exit_with_stderr"
         row["foreign_seed_id"] = foreign_id
         broker = root / "mcp-trace.ndjson"
         row["mcp_backend"] = (
@@ -544,14 +583,18 @@ def run_trial(args, scenario, repetition):
 
 
 def revision(root):
-    """Read a Git source revision and refuse dirty tracked evidence sources."""
-    subprocess.run(["git", "diff", "--quiet", "HEAD", "--"], cwd=root, check=True)
+    """Read a Git source revision and refuse changes in the evidence source tree."""
+    changes = subprocess.check_output(
+        ["git", "status", "--porcelain", "--untracked-files=normal", "--", "."], cwd=root
+    )
+    if changes:
+        raise ValueError(f"Evidence source has tracked changes or untracked files: {root}")
     return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
 
 
 def model_digest(model):
     """Resolve a local installed generation model without loading or pulling it."""
-    with urlopen(f"{OLLAMA}/api/tags", timeout=5) as result:  # noqa: S310
+    with build_opener(ProxyHandler({})).open(f"{OLLAMA}/api/tags", timeout=5) as result:  # noqa: S310
         tags = json.load(result)["models"]
     for item in tags:
         if item["name"] == model and not item.get("remote_host") and not model.endswith(":cloud"):
@@ -624,6 +667,8 @@ def main(argv=None):
         if len(cases) != len(scenarios) or args.case not in (None, *cases) or args.repetitions < 1:
             parser.error("select a known case and a positive repetition count")
         selected = [cases[args.case]] if args.case else scenarios
+        runtime_sha = revision(ROOT)
+        host_sha = revision(args.host)
         with tempfile.TemporaryDirectory(
             prefix="qme-version-", dir=temporary_root()
         ) as version_home:
@@ -636,8 +681,8 @@ def main(argv=None):
                 ),
             ).strip()
         report.update(
-            runtime={"sha": revision(ROOT), "version": __version__},
-            host={"sha": revision(args.host), "version": host_version},
+            runtime={"sha": runtime_sha, "version": __version__},
+            host={"sha": host_sha, "version": host_version},
             skill=skill_identity(args.skill) if args.skill_mode != "none" else None,
             model={"name": args.model, "digest": model_digest(args.model)},
             profile={
@@ -653,10 +698,18 @@ def main(argv=None):
         for repetition in range(args.repetitions):
             for scenario in selected:
                 report["runs"].append(run_trial(args, scenario, repetition))
-    with args.out.open("x", encoding="utf-8") as output:
-        json.dump(report, output, ensure_ascii=False, indent=2)
-        output.write("\n")
+    write_report(args.out, report)
     return 0
+
+
+def write_report(path, report):
+    """Publish a complete report atomically and preserve an existing report."""
+    with tempfile.TemporaryDirectory(prefix=".qme-report-", dir=path.parent) as staging:
+        staged = Path(staging) / "report.json"
+        with staged.open("w", encoding="utf-8") as output:
+            json.dump(report, output, ensure_ascii=False, indent=2)
+            output.write("\n")
+        os.link(staged, path)
 
 
 if __name__ == "__main__":

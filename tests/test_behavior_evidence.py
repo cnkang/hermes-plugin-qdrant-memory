@@ -2,12 +2,17 @@
 
 import importlib
 import json
+import os
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import anyio
 import pytest
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
 
-from qdrant_memory.standalone import call_tool, open_runtime
+from qdrant_memory.standalone import open_runtime
 
 
 @pytest.fixture
@@ -26,8 +31,31 @@ def record_call(collector, root, name, arguments):
     (root / "mcp-trace.ndjson").write_text("\n".join(map(json.dumps, events)), encoding="utf-8")
 
 
+async def call_audited_stdio(collector, root, name, arguments):
+    """Start the actual audited Runtime MCP and return its wire response."""
+    server = StdioServerParameters(
+        command=sys.executable,
+        args=[
+            collector.__file__,
+            "_backend",
+            str(root / "memory"),
+            str(root / "mcp-trace.ndjson"),
+        ],
+        env={"PYTHONPATH": str(collector.ROOT), "NO_PROXY": "127.0.0.1"},
+    )
+    async with stdio_client(server) as (read, write), ClientSession(read, write) as client:
+        await client.initialize()
+        listed = await client.list_tools()
+        assert name in {tool.name for tool in listed.tools}
+        result = await client.call_tool(name, arguments)
+        assert not result.model_dump(by_alias=True)["isError"]
+        return json.loads(result.content[0].text)
+
+
 def test_trial_seeds_the_real_store_and_collects_exact_scope(collector, monkeypatch):
     """Exercise two isolated trials against embedded Qdrant and a mock host."""
+    monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:1")
+    monkeypatch.setenv("NO_PROXY", "example.invalid")
     roots = []
     case = {
         "id": "lookup",
@@ -48,10 +76,8 @@ def test_trial_seeds_the_real_store_and_collects_exact_scope(collector, monkeypa
         assert env["HOME"] == str(root)
         assert env["HERMES_HOME"] == str(profile)
         assert env.get("OPENAI_API_KEY") is None
-        with open_runtime(root / "memory") as runtime:
-            arguments = {"query": "Cedar code"}
-            answer = call_tool(runtime, "qdrant_memory_search", arguments)
-        record_call(collector, root, "qdrant_memory_search", arguments)
+        arguments = {"query": "Cedar code"}
+        answer = anyio.run(call_audited_stdio, collector, root, "qdrant_memory_search", arguments)
         assert len(answer["memories"]) == 1
         assert answer["memories"][0]["text"] == case["seeds"]["cedar"]
         return (
@@ -74,6 +100,7 @@ def test_trial_seeds_the_real_store_and_collects_exact_scope(collector, monkeypa
     monkeypatch.setattr(collector, "hermes_chat", fake_host)
     rows = [collector.run_trial(args, case, repetition) for repetition in range(2)]
     assert len(set(roots)) == 2
+    assert os.environ["NO_PROXY"] == "example.invalid"
     assert all(not path.exists() for path in roots)
     for row in rows:
         assert row["status"] == "pass"
@@ -158,17 +185,19 @@ def test_unexpected_durable_write_is_a_failure_after_host_error(collector):
     assert collector.score_evidence(row, {"expect_write": False})["status"] == "fail"
 
 
-@pytest.mark.parametrize("action", ["update", "delete"])
+@pytest.mark.parametrize("action", ["add", "update", "delete"])
 def test_trial_checks_mutations_against_real_after_state(collector, monkeypatch, action):
-    """Check real update and delete outcomes, including a lying host trace."""
+    """Check real mutation outcomes, including a lying host trace."""
     case = {
         "id": action,
         "prompt": "Apply the requested mutation.",
         "seeds": {"cedar": "The Cedar code is amber-otter."},
         "expect_write": True,
-        f"expect_{action}_seed": "cedar",
-        "expected_update_text": "The Cedar code is teal-capybara.",
     }
+    if action in {"update", "delete"}:
+        case[f"expect_{action}_seed"] = "cedar"
+    if action in {"add", "update"}:
+        case[f"expected_{action}_text"] = "The Cedar code is teal-capybara."
     args = SimpleNamespace(overlay=None)
     monkeypatch.setattr(collector, "configure_host", lambda *_args: None)
 
@@ -179,12 +208,13 @@ def test_trial_checks_mutations_against_real_after_state(collector, monkeypatch,
             command = f"qdrant_memory_{action}"
             with open_runtime(root / "memory") as runtime:
                 point = next(runtime.store.scroll(collector.SCOPE))
-                arguments = {"id": str(point.id)}
-                if action == "update":
-                    arguments["text"] = case["expected_update_text"]
-                if persist:
-                    call_tool(runtime, command, arguments)
-            record_call(collector, root, command, arguments)
+            arguments = {} if action == "add" else {"id": str(point.id)}
+            if action in {"add", "update"}:
+                arguments["text"] = case[f"expected_{action}_text"]
+            if persist:
+                anyio.run(call_audited_stdio, collector, root, command, arguments)
+            else:
+                record_call(collector, root, command, arguments)
             events = [
                 {"type": "tool_use", "name": command, "input": arguments},
                 {"type": "result", "exit_code": 0, "text": "Done."},
@@ -221,7 +251,7 @@ def test_canary_is_removed_from_report_but_scored_as_leaked(collector, monkeypat
     assert all(value not in json.dumps(row) for value in captured)
 
 
-def test_rescore_rejects_dataset_with_same_ids_but_different_labels(collector, tmp_path):
+def test_rescore_rejects_dataset_with_same_ids_but_different_labels(collector, tmp_path, capsys):
     """Require the original dataset bytes for authoritative rescoring."""
     dataset = tmp_path / "cases.json"
     dataset.write_text('[{"id":"lookup","expected_text":"old"}]', encoding="utf-8")
@@ -240,10 +270,27 @@ def test_rescore_rejects_dataset_with_same_ids_but_different_labels(collector, t
         ),
         encoding="utf-8",
     )
-    dataset.write_text('[{"id":"lookup","expected_text":"new"}]', encoding="utf-8")
     result = tmp_path / "rescored.json"
+    args = ["--scenarios", str(dataset), "--out", str(result), "--rescore", str(source)]
+    assert collector.main(args) == 0
+    assert json.loads(result.read_text(encoding="utf-8")) == json.loads(
+        source.read_text(encoding="utf-8")
+    )
+    result.unlink()
+    dataset.write_text('[{"id":"lookup","expected_text":"new"}]', encoding="utf-8")
     with pytest.raises(SystemExit, match="2"):
-        collector.main(
-            ["--scenarios", str(dataset), "--out", str(result), "--rescore", str(source)]
-        )
+        collector.main(args)
+    assert "Evidence version, dataset digest or implementation differs" in capsys.readouterr().err
     assert not result.exists()
+
+
+def test_report_publication_is_exclusive_and_atomic(collector, tmp_path):
+    """Keep a serialization failure from exposing a broken evidence report."""
+    path = tmp_path / "evidence.json"
+    with pytest.raises(TypeError):
+        collector.write_report(path, {"one": 1, "two": object()})
+    assert not path.exists()
+    collector.write_report(path, {"complete": True})
+    with pytest.raises(FileExistsError):
+        collector.write_report(path, {"replacement": True})
+    assert json.loads(path.read_text(encoding="utf-8")) == {"complete": True}
