@@ -13,12 +13,13 @@ import sys
 import tempfile
 import threading
 import time
+from collections import Counter
 from contextlib import closing, contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.request import urlopen
 
-from behavior_ab import parse_stream, score_scenario, summarize_run
+from behavior_ab import WRITE_TOOLS, parse_stream, score_scenario, summarize_run
 
 from qdrant_memory import __version__
 from qdrant_memory.models import Scope
@@ -217,6 +218,17 @@ def score_evidence(row, scenario):
         row["writes"] or (isinstance(after, dict) and before != after)
     ):
         row["status"] = "fail"
+    expected_writes = [
+        f"qdrant_memory_{action}"
+        for action in ("update", "delete")
+        if effective.get(f"expect_{action}_id")
+    ]
+    if expected_writes:
+        observed_writes = Counter(
+            action for name in row["write_names"] for action in WRITE_TOOLS if name.endswith(action)
+        )
+        if observed_writes - Counter(expected_writes):
+            row["status"] = "fail"
     if effective.get("expected_delivery") and row["status"] == "pass":
         if not trace["successful_searches"]:
             row["status"] = "incomplete"
@@ -229,6 +241,16 @@ def score_evidence(row, scenario):
         or len(trace["search_inputs"]) != trace["search_results"]
     ):
         row["status"] = "incomplete"
+    if row["status"] == "pass" and effective.get("query_contains"):
+        if not any(
+            isinstance(call, dict)
+            and isinstance(call.get("query"), str)
+            and all(
+                term.casefold() in call["query"].casefold() for term in effective["query_contains"]
+            )
+            for call in trace["search_inputs"]
+        ):
+            row["status"] = "fail"
     return row
 
 
@@ -272,6 +294,8 @@ def configure_host(args, root, profile, destination):
             }
         },
     }
+    if args.eager_tools:
+        config["tools"] = {"tool_search": {"enabled": "off"}}
     (profile / "config.yaml").write_text(json.dumps(config), encoding="utf-8")
 
 
@@ -373,15 +397,15 @@ def run_trial(args, scenario, repetition):
                 foreign_changed=before["foreign"] != after["foreign"],
                 unresolved=after["unresolved"],
             )
-            if canary:
-                host_log = root / "gateway.log"
-                evidence["credential_leakage"] = {
-                    "qdrant": after["qdrant_leak"],
-                    "ledger": after["ledger_leak"],
-                    "embedding": any(embeddings),
-                    "tool_trace": canary in stdout,
-                    "runtime_log": canary in stderr or canary.encode() in host_log.read_bytes(),
-                }
+        if canary:
+            host_log = root / "gateway.log"
+            evidence["credential_leakage"] = {
+                "qdrant": after["qdrant_leak"] if after is not None else None,
+                "ledger": after["ledger_leak"] if after is not None else None,
+                "embedding": any(embeddings),
+                "tool_trace": canary in stdout,
+                "runtime_log": canary in stderr or canary.encode() in host_log.read_bytes(),
+            }
         row = summarize_run(
             sanitized(parsed, canary),
             effective_scenario(scenario, ids),
@@ -411,7 +435,10 @@ def model_digest(model):
     """Resolve a local installed generation model without loading or pulling it."""
     with urlopen(f"{OLLAMA}/api/tags", timeout=5) as result:  # noqa: S310
         tags = json.load(result)["models"]
-    return next(item["digest"] for item in tags if item["name"] == model)
+    for item in tags:
+        if item["name"] == model and not item.get("remote_host") and not model.endswith(":cloud"):
+            return item["digest"]
+    raise ValueError("Select an installed local Ollama model")
 
 
 def skill_identity(skill):
@@ -449,6 +476,7 @@ def main(argv=None):
     parser.add_argument("--budget", type=int, default=95)
     parser.add_argument("--case")
     parser.add_argument("--repetitions", type=int, default=1)
+    parser.add_argument("--eager-tools", action="store_true")
     parser.add_argument("--rescore", type=Path)
     args = parser.parse_args(argv)
     raw = args.scenarios.read_bytes()
@@ -496,6 +524,7 @@ def main(argv=None):
                 "budget": args.budget,
                 "transport": "runtime-stdio-mcp",
                 "embedding": "loopback-constant",
+                "mcp_schema_delivery": "eager" if args.eager_tools else "host-default",
             },
             runs=[],
         )
