@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from qdrant_memory import mcp_server, standalone
+from qdrant_memory import mcp_server, standalone, tools
 from qdrant_memory.config import ledger_namespace
 from qdrant_memory.ledger import Ledger
 from qdrant_memory.models import Scope, payload, point_id
@@ -105,6 +105,31 @@ def test_public_schema_denial_never_admits_work(profile, name, arguments):
         with pytest.raises(ValueError):
             call_tool(runtime, name, arguments)
         assert runtime.ledger.stats() == before
+
+
+def test_search_category_is_optional_exact_metadata_within_scope(profile):
+    """Keep strict category selection and scope checks even when a search returns no hits."""
+    command(profile, "init")
+    with open_runtime(profile[0], secret_reader=lambda name: None) as runtime:
+        scope = Scope(runtime.cfg["scope"]["user_id"], runtime.cfg["scope"].get("agent_id"))
+        manual = runtime.add("Cedar release procedure", scope)["id"]
+        custom = runtime.add("Cedar release approvals", scope, category=["custom-release"])["id"]
+        runtime.add("Cedar release decoy", Scope("foreign", None), category=["custom-release"])
+        query = {"query": "Cedar release"}
+        name = "qdrant_memory_search"
+        assert {row["id"] for row in call_tool(runtime, name, query)["memories"]} == {
+            manual,
+            custom,
+        }
+        assert call_tool(runtime, name, {**query, "category": "release"})["memories"] == []
+        hits = call_tool(runtime, name, {**query, "category": "custom-release"})["memories"]
+        assert [row["id"] for row in hits] == [custom]
+
+    search = next(schema for schema in tools.schemas() if schema["name"] == name)
+    assert search["parameters"]["required"] == ["query"]
+    category = search["parameters"]["properties"]["category"]
+    assert "exact metadata filter" in category["description"]
+    assert "enum" not in category
 
 
 @pytest.mark.parametrize("intent", ["reset", "scope-delete", "raw-event"])
