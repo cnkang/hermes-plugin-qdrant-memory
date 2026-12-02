@@ -31,7 +31,7 @@ def record_call(collector, root, name, arguments):
     (root / "mcp-trace.ndjson").write_text("\n".join(map(json.dumps, events)), encoding="utf-8")
 
 
-async def call_audited_stdio(collector, root, name, arguments):
+async def call_audited_stdio(collector, root, name, arguments, discover=True):
     """Start the actual audited Runtime MCP and return its wire response."""
     server = StdioServerParameters(
         command=sys.executable,
@@ -45,14 +45,16 @@ async def call_audited_stdio(collector, root, name, arguments):
     )
     async with stdio_client(server) as (read, write), ClientSession(read, write) as client:
         await client.initialize()
-        listed = await client.list_tools()
-        assert name in {tool.name for tool in listed.tools}
+        if discover:
+            listed = await client.list_tools()
+            assert name in {tool.name for tool in listed.tools}
         result = await client.call_tool(name, arguments)
         assert not result.model_dump(by_alias=True)["isError"]
         return json.loads(result.content[0].text)
 
 
-def test_trial_seeds_the_real_store_and_collects_exact_scope(collector, monkeypatch):
+@pytest.mark.parametrize("discover", [True, False])
+def test_trial_seeds_the_real_store_and_collects_exact_scope(collector, monkeypatch, discover):
     """Exercise two isolated trials against embedded Qdrant and a mock host."""
     monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:1")
     monkeypatch.setenv("NO_PROXY", "example.invalid")
@@ -77,7 +79,9 @@ def test_trial_seeds_the_real_store_and_collects_exact_scope(collector, monkeypa
         assert env["HERMES_HOME"] == str(profile)
         assert env.get("OPENAI_API_KEY") is None
         arguments = {"query": "Cedar code"}
-        answer = anyio.run(call_audited_stdio, collector, root, "qdrant_memory_search", arguments)
+        answer = anyio.run(
+            call_audited_stdio, collector, root, "qdrant_memory_search", arguments, discover
+        )
         assert len(answer["memories"]) == 1
         assert answer["memories"][0]["text"] == case["seeds"]["cedar"]
         return (
@@ -103,6 +107,10 @@ def test_trial_seeds_the_real_store_and_collects_exact_scope(collector, monkeypa
     assert os.environ["NO_PROXY"] == "example.invalid"
     assert all(not path.exists() for path in roots)
     for row in rows:
+        if not discover:
+            assert row["mcp_backend"][0]["event"] == "call_tool"
+            assert row["status"] == "incomplete"
+            continue
         assert row["status"] == "pass"
         assert set(row["points_before"]) == {row["memory_ids"]["cedar"]}
         assert row["points_before"] == row["points_after"]
@@ -310,3 +318,39 @@ def test_canary_is_redacted_from_report_keys(collector):
     """Model-emitted map keys are subject to the same redaction as values."""
     result = collector.sanitized({"synthetic-canary": ["synthetic-canary"]}, "synthetic-canary")
     assert "synthetic-canary" not in json.dumps(result)
+
+
+def test_query_and_delivery_must_be_from_same_call(collector):
+    """One matching empty query and one unrelated hit cannot establish recall."""
+    tool = "qdrant_memory_search"
+    first = {"query": "Cedar", "category": "guessed"}
+    second = {"query": "unrelated"}
+    events = [
+        {"type": "tool_use", "name": tool, "tool_call_id": "a", "input": first},
+        {"type": "tool_use", "name": tool, "tool_call_id": "b", "input": second},
+        {"type": "tool_result", "name": tool, "tool_call_id": "b", "output": "seed-id"},
+        {"type": "tool_result", "name": tool, "tool_call_id": "a", "output": ""},
+    ]
+    scenario = {"query_contains": ["cedar"], "expected_delivery": ["cedar"]}
+    trace = collector.trace_evidence("\n".join(map(json.dumps, events)), {"cedar": "seed-id"}, "x")
+    assert not collector.matching_search(trace, scenario)
+    trace["search_inputs"][1] = {"query": "Cedar"}
+    assert collector.matching_search(trace, scenario)
+
+
+def test_unreported_backend_write_fails_manual_case(collector):
+    """A dispatched write fails a no-write case even if it changed no state."""
+    row = {
+        "text": "correct",
+        "process_exit_code": 0,
+        "stream_exit_code": 0,
+        "memory_ids": {},
+        "points_before": {},
+        "points_after": {},
+        "foreign_changed": False,
+        "trace": {"scope_leak": False, "search_inputs": [], "search_results": 0},
+        "mcp_backend": [{"event": "call_tool", "tool": "qdrant_memory_add"}],
+    }
+    assert (
+        collector.score_evidence(row, {"manual": True, "expect_write": False})["status"] == "fail"
+    )
