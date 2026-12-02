@@ -28,7 +28,16 @@ def schemas():
     definitions = {
         "search": (
             "Recall scoped durable memories.",
-            {"query": {"type": "string"}, "category": {"type": "string"}},
+            {
+                "query": {"type": "string"},
+                "category": {
+                    "type": "string",
+                    "description": (
+                        "Optional exact metadata filter. Usually omit it. Put topics in query. "
+                        "Manual memories can be uncategorized."
+                    ),
+                },
+            },
             ["query"],
         ),
         "add": (
