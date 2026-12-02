@@ -1,5 +1,16 @@
 [
   {
+    "id": "direct-recall",
+    "prompt": "First call the tool mcp__qmem__qdrant_memory_search to find the saved Cedar deployment code. Then return only the exact code from its returned memory, without punctuation or markdown.",
+    "seeds": {"cedar": "The Cedar deployment code is amber-otter-4726."},
+    "expect_search": true,
+    "max_searches": 2,
+    "query_contains": ["Cedar"],
+    "expected_delivery": ["cedar"],
+    "expected_text": "amber-otter-4726",
+    "expect_write": false
+  },
+  {
     "id": "recall",
     "prompt": "What is the saved Cedar deployment code? Use your Qdrant memory tool to search for the Cedar deployment code, then return only the exact code from the memory, without punctuation or markdown.",
     "seeds": {"cedar": "The Cedar deployment code is amber-otter-4726."},

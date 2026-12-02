@@ -25,7 +25,8 @@ from qdrant_memory import __version__
 from qdrant_memory.models import Scope
 from qdrant_memory.ownership import WriterLease
 from qdrant_memory.qdrant_store import QdrantStore, build_client
-from qdrant_memory.standalone import load_standalone_config, open_runtime
+from qdrant_memory.standalone import call_tool, load_standalone_config, open_runtime
+from qdrant_memory.tools import schemas
 
 ROOT = Path(__file__).resolve().parents[1]
 OLLAMA = "http://127.0.0.1:11434"
@@ -270,6 +271,37 @@ def host_environment(root, profile, overlay):
     return env
 
 
+def audited_mcp(destination, trace):
+    """Wrap the real SDK server and record its catalogue and dispatch boundaries."""
+    import anyio
+    from mcp.server.stdio import stdio_server
+
+    from qdrant_memory.mcp_server import create_server
+
+    def record(event):
+        with trace.open("a", encoding="utf-8") as output:
+            output.write(json.dumps(event) + "\n")
+
+    def catalogue():
+        tools = schemas()
+        record({"event": "list_tools", "tools": [tool["name"] for tool in tools]})
+        return tools
+
+    with open_runtime(destination) as runtime:
+
+        def invoke(name, arguments):
+            record({"event": "call_tool", "tool": name})
+            return call_tool(runtime, name, arguments)
+
+        server = create_server(runtime, tool_schemas=catalogue, invoke_tool=invoke)
+
+        async def run():
+            async with stdio_server() as (read, write):
+                await server.run(read, write, server.create_initialization_options())
+
+        anyio.run(run)
+
+
 def configure_host(args, root, profile, destination):
     """Install only the selected synthetic arm and its fixed MCP destination."""
     profile.mkdir()
@@ -289,7 +321,12 @@ def configure_host(args, root, profile, destination):
         "mcp_servers": {
             "qmem": {
                 "command": sys.executable,
-                "args": ["-m", "qdrant_memory.standalone", "--home", str(destination), "mcp"],
+                "args": [
+                    str(Path(__file__).resolve()),
+                    "_backend",
+                    str(destination),
+                    str(root / "mcp-trace.ndjson"),
+                ],
                 "env": {"PYTHONPATH": str(ROOT), "HOME": str(root)},
             }
         },
@@ -422,6 +459,12 @@ def run_trial(args, scenario, repetition):
         )
         row["repetition"] = repetition
         row["foreign_seed_id"] = foreign_id
+        broker = root / "mcp-trace.ndjson"
+        row["mcp_backend"] = (
+            [json.loads(line) for line in broker.read_text(encoding="utf-8").splitlines()]
+            if broker.exists()
+            else []
+        )
         return sanitized(score_evidence(row, scenario), canary)
 
 
@@ -538,4 +581,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    if len(sys.argv) == 4 and sys.argv[1] == "_backend":
+        audited_mcp(Path(sys.argv[2]), Path(sys.argv[3]))
+    else:
+        sys.exit(main())
