@@ -21,11 +21,12 @@ from urllib.request import urlopen
 
 from behavior_ab import WRITE_TOOLS, parse_stream, score_scenario, summarize_run
 
-from qdrant_memory import __version__
+from qdrant_memory import __version__, cli
 from qdrant_memory.models import Scope
 from qdrant_memory.ownership import WriterLease
 from qdrant_memory.qdrant_store import QdrantStore, build_client
 from qdrant_memory.standalone import call_tool, load_standalone_config, open_runtime
+from qdrant_memory.standalone import parser as standalone_parser
 from qdrant_memory.tools import schemas
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -121,16 +122,14 @@ def seed_storage(destination, config, seeds):
     """Seed through Runtime and retain actual point identifiers for this trial."""
     destination.mkdir()
     (destination / "qdrant-memory.json").write_text(json.dumps(config), encoding="utf-8")
-    # Initialize using the same CLI path used by operators, then open a
-    # single leased writer. Discovery never probes the destination itself.
-    env = {"HOME": str(destination.parent), "PYTHONPATH": str(ROOT), "PATH": os.defpath}
-    subprocess.run(
-        [sys.executable, "-m", "qdrant_memory.standalone", "--home", str(destination), "init"],
-        env=env,
-        cwd=ROOT,
-        capture_output=True,
-        check=True,
-        timeout=20,
+    # Run the operator initialization with the same explicit configuration and
+    # disabled secret reader used to seed the store.
+    args = standalone_parser().parse_args(["--home", str(destination), "init"])
+    cli.run(
+        args,
+        destination,
+        config_loader=load_standalone_config,
+        secret_reader=lambda _key: None,
     )
     with open_runtime(destination, secret_reader=lambda _key: None) as runtime:
         # Match the stdio dispatch session so an exact update preserves seed provenance.
@@ -260,13 +259,14 @@ def score_evidence(row, scenario):
         row["status"] = "fail"
     backend = row.get("mcp_backend", [])
     calls = [event for event in backend if event.get("event") == "call_tool"]
-    if row["status"] == "pass" and (row["searches"] or row["writes"]):
-        listed = {
-            tool
-            for event in backend
-            if event.get("event") == "list_tools"
-            for tool in event["tools"]
-        }
+    if row["status"] == "pass" and (calls or row["searches"] or row["writes"]):
+        listed = set()
+        unlisted_dispatch = False
+        for event in backend:
+            if event.get("event") == "list_tools":
+                listed.update(event["tools"])
+            elif event.get("event") == "call_tool" and event["tool"] not in listed:
+                unlisted_dispatch = True
         observed = Counter(event["tool"] for event in calls)
         reported = Counter(
             name
@@ -274,17 +274,22 @@ def score_evidence(row, scenario):
             for tool in row["tool_sequence"]
             if tool.endswith(name)
         )
-        if observed != reported or not set(observed).issubset(listed):
+        if observed != reported or unlisted_dispatch:
             row["status"] = "incomplete"
-    if row["status"] == "pass" and "expected_search_args" in effective:
-        expected = effective["expected_search_args"]
+    if row["status"] == "pass":
         backend_searches = [
             event.get("arguments_digest")
             for event in calls
             if event["tool"] == "qdrant_memory_search"
         ]
-        if trace["search_inputs"] != [expected] or backend_searches != [fingerprint(expected)]:
+        if backend_searches != [fingerprint(arguments) for arguments in trace["search_inputs"]]:
             row["status"] = "fail"
+    if row["status"] == "pass" and "expected_search_args" in effective:
+        if trace["search_inputs"] != [effective["expected_search_args"]]:
+            row["status"] = "fail"
+    if effective.get("expect_search") is True and row["status"] == "pass":
+        if not trace["successful_searches"]:
+            row["status"] = "incomplete"
     if effective.get("expected_delivery") and row["status"] == "pass":
         if not trace["successful_searches"]:
             row["status"] = "incomplete"

@@ -84,6 +84,33 @@ def test_trial_seeds_the_real_store_and_collects_exact_scope(collector, monkeypa
         assert collector.score_evidence({**row, "mcp_backend": []}, case)["status"] == "incomplete"
         changed = [row["mcp_backend"][0], {**row["mcp_backend"][1], "arguments_digest": "other"}]
         assert collector.score_evidence({**row, "mcp_backend": changed}, case)["status"] == "fail"
+        query_case = {
+            "expect_search": True,
+            "query_contains": ["cedar"],
+            "expected_text": "amber-otter",
+        }
+        assert collector.score_evidence(row, query_case)["status"] == "pass"
+        assert (
+            collector.score_evidence({**row, "mcp_backend": changed}, query_case)["status"]
+            == "fail"
+        )
+        assert (
+            collector.score_evidence({**row, "mcp_backend": row["mcp_backend"][::-1]}, case)[
+                "status"
+            ]
+            == "incomplete"
+        )
+        failed_search = {**row, "trace": {**row["trace"], "successful_searches": 0}}
+        assert collector.score_evidence(failed_search, query_case)["status"] == "incomplete"
+        unreported_call = {
+            **row,
+            "tool_sequence": [],
+            "trace": {**row["trace"], "search_inputs": [], "search_results": 0},
+        }
+        assert (
+            collector.score_evidence(unreported_call, {"expect_write": False})["status"]
+            == "incomplete"
+        )
         assert (
             collector.score_evidence({**row, "unexpected_payload_change": True}, case)["status"]
             == "fail"
