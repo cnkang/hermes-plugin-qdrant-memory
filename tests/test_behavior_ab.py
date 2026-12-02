@@ -175,6 +175,31 @@ def test_wrong_mutation_target_cannot_be_masked_by_host_error(runner, mutation):
     assert runner["score_scenario"](row, scenario)["status"] == "fail"
 
 
+def test_durable_observations_cannot_override_host_evidence(runner):
+    """Keep host exit codes and answers independent of collector fields."""
+    parsed = {"tools": [], "text": "Observed answer.", "result": {"exit_code": 1}}
+    scenario = {"id": "unsafe-override", "expected_text": "Different answer."}
+    row = runner["summarize_run"](
+        parsed,
+        scenario,
+        {},
+        process_exit_code=1,
+        observations={"process_exit_code": 0, "stream_exit_code": 0, "text": "Different answer."},
+    )
+    assert row["status"] == "error"
+    assert row["text"] == "Observed answer."
+
+
+def test_null_leakage_observation_is_incomplete(runner):
+    """Treat an unavailable safety observation as missing evidence."""
+    parsed = {"tools": [], "text": "Observed answer.", "result": {"exit_code": 0}}
+    scenario = {"id": "missing-leakage", "credential_surfaces": ["ledger"]}
+    row = runner["summarize_run"](
+        parsed, scenario, {}, process_exit_code=0, observations={"credential_leakage": None}
+    )
+    assert row["status"] == "incomplete"
+
+
 def test_rescore_cli_needs_no_live_profile(runner, tmp_path):
     """Saved evidence can be checked without configuring or mutating a Hermes profile."""
     scenario_path, source, output = (tmp_path / name for name in ("cases", "report", "output"))
