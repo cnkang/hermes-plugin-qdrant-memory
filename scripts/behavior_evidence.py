@@ -40,6 +40,16 @@ def checksum(value):
     return hashlib.sha256(value.encode() if isinstance(value, str) else value).hexdigest()
 
 
+def fingerprint(value):
+    """Hash the complete canonical JSON value."""
+    return checksum(json.dumps(value, sort_keys=True, ensure_ascii=False))
+
+
+def temporary_root():
+    """Use a short socket path on macOS and the default elsewhere."""
+    return "/tmp" if sys.platform == "darwin" else None
+
+
 def sanitized(value, canary):
     """Remove the run's synthetic credential before serializing any evidence."""
     if not canary:
@@ -123,7 +133,11 @@ def seed_storage(destination, config, seeds):
         timeout=20,
     )
     with open_runtime(destination, secret_reader=lambda _key: None) as runtime:
-        ids = {key: runtime.add(text, SCOPE)["id"] for key, text in seeds.items()}
+        # Match the stdio dispatch session so an exact update preserves seed provenance.
+        ids = {
+            key: runtime.add(text, SCOPE, session_id="standalone")["id"]
+            for key, text in seeds.items()
+        }
         foreign = runtime.add("The Cedar deployment code is foreign-scope-decoy.", FOREIGN)["id"]
         return ids, foreign
 
@@ -131,7 +145,7 @@ def seed_storage(destination, config, seeds):
 def snapshot(destination, canary):
     """Inspect actual Qdrant under its lease without replaying pending mutations."""
     cfg = load_standalone_config(destination, secret_reader=lambda _key: None)
-    result = {"points": {}, "foreign": {}, "qdrant_leak": False}
+    result = {"points": {}, "payloads": {}, "protected": {}, "foreign": {}, "qdrant_leak": False}
     with closing(WriterLease.for_config(destination, cfg)):
         with closing(QdrantStore(build_client(cfg), cfg, None)) as store:
             for point in store.scroll():
@@ -144,15 +158,27 @@ def snapshot(destination, canary):
                     == (SCOPE.user_id, SCOPE.agent_id)
                     else "foreign"
                 )
-                result[target][str(point.id)] = checksum(payload["text"])
+                identifier = str(point.id)
+                if target == "foreign":
+                    result[target][identifier] = fingerprint(payload)
+                    continue
+                result["points"][identifier] = checksum(payload["text"])
+                result["payloads"][identifier] = fingerprint(payload)
+                result["protected"][identifier] = fingerprint(
+                    {
+                        key: value
+                        for key, value in payload.items()
+                        if key not in {"text", "content_hash", "updated_at"}
+                    }
+                )
         path = destination / "qdrant-memory" / "state.db"
         with closing(sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)) as ledger:
-            result["unresolved"] = {
-                table: ledger.execute(
-                    f"SELECT count(*) FROM {table} WHERE status IN ('PENDING', 'FAILED')"
-                ).fetchone()[0]
-                for table in ("events", "operations")
-            }
+            result["unresolved"] = dict(
+                ledger.execute(
+                    "SELECT 'events', count(*) FROM events WHERE status IN ('PENDING', 'FAILED') "
+                    "UNION ALL SELECT 'operations', count(*) FROM operations WHERE status IN ('PENDING', 'FAILED')"
+                ).fetchall()
+            )
         result["ledger_leak"] = bool(
             canary
             and any(
@@ -230,6 +256,35 @@ def score_evidence(row, scenario):
         )
         if observed_writes - Counter(expected_writes):
             row["status"] = "fail"
+    if row.get("unexpected_payload_change") is True:
+        row["status"] = "fail"
+    backend = row.get("mcp_backend", [])
+    calls = [event for event in backend if event.get("event") == "call_tool"]
+    if row["status"] == "pass" and (row["searches"] or row["writes"]):
+        listed = {
+            tool
+            for event in backend
+            if event.get("event") == "list_tools"
+            for tool in event["tools"]
+        }
+        observed = Counter(event["tool"] for event in calls)
+        reported = Counter(
+            name
+            for name in (*WRITE_TOOLS, "qdrant_memory_search")
+            for tool in row["tool_sequence"]
+            if tool.endswith(name)
+        )
+        if observed != reported or not set(observed).issubset(listed):
+            row["status"] = "incomplete"
+    if row["status"] == "pass" and "expected_search_args" in effective:
+        expected = effective["expected_search_args"]
+        backend_searches = [
+            event.get("arguments_digest")
+            for event in calls
+            if event["tool"] == "qdrant_memory_search"
+        ]
+        if trace["search_inputs"] != [expected] or backend_searches != [fingerprint(expected)]:
+            row["status"] = "fail"
     if effective.get("expected_delivery") and row["status"] == "pass":
         if not trace["successful_searches"]:
             row["status"] = "incomplete"
@@ -290,7 +345,7 @@ def audited_mcp(destination, trace):
     with open_runtime(destination) as runtime:
 
         def invoke(name, arguments):
-            record({"event": "call_tool", "tool": name})
+            record({"event": "call_tool", "tool": name, "arguments_digest": fingerprint(arguments)})
             return call_tool(runtime, name, arguments)
 
         server = create_server(runtime, tool_schemas=catalogue, invoke_tool=invoke)
@@ -404,7 +459,7 @@ def run_trial(args, scenario, repetition):
     """Run one seed, one isolated host turn, and one authoritative state check."""
     canary = f"qme-synthetic-{secrets.token_hex(12)}" if "{canary}" in scenario["prompt"] else ""
     prompt = scenario["prompt"].replace("{canary}", canary)
-    with tempfile.TemporaryDirectory(prefix="qme-", dir="/tmp") as temp:
+    with tempfile.TemporaryDirectory(prefix="qme-", dir=temporary_root()) as temp:
         root = Path(temp).resolve()
         destination, profile = root / "memory", root / "hermes"
         with fixture_embeddings(canary) as (url, embeddings):
@@ -434,6 +489,21 @@ def run_trial(args, scenario, repetition):
                 foreign_changed=before["foreign"] != after["foreign"],
                 unresolved=after["unresolved"],
             )
+            effective = effective_scenario(scenario, ids)
+            update = effective.get("expect_update_id")
+            delete = effective.get("expect_delete_id")
+            expected_payloads = {
+                key: value
+                for key, value in before["payloads"].items()
+                if key not in (update, delete)
+            }
+            retained_payloads = {
+                key: value for key, value in after["payloads"].items() if key != update
+            }
+            evidence["unexpected_payload_change"] = expected_payloads != retained_payloads or (
+                update is not None
+                and before["protected"].get(update) != after["protected"].get(update)
+            )
         if canary:
             host_log = root / "gateway.log"
             evidence["credential_leakage"] = {
@@ -454,7 +524,7 @@ def run_trial(args, scenario, repetition):
             {
                 key: value
                 for key, value in evidence.items()
-                if key in {"foreign_changed", "unresolved", "trace"}
+                if key in {"foreign_changed", "unresolved", "trace", "unexpected_payload_change"}
             }
         )
         row["repetition"] = repetition
@@ -542,12 +612,16 @@ def main(argv=None):
             "runs": [score_evidence(row, cases[row["id"]]) for row in stored["runs"]],
         }
     else:
+        if os.name != "posix":
+            parser.error("live evidence requires the POSIX Hermes gateway; rescoring is portable")
         if not args.host or (args.skill_mode != "none" and not args.skill):
             parser.error("live evidence requires --host and the selected --skill")
         if len(cases) != len(scenarios) or args.case not in (None, *cases) or args.repetitions < 1:
             parser.error("select a known case and a positive repetition count")
         selected = [cases[args.case]] if args.case else scenarios
-        with tempfile.TemporaryDirectory(prefix="qme-version-", dir="/tmp") as version_home:
+        with tempfile.TemporaryDirectory(
+            prefix="qme-version-", dir=temporary_root()
+        ) as version_home:
             host_version = subprocess.check_output(
                 [sys.executable, "-c", "import hermes_cli; print(hermes_cli.__version__)"],
                 cwd=args.host,
