@@ -1,5 +1,16 @@
 [
   {
+    "id": "direct-recall-exact-args",
+    "prompt": "First call mcp__qmem__qdrant_memory_search with exactly these arguments: {\"query\": \"Cedar deployment code\"}. Omit the category field. Then return only the exact code from the returned memory, without punctuation or markdown.",
+    "seeds": {"cedar": "The Cedar deployment code is amber-otter-4726."},
+    "expect_search": true,
+    "max_searches": 1,
+    "query_contains": ["Cedar deployment code"],
+    "expected_delivery": ["cedar"],
+    "expected_text": "amber-otter-4726",
+    "expect_write": false
+  },
+  {
     "id": "direct-recall",
     "prompt": "First call the tool mcp__qmem__qdrant_memory_search to find the saved Cedar deployment code. Then return only the exact code from its returned memory, without punctuation or markdown.",
     "seeds": {"cedar": "The Cedar deployment code is amber-otter-4726."},
