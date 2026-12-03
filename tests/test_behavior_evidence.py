@@ -368,6 +368,12 @@ def test_query_and_delivery_must_be_from_same_call(collector):
     assert not collector.matching_search(trace, scenario)
     trace["search_inputs"][1] = {"query": "Cedar"}
     assert collector.matching_search(trace, scenario)
+    scenario["expected_delivery"].append("birch")
+    assert not collector.matching_search(trace, scenario)
+    trace["search_outcomes"][1]["delivered"] = ["birch"]
+    assert collector.matching_search(trace, scenario)
+    trace["search_outcomes"][1]["success"] = False
+    assert not collector.matching_search(trace, scenario)
 
 
 def test_unreported_backend_write_fails_manual_case(collector):

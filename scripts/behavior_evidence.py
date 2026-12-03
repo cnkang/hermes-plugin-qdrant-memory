@@ -382,17 +382,19 @@ def score_evidence(row, scenario):
 
 
 def matching_search(trace, scenario):
-    """Require query and delivery evidence from the same successful search."""
+    """Count delivery only from successful searches matching the query condition."""
     terms = scenario.get("query_contains", [])
-    expected = set(scenario.get("expected_delivery", []))
+    remaining = set(scenario.get("expected_delivery", []))
     for outcome in trace["search_outcomes"]:
         arguments = trace["search_inputs"][outcome["input_index"]] or {}
         query = arguments.get("query") if isinstance(arguments, dict) else None
         matches = not terms or (
             isinstance(query, str) and all(term.casefold() in query.casefold() for term in terms)
         )
-        if outcome["success"] and matches and expected.issubset(outcome["delivered"]):
-            return True
+        if outcome["success"] and matches:
+            remaining.difference_update(outcome["delivered"])
+            if not remaining:
+                return True
     return False
 
 
