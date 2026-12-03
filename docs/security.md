@@ -57,7 +57,9 @@ before preparation, and only the clean candidates continue. Builtin replacement
 and removal use the previous value's hash to address the exact target.
 
 The detector covers high-confidence formats, not all secrets. It distinguishes
-supported environment and secret-manager references from actual literals.
+supported environment and secret-manager references from actual literals, and
+does not treat ordinary policy prose such as "the password is generated
+randomly" as a credential assignment.
 Ordinary memory search is outside the write-admission guard. Automatic Hermes
 recall skips recognized credential-bearing queries. Explicit approved secrets
 used to authenticate a configured service remain outside this policy.

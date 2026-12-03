@@ -73,7 +73,7 @@ _ASSIGNMENT = re.compile(
     r"deploy[_ -]?key|signing[_ -]?secret|secret[_ -]?key|password|"
     r"passphrase|token|secret))\b|密钥|口令|密码|令牌)"
     r"(?:[ \t]+for[ \t]+[\w-]+(?:[ \t]+[\w-]+){0,2})?"
-    r"[\"']?[ \t]*(?:is\b|was\b|equals?\b|[:=]|为|是)[ \t]*"
+    r"[\"']?[ \t]*(?:(?P<prose>is\b|was\b|equals?\b|为|是)|(?P<assign>[:=]))[ \t]*"
     rf"(?P<value>{_ENV_CALL}\([^\r\n)]{{1,512}}\)"
     r"|\"[^\"\r\n]{1,512}\"|'[^'\r\n]{1,512}'|[^\s,;]{1,512})"
 )
@@ -174,9 +174,17 @@ def credential_reason(text):
             continue
         if match["aws_secret"] and _AWS_SECRET_VALUE.fullmatch(value):
             return "credential_assignment"
-        if len(value) >= 8 and value.isalpha() and value.islower():
-            return "credential_assignment"
         if any(char.isdigit() or char in "_-+/!@#$%^&*" for char in value):
+            return "credential_assignment"
+        # Alphabetic-only lowercase needs a quoted literal or KEY=value /
+        # KEY:value punctuation. Prose connectors alone ("is"/"was"/...) are
+        # ordinary policy text such as "the password is generated randomly".
+        if (
+            len(value) >= 8
+            and value.isalpha()
+            and value.islower()
+            and (quoted or match["assign"])
+        ):
             return "credential_assignment"
         if quoted and (" " in value or (value.lower() != value and value.upper() != value)):
             return "credential_assignment"

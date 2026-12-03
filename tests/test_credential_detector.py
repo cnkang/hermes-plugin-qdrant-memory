@@ -28,6 +28,7 @@ PEM_MARKER = "-----" + "BEGIN PRIVATE KEY-----"
         ("Database password is 'X7!k'.", "credential_assignment"),
         ('Database password is "fixtureonly".', "credential_assignment"),
         ("SERVICE_TOKEN=fixtureonly", "credential_assignment"),
+        ("SERVICE_TOKEN:fixtureonly", "credential_assignment"),
         ("AWS_SECRET_ACCESS_KEY=" + "FixtureKey" * 4, "credential_assignment"),
         ("AWS_SECRET_ACCESS_KEY=" + "Fixture/1+" * 4, "credential_assignment"),
         ("AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}", None),
@@ -44,6 +45,9 @@ PEM_MARKER = "-----" + "BEGIN PRIVATE KEY-----"
         ("Authorization: Bearer <YOUR_ACCESS_TOKEN>", None),
         ("Password: hash with Argon2id and retain no plaintext.", None),
         ("Never persist an API key, secret or password.", None),
+        ("The password is generated randomly by the password manager.", None),
+        ("The API key is configured through an environment variable.", None),
+        ("API key is configured through environment variables.", None),
         ("A marker alone is " + PEM_MARKER + ".", None),
     ],
 )
