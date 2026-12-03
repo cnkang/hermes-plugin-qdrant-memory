@@ -45,6 +45,10 @@ ARTIFACTS = {
 DOWNLOAD_BYTES = sum(size for _, size in ARTIFACTS.values())
 ARTIFACT_DOWNLOAD_SECONDS = 15 * 60
 TOTAL_DOWNLOAD_SECONDS = 30 * 60
+# Transient Hugging Face / CDN connect failures are common on CI runners.
+DOWNLOAD_ATTEMPTS = 3
+DOWNLOAD_RETRY_BASE_SECONDS = 1.0
+DOWNLOAD_RETRY_MAX_SECONDS = 8.0
 
 
 class LocalModelNotPreparedError(RuntimeError):
@@ -170,19 +174,45 @@ async def _download(client, path, name, expected):
     _check_artifact(path, expected)
 
 
+async def _download_with_retry(client, staging, name, expected):
+    """Retry only transient transport failures; never retry integrity rejects."""
+    import random
+
+    from .retry import retryable
+
+    path = staging / name
+    for attempt in range(DOWNLOAD_ATTEMPTS):
+        if path.exists() or path.is_symlink():
+            path.unlink()
+        try:
+            await _download(client, path, name, expected)
+            return
+        except LocalModelIntegrityError:
+            if path.exists() or path.is_symlink():
+                path.unlink()
+            raise
+        except Exception as exc:
+            if path.exists() or path.is_symlink():
+                path.unlink()
+            if not retryable(exc) or attempt + 1 == DOWNLOAD_ATTEMPTS:
+                raise
+            cap = min(DOWNLOAD_RETRY_MAX_SECONDS, DOWNLOAD_RETRY_BASE_SECONDS * 2**attempt)
+            await asyncio.sleep(random.uniform(0, cap))
+
+
 async def _download_artifacts(staging):
     """Share one client while giving each artifact a separate cancellable window."""
     import httpx
 
     async with httpx.AsyncClient(
-        timeout=httpx.Timeout(30, connect=10),
+        timeout=httpx.Timeout(30, connect=30),
         follow_redirects=True,
         event_hooks={"request": [_require_https]},
     ) as client:
         try:
             async with asyncio.timeout(TOTAL_DOWNLOAD_SECONDS):
                 for name, expected in ARTIFACTS.items():
-                    await _download(client, staging / name, name, expected)
+                    await _download_with_retry(client, staging, name, expected)
         except TimeoutError as exc:
             raise LocalModelIntegrityError(
                 "Model preparation exceeded its total download time limit"
