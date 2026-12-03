@@ -402,6 +402,8 @@ def test_gateway_shutdown_waits_for_children_after_leader_exits(collector, monke
         signals.append(sig)
         if sig == 0 and collector.signal.SIGKILL in signals:
             raise ProcessLookupError
+        if sig == 0:
+            raise PermissionError
 
     times = iter([0, 10, 10])
     monkeypatch.setattr(collector.os, "killpg", killpg, raising=False)
