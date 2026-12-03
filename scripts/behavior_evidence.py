@@ -225,7 +225,7 @@ def snapshot(destination, canary):
     return result
 
 
-def trace_evidence(stdout, memory_ids, foreign_id):
+def trace_evidence(stdout, memory_ids, foreign_id, query_terms=()):
     """Capture actual tool arguments and answer delivery from Hermes NDJSON."""
     evidence = {
         "search_inputs": [],
@@ -237,6 +237,7 @@ def trace_evidence(stdout, memory_ids, foreign_id):
         "search_results": 0,
     }
     pending = {}
+    terms = tuple(term.casefold() for term in query_terms)
     for line in stdout.splitlines():
         try:
             event = json.loads(line)
@@ -271,9 +272,16 @@ def trace_evidence(stdout, memory_ids, foreign_id):
                 delivered = []
             index = pending.pop(event.get("tool_call_id"), None)
             if index is not None:
+                arguments = evidence["search_inputs"][index]
+                query = arguments.get("query") if isinstance(arguments, dict) else None
                 evidence["search_outcomes"].append(
                     {
                         "input_index": index,
+                        "query_matches": not terms
+                        or (
+                            isinstance(query, str)
+                            and all(term in query.casefold() for term in terms)
+                        ),
                         "success": not event.get("is_error"),
                         "delivered": delivered,
                     }
@@ -383,15 +391,9 @@ def score_evidence(row, scenario):
 
 def matching_search(trace, scenario):
     """Count delivery only from successful searches matching the query condition."""
-    terms = scenario.get("query_contains", [])
     remaining = set(scenario.get("expected_delivery", []))
     for outcome in trace["search_outcomes"]:
-        arguments = trace["search_inputs"][outcome["input_index"]] or {}
-        query = arguments.get("query") if isinstance(arguments, dict) else None
-        matches = not terms or (
-            isinstance(query, str) and all(term.casefold() in query.casefold() for term in terms)
-        )
-        if outcome["success"] and matches:
+        if outcome["success"] and outcome["query_matches"]:
             remaining.difference_update(outcome["delivered"])
             if not remaining:
                 return True
@@ -644,7 +646,7 @@ def run_trial(args, scenario, repetition):
             )
             after, snapshot_error = final_snapshot(destination, canary, host.gateway_stopped)
         parsed = parse_stream(host.stdout)
-        trace = trace_evidence(host.stdout, ids, foreign_id)
+        trace = trace_evidence(host.stdout, ids, foreign_id, scenario.get("query_contains", ()))
         evidence = {
             "points_before": before["points"],
             "foreign_changed": None,
