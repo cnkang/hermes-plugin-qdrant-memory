@@ -22,7 +22,11 @@ def decide(text, scope, store, extractor, cfg, filters=None, replacement_context
     exact = store.lookup_hash(scope, content_hash(text), **kwargs)
     if exact:
         return "SKIP", str(exact.id), {}
-    hits = store.search(text, scope, top_k=5, **kwargs)
+    hits = [
+        hit
+        for hit in store.search(text, scope, top_k=5, **kwargs)
+        if not contains_credential(hit.payload["text"])
+    ]
     replacement = isinstance(replacement_context, str) and bool(replacement_context.strip())
     if not hits or (not replacement and hits[0].score < cfg["similarity_review_threshold"]):
         return "ADD", None, {}
@@ -41,10 +45,7 @@ def _review_candidates(candidates, text, extractor, review_kwargs):
     """
     conflict = None
     for top in candidates:
-        old_text = top.payload["text"]
-        if contains_credential(old_text):
-            continue
-        relation = extractor.relation(old_text, text, **review_kwargs)
+        relation = extractor.relation(top.payload["text"], text, **review_kwargs)
         if relation == "SAME":
             return "SKIP", str(top.id), {}
         if relation == "SUPERSEDES":

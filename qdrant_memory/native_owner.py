@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 
 from .config import secret
+from .credential_detector import CredentialContentError
 from .shared_service import SharedOwner, load_policy, load_policy_document, make_server
 
 LOG = logging.getLogger(__name__)
@@ -315,5 +316,10 @@ class NativeOwner:
                 # payload erasure and its counter share one guarded CAS transaction.
                 ledger.discard_unadmitted_event(row["event_id"])
                 continue
-            captured = self.events(value, include_shared=False)[0]
-            ledger.prepare_event(row["event_id"], captured)
+            try:
+                ledger.require_credential_free(value)
+                captured = self.events(value, include_shared=False)[0]
+                ledger.prepare_event(row["event_id"], captured)
+            except CredentialContentError:
+                # Leave legacy input available for operator reconciliation.
+                continue

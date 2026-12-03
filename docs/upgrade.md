@@ -208,13 +208,36 @@ resume and `plan --replace`.
 
 ## Rollback boundaries
 
-- **Application rollback** is supported. Reinstall the previous Runtime release.
+- **Application rollback** is supported after following the Builtin drain
+  procedure below. Then reinstall the previous Runtime release.
 - **Storage downgrade** is not supported. Do not open data written by a newer
   server or embedded client with an older one.
 - **Point-in-time restore** is supported through the recovery point. It discards
   writes that landed after that point.
 - **Switching back to an old writer** after new writes landed is not a rollback.
   The old writer is missing those writes.
+
+### Drain Builtin notifications before application rollback
+
+Current Runtime releases can store the previous value of a Builtin replace or
+remove as a hash. A Runtime that predates this format can acknowledge an
+unprepared notification without applying the mutation.
+
+1. Pause inputs to every writer for the affected profiles and destinations.
+   Keep the current Runtime installed and let it finish queued work, then stop
+   the writers.
+2. Run `hermes qdrant-memory stats` with the same profile and destination
+   settings for each affected ledger. Require both `ledger.events` and
+   `ledger.operations` to have zero `PENDING` and `FAILED` entries. A missing
+   status means zero.
+3. If work remains, keep the current Runtime installed. Reconcile failures
+   using the [retry and maintenance procedure](operations.md#retry-and-maintenance-ownership),
+   and let the current provider recover pending events with inputs still
+   paused. Stop the writers and verify the counts again. If the ledger cannot
+   be drained, use a consistent pre-upgrade snapshot of the ledger and
+   destination for rollback.
+4. Keep writers stopped between verification and reinstalling the previous
+   Runtime.
 
 ## What the lease does not cover
 

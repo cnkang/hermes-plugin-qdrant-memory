@@ -5,7 +5,7 @@ import time
 from itertools import islice
 from threading import RLock
 
-from .credential_detector import CREDENTIAL_REJECTED, contains_credential
+from .credential_detector import CREDENTIAL_REJECTED, CredentialContentError, contains_credential
 from .dedupe import decide, decide_explicit
 from .event_quarantine import EventQuarantined, ExtractionStageError, extraction_reason
 from .models import Scope, content_hash, enforce_limits, now, payload, point_id
@@ -138,13 +138,13 @@ class Runtime:
     def _commit_action(self, action, group):
         """Retry one homogeneous action group and acknowledge it after confirmation."""
         if action == "UPSERT":
-            group = self._fenced_upsert_group(group)
-            if not group:
-                return
             for row in group:
                 # A pre-upgrade plan may contain text the new admission rule rejects.
                 # Leave it pending for operator reconciliation instead of rewriting it.
                 self.ledger.require_credential_free(json.loads(row["payload_json"]))
+            group = self._fenced_upsert_group(group)
+            if not group:
+                return
         # Invalidate in-process recall before any possibly accepted remote
         # mutation, including an operation whose acknowledgement is then lost.
         self.mutation_revision += 1
@@ -235,6 +235,12 @@ class Runtime:
                     raise RuntimeError("Event has uncommitted operations")
                 self.ledger.finish("events", key)
             except WorkDeferred:
+                raise
+            except CredentialContentError as exc:
+                if event.get("source") == "native_owner_unadmitted":
+                    # Reauthorization retains this raw row for reconciliation.
+                    return
+                self.ledger.failure("events", key, exc, terminal=True)
                 raise
             except ExtractionStageError as exc:
                 if not exc.deterministic:
