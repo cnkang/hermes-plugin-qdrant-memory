@@ -268,3 +268,38 @@ def test_foreign_unadmitted_retry_cancels_and_continues_startup(tmp_path, native
             assert counter[0] == len(keys)
         finally:
             p.shutdown()
+
+
+def test_same_scope_legacy_credential_stays_pending_at_startup(tmp_path, native_provider):
+    """Leave unadmitted credentials untouched while startup recovers clean input."""
+    p = native_provider()
+    p.initialize("first", hermes_home=str(tmp_path))
+    try:
+        assert p.wait_idle()
+        scope = p.default_scope.as_dict()
+        collection = p.ledger.collection
+    finally:
+        p.shutdown()
+
+    legacy = {**raw_event(), "scope": scope, "user": 'Password is "FixtureOnly-729".'}
+    clean = {**raw_event(), "scope": scope, "user": "Prefer cats."}
+    with closing(Ledger(tmp_path, collection)) as ledger:
+        legacy_id = ledger.enqueue_event(clean)
+        # Simulate an event written before admission screening was introduced.
+        with ledger.db:
+            ledger.db.execute(
+                "UPDATE events SET payload_json=? WHERE event_id=?",
+                (json.dumps(legacy), legacy_id),
+            )
+        before = dict(ledger.row("events", legacy_id))
+        clean_id = ledger.enqueue_event({**clean, "session_id": "clean"})
+
+    p = native_provider()
+    try:
+        p.initialize("recovered", hermes_home=str(tmp_path))
+        assert p.wait_idle()
+        assert dict(p.ledger.row("events", legacy_id)) == before
+        assert p.ledger.row("events", clean_id)["status"] == "COMMITTED"
+        assert p.store.count() == 1
+    finally:
+        p.shutdown()

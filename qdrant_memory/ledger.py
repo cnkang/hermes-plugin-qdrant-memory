@@ -602,13 +602,24 @@ class Ledger:
                     "SELECT point_id,rowid FROM operations WHERE idempotency_key=? AND collection=?",
                     (key, self.collection),
                 ).fetchone()
-                self.db.execute(
-                    """UPDATE operations SET status='SUPERSEDED' WHERE point_id=
-                    (SELECT point_id FROM operations WHERE idempotency_key=?) AND rowid <
-                    (SELECT rowid FROM operations WHERE idempotency_key=?) AND collection=? AND status IN ('PENDING','FAILED')""",
-                    (key, key, self.collection),
-                )
                 if current:
+                    older = self.db.execute(
+                        """SELECT idempotency_key,action,payload_json FROM operations
+                        WHERE point_id=? AND rowid<? AND collection=?
+                        AND status IN ('PENDING','FAILED')""",
+                        (current["point_id"], current["rowid"], self.collection),
+                    ).fetchall()
+                    # A later write or delete may be confirmed while legacy
+                    # credential-bearing upserts still need reconciliation.
+                    self.db.executemany(
+                        "UPDATE operations SET status='SUPERSEDED' WHERE idempotency_key=?",
+                        (
+                            (row["idempotency_key"],)
+                            for row in older
+                            if row["action"] != "UPSERT"
+                            or not contains_credential(json.loads(row["payload_json"]))
+                        ),
+                    )
                     operation_keys = chain(
                         operation_keys,
                         (

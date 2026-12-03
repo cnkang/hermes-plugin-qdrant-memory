@@ -2,6 +2,7 @@
 
 import asyncio
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -10,6 +11,7 @@ from qdrant_memory.models import Scope, payload, point_id
 from qdrant_memory.owner_lifecycle import OwnerLifecycle
 from qdrant_memory.remote_client import RemoteRequestNotSent, call_remote, send_event
 from qdrant_memory.shared_service import SharedOwner
+from qdrant_memory.shared_state import SharedRecoveryRequiredError
 from qdrant_memory.tools import dispatch
 
 from .helpers import LLM, runtime
@@ -80,17 +82,29 @@ def test_private_and_shared_mutations_are_rejected_before_plans(service, monkeyp
     _assert_absent(service.ledger)
 
 
-def test_provider_declines_raw_turns_and_prefetch_and_preserves_clean_events(tmp_path):
+def test_provider_declines_raw_turns_and_prefetch_and_preserves_clean_events(tmp_path, monkeypatch):
     """Verify asynchronous native admission and outbound extraction instrumentation."""
     llm = LLM()
     p = provider(tmp_path, llm=llm)
     try:
+        queries = []
+        search = p.store.search
+
+        def record_search(query, *args, **kwargs):
+            queries.append(query)
+            return search(query, *args, **kwargs)
+
+        monkeypatch.setattr(p.store, "search", record_search)
         p.sync_turn(SECRET, "Understood")
         p.queue_prefetch(SECRET)
+        assert p.wait_idle()
+        assert not queries
+        p.queue_prefetch("Prefer cats.")
         p.on_memory_write("add", "memory", SECRET)
         with pytest.raises(CredentialContentError, match=CREDENTIAL_REJECTED):
             p.on_pre_compress([{"role": "user", "content": SECRET}], require_checkpoint=True)
         assert p.wait_idle()
+        assert queries == ["Prefer cats."]
         assert not llm.calls
         assert p.store.count() == 0
         assert not p.ledger.rows("events", status="COMMITTED")
@@ -154,7 +168,8 @@ def test_remote_requests_are_declined_before_http_client_construction(monkeypatc
         asyncio.run(send_event("https://memory.test/mcp", "t" * 40, {"user": SECRET}))
 
 
-def test_legacy_recovery_does_not_embed_or_rewrite_pending_payloads(service, monkeypatch):
+@pytest.mark.parametrize("fenced", [False, True])
+def test_legacy_recovery_does_not_embed_or_rewrite_pending_payloads(service, monkeypatch, fenced):
     """Simulate admission by the previous implementation without changing a real profile."""
     event = {
         "kind": "turn",
@@ -171,6 +186,11 @@ def test_legacy_recovery_does_not_embed_or_rewrite_pending_payloads(service, mon
         op_id = service.ledger.enqueue_operation(
             identifier, "UPSERT", payload(SECRET, SCOPE, "manual_tool")
         )
+    if fenced:
+        delete_id = service.operation(
+            identifier, "DELETE", {}, source_id=service.ledger.delete_fence_source(SCOPE)
+        )
+        assert service.ledger.is_delete_fenced(identifier, SCOPE, None)
 
     def unexpected_content(_value):
         raise AssertionError("Legacy credential reached an outbound provider")
@@ -186,6 +206,8 @@ def test_legacy_recovery_does_not_embed_or_rewrite_pending_payloads(service, mon
     assert CREDENTIAL_REJECTED in failed_event["last_error"]
     assert CANARY not in failed_event["last_error"]
     assert CANARY in op["payload_json"]
+    if fenced:
+        assert service.ledger.row("operations", delete_id)["status"] == "COMMITTED"
 
 
 def test_legacy_qdrant_hit_is_never_sent_to_relation_service(service, monkeypatch):
@@ -210,6 +232,36 @@ def test_legacy_qdrant_hit_is_never_sent_to_relation_service(service, monkeypatc
     assert service.store.get(identifier, SCOPE).payload["text"] == SECRET
 
 
+@pytest.mark.parametrize(
+    "clean_score, expected", [(0.9, ("SKIP", "clean", {})), (0.3, ("ADD", None, {}))]
+)
+def test_ordinary_dedupe_reviews_first_clean_hit(service, monkeypatch, clean_score, expected):
+    """Skip legacy credentials and apply the review threshold to the clean hit."""
+    from qdrant_memory.dedupe import decide
+
+    legacy = SimpleNamespace(id="legacy", score=1.0, payload={"text": SECRET})
+    clean = SimpleNamespace(id="clean", score=clean_score, payload={"text": "I use cats."})
+    monkeypatch.setattr(service.store, "search", lambda *_args, **_kwargs: [legacy, clean])
+    reviewed = []
+
+    def relation(old_text, _text):
+        reviewed.append(old_text)
+        return "SAME"
+
+    monkeypatch.setattr(service.extractor, "relation", relation)
+    assert (
+        decide(
+            "Use cats.",
+            SCOPE,
+            service.store,
+            service.extractor,
+            {"similarity_review_threshold": 0.8},
+        )
+        == expected
+    )
+    assert reviewed == ([clean.payload["text"]] if clean_score >= 0.8 else [])
+
+
 def test_legacy_receipt_does_not_prevent_unrelated_owner_recovery(service, monkeypatch):
     """Retain the contaminated plan, replay the clean one and keep new writes blocked."""
     token = "t" * 40
@@ -230,6 +282,8 @@ def test_legacy_receipt_does_not_prevent_unrelated_owner_recovery(service, monke
     lifecycle._new_plan(service.ledger, "safe", "safe", authority, safe)
     lifecycle.recover()
     assert owner.blocked
+    with pytest.raises(SharedRecoveryRequiredError):
+        owner.call(token, "qdrant_memory_add", {"text": "Prefer dogs.", "request_id": "new"})
     assert service.store.count() == 1
     remaining = service.ledger.db.execute(
         "SELECT request_key FROM owner_events_v1 WHERE event_json!='{}'"

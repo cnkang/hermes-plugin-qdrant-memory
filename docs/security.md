@@ -64,12 +64,12 @@ used to authenticate a configured service remain outside this policy.
 
 Existing memories are not scanned or edited. Recovery refuses suspicious
 legacy input before extraction, embedding or replayed writes. A legacy
-pending upsert remains pending, a legacy event rejected by Runtime processing
-is failed with a content-free reason, and an Owner with a rejected durable
-plan may remain blocked for operator reconciliation. Preserve existing state
-and review it in a protected environment. Rolling back while a new-format
-Builtin notification is pending can lose its previous-value target. Drain
-pending work before rollback, or restore a consistent pre-upgrade snapshot.
+pending upsert or same-scope unadmitted Native Owner event remains pending.
+Other legacy events rejected by Runtime processing fail with a content-free
+reason. An Owner with a rejected durable plan may remain blocked for operator
+reconciliation. Preserve existing state and review it in a protected
+environment. Follow the [Builtin drain procedure](upgrade.md#drain-builtin-notifications-before-application-rollback)
+before rolling back the Runtime.
 
 On POSIX systems, state directories use mode 0700, and SQLite state and saved
 configuration use mode 0600. Windows relies on inherited filesystem ACLs. Protect

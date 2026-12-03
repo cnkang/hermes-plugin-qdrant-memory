@@ -67,18 +67,21 @@ _ENV_FALLBACK = re.compile(
 )
 _ASSIGNMENT = re.compile(
     r"(?ix)"
-    r"(?:\b(?:[A-Z][A-Z0-9]+_)?(?:api[_ -]?key|access[_ -]?token|"
+    r"(?:\b(?:(?P<aws_secret>AWS_SECRET_ACCESS_KEY)|"
+    r"(?:[A-Z][A-Z0-9]+_)?(?:api[_ -]?key|access[_ -]?token|"
     r"refresh[_ -]?token|auth[_ -]?token|client[_ -]?secret|"
     r"deploy[_ -]?key|signing[_ -]?secret|secret[_ -]?key|password|"
-    r"passphrase|token|secret)\b|密钥|口令|密码|令牌)"
+    r"passphrase|token|secret))\b|密钥|口令|密码|令牌)"
     r"(?:[ \t]+for[ \t]+[\w-]+(?:[ \t]+[\w-]+){0,2})?"
     r"[\"']?[ \t]*(?:is\b|was\b|equals?\b|[:=]|为|是)[ \t]*"
     rf"(?P<value>{_ENV_CALL}\([^\r\n)]{{1,512}}\)"
     r"|\"[^\"\r\n]{1,512}\"|'[^'\r\n]{1,512}'|[^\s,;]{1,512})"
 )
+# The alphabet and length are specific to the value, but are not unique to AWS.
+_AWS_SECRET_VALUE = re.compile(r"[A-Za-z0-9/+=]{40}")
 _REFERENCE = re.compile(
     r"(?:\$\{(?:env:)?[A-Za-z_][A-Za-z0-9_]*}|\$[A-Z_][A-Z0-9_]*|%[A-Z_][A-Z0-9_]*%"
-    r"|[A-Z][A-Z0-9_]+_(?:API_KEY|TOKEN|PASSWORD|SECRET)"
+    r"|AWS_SECRET_ACCESS_KEY|[A-Z][A-Z0-9_]+_(?:API_KEY|TOKEN|PASSWORD|SECRET)"
     r"|\{\{[^{}]+\}\}|<[A-Za-z_][\w -]*>|"
     rf"{_ENV_CALL}\(\s*{_ENV_ARG}\s*\)"
     r"|os\.environ\[[\"'][A-Za-z_]\w*[\"']\]|process\.env\.[A-Za-z_]\w*"
@@ -169,6 +172,10 @@ def credential_reason(text):
         value, quoted = _literal(match["value"])
         if len(value) < (4 if quoted else 8):
             continue
+        if match["aws_secret"] and _AWS_SECRET_VALUE.fullmatch(value):
+            return "credential_assignment"
+        if len(value) >= 8 and value.isalpha() and value.islower():
+            return "credential_assignment"
         if any(char.isdigit() or char in "_-+/!@#$%^&*" for char in value):
             return "credential_assignment"
         if quoted and (" " in value or (value.lower() != value and value.upper() != value)):
