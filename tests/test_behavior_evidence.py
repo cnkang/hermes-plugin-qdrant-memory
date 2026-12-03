@@ -66,6 +66,7 @@ def test_trial_seeds_the_real_store_and_collects_exact_scope(collector, monkeypa
         "expected_text": "amber-otter",
         "expect_search": True,
         "expected_search_args": {"query": "Cedar code"},
+        "query_contains": ["cedar"],
         "expect_write": False,
         "expected_delivery": ["cedar"],
     }
@@ -364,9 +365,14 @@ def test_query_and_delivery_must_be_from_same_call(collector):
         {"type": "tool_result", "name": tool, "tool_call_id": "a", "output": ""},
     ]
     scenario = {"query_contains": ["cedar"], "expected_delivery": ["cedar"]}
-    trace = collector.trace_evidence("\n".join(map(json.dumps, events)), {"cedar": "seed-id"}, "x")
+    trace = collector.trace_evidence(
+        "\n".join(map(json.dumps, events)), {"cedar": "seed-id"}, "x", ["cedar"]
+    )
     assert not collector.matching_search(trace, scenario)
-    trace["search_inputs"][1] = {"query": "Cedar"}
+    events[1]["input"] = {"query": "Cedar"}
+    trace = collector.trace_evidence(
+        "\n".join(map(json.dumps, events)), {"cedar": "seed-id"}, "x", ["cedar"]
+    )
     assert collector.matching_search(trace, scenario)
     scenario["expected_delivery"].append("birch")
     assert not collector.matching_search(trace, scenario)
@@ -374,6 +380,22 @@ def test_query_and_delivery_must_be_from_same_call(collector):
     assert collector.matching_search(trace, scenario)
     trace["search_outcomes"][1]["success"] = False
     assert not collector.matching_search(trace, scenario)
+
+
+def test_redaction_placeholder_cannot_satisfy_query_condition(collector):
+    """Score against the original query without persisting its canary."""
+    canary = "qme-synthetic-sample"
+    tool = "qdrant_memory_search"
+    events = [
+        {"type": "tool_use", "name": tool, "input": {"query": canary}},
+        {"type": "tool_result", "name": tool, "output": "seed-id"},
+    ]
+    trace = collector.trace_evidence(
+        "\n".join(map(json.dumps, events)), {"cedar": "seed-id"}, "foreign-id", ["canary"]
+    )
+    report_trace = collector.sanitized(trace, canary)
+    assert "canary" in report_trace["search_inputs"][0]["query"]
+    assert not collector.matching_search(report_trace, {"expected_delivery": ["cedar"]})
 
 
 def test_unreported_backend_write_fails_manual_case(collector):
