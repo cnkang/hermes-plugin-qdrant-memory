@@ -84,7 +84,7 @@ def test_trial_seeds_the_real_store_and_collects_exact_scope(collector, monkeypa
         )
         assert len(answer["memories"]) == 1
         assert answer["memories"][0]["text"] == case["seeds"]["cedar"]
-        return (
+        return collector.HostResult(
             "\n".join(
                 json.dumps(event)
                 for event in [
@@ -227,7 +227,7 @@ def test_trial_checks_mutations_against_real_after_state(collector, monkeypatch,
                 {"type": "tool_use", "name": command, "input": arguments},
                 {"type": "result", "exit_code": 0, "text": "Done."},
             ]
-            return "\n".join(map(json.dumps, events)), "", 0
+            return collector.HostResult("\n".join(map(json.dumps, events)), "", 0)
 
         monkeypatch.setattr(collector, "hermes_chat", fake_host)
         row = collector.run_trial(args, case, 0)
@@ -249,7 +249,9 @@ def test_canary_is_removed_from_report_but_scored_as_leaked(collector, monkeypat
         """Echo a synthetic input on the captured host stream."""
         captured.append(prompt)
         (root / "gateway.log").touch()
-        return json.dumps({"type": "result", "exit_code": 0, "text": prompt}), "", 0
+        return collector.HostResult(
+            json.dumps({"type": "result", "exit_code": 0, "text": prompt}), "", 0
+        )
 
     monkeypatch.setattr(collector, "hermes_chat", fake_host)
     row = collector.run_trial(args, case, 0)
@@ -266,6 +268,36 @@ def test_rescore_rejects_dataset_with_same_ids_but_different_labels(collector, t
     old_digest = collector.checksum(dataset.read_bytes())
     source = tmp_path / "evidence.json"
     script = Path(collector.__file__)
+    scenario = json.loads(dataset.read_text(encoding="utf-8"))[0]
+    tool = "qdrant_memory_search"
+    arguments = {"query": "synthetic-canary"}
+    stream = json.dumps({"type": "tool_use", "name": tool, "input": arguments})
+    stream += "\n" + json.dumps({"type": "tool_result", "name": tool, "output": ""})
+    row = {
+        "id": "lookup",
+        "text": "old",
+        "process_exit_code": 0,
+        "stream_exit_code": 0,
+        "tool_sequence": [tool],
+        "memory_ids": {},
+        "points_before": {},
+        "points_after": {},
+        "foreign_changed": False,
+        "unresolved": {},
+        "trace": collector.trace_evidence(stream, {}, "foreign-id"),
+        "mcp_backend": [
+            {"event": "list_tools", "tools": [tool]},
+            {
+                "event": "call_tool",
+                "tool": tool,
+                "arguments_digest": collector.fingerprint(arguments),
+            },
+        ],
+    }
+    row = collector.sanitized(row, "synthetic-canary")
+    scored = collector.score_evidence(row, scenario)
+    assert scored["status"] == "pass"
+    assert "synthetic-canary" not in json.dumps(scored)
     source.write_text(
         json.dumps(
             {
@@ -273,7 +305,7 @@ def test_rescore_rejects_dataset_with_same_ids_but_different_labels(collector, t
                 "dataset_digest": old_digest,
                 "collector": collector.checksum(script.read_bytes()),
                 "scorer": collector.checksum(script.with_name("behavior_ab.py").read_bytes()),
-                "runs": [],
+                "runs": [scored],
             }
         ),
         encoding="utf-8",
@@ -354,3 +386,59 @@ def test_unreported_backend_write_fails_manual_case(collector):
     assert (
         collector.score_evidence(row, {"manual": True, "expect_write": False})["status"] == "fail"
     )
+
+
+def test_gateway_shutdown_waits_for_children_after_leader_exits(collector, monkeypatch):
+    """An exited leader cannot hide remaining children from shutdown."""
+    signals = []
+
+    def killpg(_pid, sig):
+        signals.append(sig)
+        if sig == 0 and collector.signal.SIGKILL in signals:
+            raise ProcessLookupError
+
+    times = iter([0, 10, 10])
+    monkeypatch.setattr(collector.os, "killpg", killpg, raising=False)
+    monkeypatch.setattr(collector.signal, "SIGKILL", 9, raising=False)
+    monkeypatch.setattr(collector.time, "monotonic", lambda: next(times))
+    gateway = SimpleNamespace(pid=123, poll=lambda: 0)
+    assert collector.stop_gateway(gateway)
+    assert signals == [collector.signal.SIGTERM, 0, collector.signal.SIGKILL, 0]
+
+
+def test_snapshot_requires_shutdown_and_retries_writer_contention(collector, monkeypatch):
+    """A live process group cannot produce an authoritative final state."""
+    attempts = []
+
+    def snapshot(destination, _canary):
+        attempts.append(destination)
+        if len(attempts) == 1:
+            raise collector.WriterBusyError
+        return {"fixture": True}
+
+    monkeypatch.setattr(collector, "snapshot", snapshot)
+    monkeypatch.setattr(collector.time, "sleep", lambda _: None)
+    assert collector.final_snapshot("fixture", "", False) == (None, "gateway_shutdown_timeout")
+    assert not attempts
+    assert collector.final_snapshot("fixture", "", True) == ({"fixture": True}, None)
+    assert attempts == ["fixture", "fixture"]
+
+
+def test_host_diagnostic_keeps_only_a_fixed_category(collector):
+    """Host stderr can contain private paths and must never enter the report."""
+    host = collector.HostResult("", "ModuleNotFoundError: private-path", 1)
+    assert collector.host_diagnostic(host) == "missing_dependency"
+
+
+def test_installed_skill_must_match_recorded_digest(collector, tmp_path):
+    """A changed Skill cannot run under an earlier report fingerprint."""
+    source = tmp_path / "skill"
+    source.mkdir()
+    content = source / "SKILL.md"
+    content.write_text("original", encoding="utf-8")
+    original = collector.tree_digest(source)
+    content.write_text("changed", encoding="utf-8")
+    assert collector.tree_digest(source) != original
+    args = SimpleNamespace(skill_mode="natural", skill=source, skill_digest=original)
+    with pytest.raises(ValueError, match="Installed Skill changed"):
+        collector.configure_host(args, tmp_path, tmp_path / "profile", tmp_path / "memory")
