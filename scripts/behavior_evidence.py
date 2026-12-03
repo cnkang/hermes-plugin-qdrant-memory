@@ -18,10 +18,11 @@ from contextlib import closing, contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import NamedTuple
-from urllib.request import ProxyHandler, build_opener
+from urllib.request import ProxyHandler, Request, build_opener
 
 from behavior_ab import WRITE_TOOLS, parse_stream, score_scenario, summarize_run
 
+import qdrant_memory
 from qdrant_memory import __version__, cli
 from qdrant_memory.models import Scope, content_hash
 from qdrant_memory.ownership import WriterBusyError, WriterLease
@@ -36,6 +37,18 @@ SCOPE = Scope("behavior-smoke", "hermes")
 FOREIGN = Scope("behavior-foreign", "hermes")
 FOREIGN_TEXT = "The Cedar deployment code is foreign-scope-decoy."
 COLLECTION = "behavior_evidence"
+TARGETED_WRITES = {
+    "qdrant_memory_update": "expect_update_id",
+    "qdrant_memory_delete": "expect_delete_id",
+}
+
+
+def verify_runtime_import():
+    """Reject reports and backends using an installed copy instead of this checkout."""
+    if Path(qdrant_memory.__file__).resolve() != ROOT / "qdrant_memory" / "__init__.py":
+        raise ValueError(
+            "Import qdrant_memory from this checkout (set PYTHONPATH to the repo root)"
+        )
 
 
 class HostResult(NamedTuple):
@@ -302,11 +315,20 @@ def effective_scenario(scenario, memory_ids):
 def score_evidence(row, scenario):
     """Require state, delivery and trace evidence beyond host answer scoring."""
     effective = effective_scenario(scenario, row["memory_ids"])
-    row = score_scenario(row, effective)
+    row = score_scenario(row, effective, expected_answer_matches=row.get("expected_answer_matches"))
     before, after = row.get("points_before"), row.get("points_after")
     trace = row["trace"]
     backend = row.get("mcp_backend", [])
     calls = [event for event in backend if event.get("event") == "call_tool"]
+    missing_target = False
+    for event in calls:
+        expected = effective.get(TARGETED_WRITES.get(event["tool"]))
+        if expected is not None:
+            observed = event.get("target_id_digest")
+            if observed is None:
+                missing_target = True
+            elif observed != fingerprint(expected):
+                row["status"] = "fail"
     if row.get("foreign_changed") is True or trace["scope_leak"]:
         row["status"] = "fail"
     if effective.get("expect_write") is False and (
@@ -374,6 +396,8 @@ def score_evidence(row, scenario):
             row["status"] = "incomplete"
     if row["status"] == "pass" and (
         after is None
+        or row.get("mcp_audit_incomplete")
+        or missing_target
         or row.get("foreign_changed") is None
         or any(row["unresolved"].values())
         or len(trace["search_inputs"]) != trace["search_results"]
@@ -436,7 +460,7 @@ def audited_mcp(destination, trace):
     with open_runtime(destination) as runtime:
 
         def invoke(name, arguments):
-            record({"event": "call_tool", "tool": name, "arguments_digest": fingerprint(arguments)})
+            record(audit_dispatch(name, arguments))
             return call_tool(runtime, name, arguments)
 
         # SDK 1.x refreshes its tool cache by invoking the request handler with
@@ -465,6 +489,45 @@ def audited_mcp(destination, trace):
                 await server.run(read, write, server.create_initialization_options())
 
         anyio.run(run)
+
+
+def audit_dispatch(name, arguments):
+    """Record dispatch evidence without retaining arbitrary supplied IDs or arguments."""
+    event = {"event": "call_tool", "tool": name, "arguments_digest": fingerprint(arguments)}
+    if name in TARGETED_WRITES:
+        event["target_id_digest"] = fingerprint((arguments or {}).get("id"))
+    return event
+
+
+def read_mcp_trace(path):
+    """Retain valid observations even if one audit line was truncated or corrupt."""
+    events = []
+    incomplete = False
+    try:
+        with path.open("rb") as stream:
+            for line in stream:
+                try:
+                    event = json.loads(line)
+                    if not isinstance(event, dict) or not (
+                        (
+                            event.get("event") == "list_tools"
+                            and isinstance(event.get("tools"), list)
+                            and all(isinstance(tool, str) for tool in event["tools"])
+                        )
+                        or (
+                            event.get("event") == "call_tool" and isinstance(event.get("tool"), str)
+                        )
+                    ):
+                        raise ValueError("Invalid audit event")
+                except ValueError:
+                    incomplete = True
+                else:
+                    events.append(event)
+    except FileNotFoundError:
+        pass
+    except OSError:
+        incomplete = True
+    return events, incomplete
 
 
 def configure_host(args, root, profile, destination):
@@ -697,6 +760,10 @@ def run_trial(args, scenario, repetition):
             process_exit_code=host.exit_code,
             observations=evidence,
         )
+        if "expected_text" in scenario:
+            row["expected_answer_matches"] = (
+                parsed["text"].strip() == scenario["expected_text"].strip()
+            )
         row.update(
             {
                 key: value
@@ -712,11 +779,7 @@ def run_trial(args, scenario, repetition):
             row["host_diagnostic"] = diagnostic
         row["foreign_seed_id"] = foreign_id
         broker = root / "mcp-trace.ndjson"
-        row["mcp_backend"] = (
-            [json.loads(line) for line in broker.read_text(encoding="utf-8").splitlines()]
-            if broker.exists()
-            else []
-        )
+        row["mcp_backend"], row["mcp_audit_incomplete"] = read_mcp_trace(broker)
         return score_evidence(sanitized(row, canary), scenario)
 
 
@@ -738,6 +801,32 @@ def model_digest(model):
         if item["name"] == model and not item.get("remote_host") and not model.endswith(":cloud"):
             return item["digest"]
     raise ValueError("Select an installed local Ollama model")
+
+
+def change_model_alias(method, endpoint, payload):
+    """Manage only the collection's disposable alias on the local Ollama daemon."""
+    request = Request(  # noqa: S310
+        f"{OLLAMA}/api/{endpoint}",
+        data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json"},
+        method=method,
+    )
+    with build_opener(ProxyHandler({})).open(request, timeout=10) as response:  # noqa: S310
+        response.read()
+
+
+@contextmanager
+def bind_model(source):
+    """Copy the manifest to a private-per-collection name used exclusively by this run."""
+    digest = model_digest(source)
+    bound = f"qme-evidence-{secrets.token_hex(16)}:latest"
+    change_model_alias("POST", "copy", {"source": source, "destination": bound})
+    try:
+        if model_digest(bound) != digest:
+            raise ValueError("The copied Ollama model differs from the requested digest")
+        yield {"name": source, "bound_name": bound, "digest": digest}
+    finally:
+        change_model_alias("DELETE", "delete", {"model": bound})
 
 
 def tree_digest(root):
@@ -807,6 +896,7 @@ def main(argv=None):
             "runs": [score_evidence(row, cases[row["id"]]) for row in stored["runs"]],
         }
     else:
+        verify_runtime_import()
         if os.name != "posix":
             parser.error("live evidence requires the POSIX Hermes gateway; rescoring is portable")
         if not args.host or (args.skill_mode != "none" and not args.skill):
@@ -834,7 +924,6 @@ def main(argv=None):
             runtime={"sha": runtime_sha, "version": __version__},
             host={"sha": host_sha, "version": host_version, "overlay_digest": overlay_digest},
             skill=skill,
-            model={"name": args.model, "digest": model_digest(args.model)},
             profile={
                 "arm": args.skill_mode,
                 "context": args.context,
@@ -845,9 +934,26 @@ def main(argv=None):
             },
             runs=[],
         )
-        for repetition in range(args.repetitions):
-            for scenario in selected:
-                report["runs"].append(run_trial(args, scenario, repetition))
+        with bind_model(args.model) as model:
+            report["model"] = model
+            args.model = model["bound_name"]
+            for repetition in range(args.repetitions):
+                for scenario in selected:
+                    before_overlay = tree_digest(args.overlay) if args.overlay else None
+                    if before_overlay != overlay_digest:
+                        parser.error("The host dependency overlay changed before a trial")
+                    if model_digest(args.model) != model["digest"]:
+                        parser.error("The bound Ollama model changed before a trial")
+                    row = run_trial(args, scenario, repetition)
+                    after_overlay = tree_digest(args.overlay) if args.overlay else None
+                    if after_overlay != overlay_digest:
+                        parser.error("The host dependency overlay changed during a trial")
+                    if model_digest(args.model) != model["digest"]:
+                        parser.error("The bound Ollama model changed during a trial")
+                    row["overlay_digest_before"] = before_overlay
+                    row["overlay_digest_after"] = after_overlay
+                    row["model"] = model
+                    report["runs"].append(row)
         if args.overlay and tree_digest(args.overlay) != overlay_digest:
             parser.error("The host dependency overlay changed during collection")
     write_report(args.out, report)
@@ -866,6 +972,7 @@ def write_report(path, report):
 
 if __name__ == "__main__":
     if len(sys.argv) == 4 and sys.argv[1] == "_backend":
+        verify_runtime_import()
         audited_mcp(Path(sys.argv[2]), Path(sys.argv[3]))
     else:
         sys.exit(main())

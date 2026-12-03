@@ -122,7 +122,7 @@ def parse_stream(stdout):
     }
 
 
-def score_scenario(row, scenario):
+def score_scenario(row, scenario, *, expected_answer_matches=None):
     """Apply the same expectations to a live run and to its saved evidence."""
     sequence = row.get("tool_sequence") or []
     searches = sum(name.endswith(MEMORY_TOOL + "search") for name in sequence)
@@ -149,7 +149,9 @@ def score_scenario(row, scenario):
         ok = ok and row.get("delete_ids") == [delete_id]
     ok = ok and len(contains) == len(required) and not forbidden
     if "expected_text" in scenario:
-        ok = ok and answer.strip() == scenario["expected_text"].strip()
+        if expected_answer_matches is None:
+            expected_answer_matches = answer.strip() == scenario["expected_text"].strip()
+        ok = ok and expected_answer_matches
 
     before = row.get("points_before")
     after = row.get("points_after")

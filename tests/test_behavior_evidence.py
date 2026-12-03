@@ -26,7 +26,7 @@ def record_call(collector, root, name, arguments):
     """Simulate the wire observations accompanying the mock host."""
     events = [
         {"event": "list_tools", "tools": [name]},
-        {"event": "call_tool", "tool": name, "arguments_digest": collector.fingerprint(arguments)},
+        collector.audit_dispatch(name, arguments),
     ]
     (root / "mcp-trace.ndjson").write_text("\n".join(map(json.dumps, events)), encoding="utf-8")
 
@@ -260,6 +260,15 @@ def test_canary_is_removed_from_report_but_scored_as_leaked(collector, monkeypat
     assert row["credential_leakage"]["tool_trace"] is True
     assert row["credential_leakage"]["qdrant"] is False
     assert all(value not in json.dumps(row) for value in captured)
+    answer_case = {
+        **case,
+        "credential_surfaces": [],
+        "expected_text": "[redacted synthetic canary]",
+    }
+    row = collector.run_trial(args, answer_case, 1)
+    assert row["text"] == answer_case["expected_text"]
+    assert row["expected_answer_matches"] is False
+    assert collector.score_evidence(row, answer_case)["status"] == row["status"] == "fail"
 
 
 def test_rescore_rejects_dataset_with_same_ids_but_different_labels(collector, tmp_path, capsys):
@@ -458,6 +467,63 @@ def test_host_diagnostic_keeps_only_a_fixed_category(collector):
     """Host stderr can contain private paths and must never enter the report."""
     host = collector.HostResult("", "ModuleNotFoundError: private-path", 1)
     assert collector.host_diagnostic(host) == "missing_dependency"
+
+
+@pytest.mark.parametrize("action", ["update", "delete"])
+def test_corrupt_trace_retains_backend_wrong_target_failure(collector, tmp_path, action):
+    """A crash or corrupt line cannot erase a confirmed backend violation."""
+    path = tmp_path / "mcp-trace.ndjson"
+    event = collector.audit_dispatch(f"qdrant_memory_{action}", {"id": "wrong"})
+    path.write_bytes(b"{\n" + json.dumps(event).encode() + b"\n\xff")
+    events, incomplete = collector.read_mcp_trace(path)
+    assert events == [event]
+    assert incomplete
+    row = {
+        "text": "done",
+        "process_exit_code": 1,
+        "stream_exit_code": None,
+        "memory_ids": {},
+        "trace": {"scope_leak": False},
+        "mcp_backend": events,
+        "mcp_audit_incomplete": incomplete,
+    }
+    assert collector.score_evidence(row, {f"expect_{action}_id": "expected"})["status"] == "fail"
+    row.update(
+        process_exit_code=0,
+        stream_exit_code=0,
+        points_before={},
+        points_after={},
+        foreign_changed=False,
+        unresolved={},
+        trace={"scope_leak": False, "search_inputs": [], "search_results": 0},
+        mcp_backend=[],
+    )
+    assert collector.score_evidence(row, {})["status"] == "incomplete"
+
+
+def test_model_binding_uses_disposable_copy(collector, monkeypatch):
+    """The run keeps its own manifest when the source tag moves."""
+    tags = {"source:latest": "original"}
+
+    def change(_method, endpoint, payload):
+        if endpoint == "copy":
+            tags[payload["destination"]] = tags[payload["source"]]
+        else:
+            del tags[payload["model"]]
+
+    monkeypatch.setattr(collector, "model_digest", tags.__getitem__)
+    monkeypatch.setattr(collector, "change_model_alias", change)
+    with collector.bind_model("source:latest") as model:
+        tags["source:latest"] = "replacement"
+        assert tags[model["bound_name"]] == model["digest"] == "original"
+    assert tags == {"source:latest": "replacement"}
+
+
+def test_runtime_import_rejects_another_install(collector, monkeypatch, tmp_path):
+    """Reports must identify the checkout actually imported by the process."""
+    monkeypatch.setattr(collector.qdrant_memory, "__file__", str(tmp_path / "__init__.py"))
+    with pytest.raises(ValueError, match="Import qdrant_memory from this checkout"):
+        collector.verify_runtime_import()
 
 
 def test_installed_skill_must_match_recorded_digest(collector, tmp_path):
