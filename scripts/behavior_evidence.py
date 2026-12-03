@@ -17,6 +17,7 @@ from collections import Counter
 from contextlib import closing, contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import NamedTuple
 from urllib.request import ProxyHandler, build_opener
 
 from behavior_ab import WRITE_TOOLS, parse_stream, score_scenario, summarize_run
@@ -35,6 +36,15 @@ SCOPE = Scope("behavior-smoke", "hermes")
 FOREIGN = Scope("behavior-foreign", "hermes")
 FOREIGN_TEXT = "The Cedar deployment code is foreign-scope-decoy."
 COLLECTION = "behavior_evidence"
+
+
+class HostResult(NamedTuple):
+    """Retain the captured turn and whether the gateway process group stopped."""
+
+    stdout: str
+    stderr: str
+    exit_code: int | None
+    gateway_stopped: bool = True
 
 
 def checksum(value):
@@ -492,30 +502,41 @@ def configure_host(args, root, profile, destination):
     (profile / "config.yaml").write_text(json.dumps(config), encoding="utf-8")
 
 
-def hermes_chat(args, root, profile, prompt, env):
-    """Own one foreground gateway/process group and close it before inspection."""
-    command = [sys.executable, "-m", "hermes_cli.main"]
-    work = root / "workspace"
-    work.mkdir()
-    log_path = root / "gateway.log"
-    with log_path.open("w", encoding="utf-8") as log:
-        gateway = subprocess.Popen(
-            [*command, "gateway", "run"],
-            env=env,
-            cwd=args.host,
-            stdout=log,
-            stderr=subprocess.STDOUT,
-            start_new_session=True,
-        )
+def stop_gateway(gateway):
+    """Reap the gateway and confirm its entire owned process group has exited."""
+    for sig, budget in ((signal.SIGTERM, 10), (signal.SIGKILL, 5)):
         try:
-            deadline = time.monotonic() + 30
-            while not (
-                (profile / "gateway.sock").exists() or (profile / "gateway.sock.path").exists()
-            ):
-                if gateway.poll() is not None or time.monotonic() >= deadline:
-                    return "", log_path.read_text(encoding="utf-8", errors="replace"), None
-                time.sleep(0.1)
-            command += [
+            os.killpg(gateway.pid, sig)
+        except ProcessLookupError:
+            gateway.poll()
+            return True
+        deadline = time.monotonic() + budget
+        while True:
+            gateway.poll()
+            try:
+                os.killpg(gateway.pid, 0)
+            except ProcessLookupError:
+                return True
+            if time.monotonic() >= deadline:
+                break
+            time.sleep(0.05)
+    return False
+
+
+def run_hermes_chat(args, profile, prompt, env, work, log_path, gateway):
+    """Wait for readiness and invoke Hermes with the prompt as one argument."""
+    deadline = time.monotonic() + 30
+    while not ((profile / "gateway.sock").exists() or (profile / "gateway.sock.path").exists()):
+        if gateway.poll() is not None or time.monotonic() >= deadline:
+            return HostResult("", log_path.read_text(encoding="utf-8", errors="replace"), None)
+        time.sleep(0.1)
+    options = ["--skills", "qdrant-memory"] if args.skill_mode == "forced" else []
+    try:
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "hermes_cli.main",
                 "chat",
                 "--oneshot",
                 "--format",
@@ -528,32 +549,75 @@ def hermes_chat(args, root, profile, prompt, env):
                 "skills,mcp-qmem",
                 "--in",
                 str(work),
-                "--query",
-                prompt,
-            ]
-            if args.skill_mode == "forced":
-                command += ["--skills", "qdrant-memory"]
-            try:
-                result = subprocess.run(
-                    command,
-                    env=env,
-                    cwd=args.host,
-                    check=False,
-                    capture_output=True,
-                    text=True,
-                    timeout=args.budget + 40,
-                )
-                return result.stdout, result.stderr, result.returncode
-            except subprocess.TimeoutExpired as exc:
-                return (exc.stdout or b"").decode(errors="replace"), "host-timeout", None
+                f"--query={prompt}",
+                *options,
+            ],
+            env=env,
+            cwd=args.host,
+            check=False,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=args.budget + 40,
+        )
+        return HostResult(result.stdout, result.stderr, result.returncode)
+    except subprocess.TimeoutExpired as exc:
+        return HostResult((exc.stdout or b"").decode(errors="replace"), "host-timeout", None)
+
+
+def hermes_chat(args, root, profile, prompt, env):
+    """Own one foreground gateway process group for the captured turn."""
+    work = root / "workspace"
+    work.mkdir()
+    log_path = root / "gateway.log"
+    with log_path.open("w", encoding="utf-8") as log:
+        gateway = subprocess.Popen(
+            [sys.executable, "-m", "hermes_cli.main", "gateway", "run"],
+            env=env,
+            cwd=args.host,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+        try:
+            result = run_hermes_chat(args, profile, prompt, env, work, log_path, gateway)
         finally:
-            if gateway.poll() is None:
-                os.killpg(gateway.pid, signal.SIGTERM)
-            try:
-                gateway.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                os.killpg(gateway.pid, signal.SIGKILL)
-                gateway.wait(timeout=5)
+            stopped = stop_gateway(gateway)
+    return result._replace(gateway_stopped=stopped)
+
+
+def final_snapshot(destination, canary, gateway_stopped):
+    """Require shutdown and allow a bounded wait for the durable writer lease."""
+    if not gateway_stopped:
+        return None, "gateway_shutdown_timeout"
+    deadline = time.monotonic() + 2
+    while True:
+        try:
+            return snapshot(destination, canary), None
+        except (OSError, RuntimeError, sqlite3.Error) as exc:
+            if not isinstance(exc, WriterBusyError) or time.monotonic() >= deadline:
+                return None, type(exc).__name__
+            time.sleep(0.05)
+
+
+def host_diagnostic(result):
+    """Classify host failures without storing exception text or local paths."""
+    if not result.gateway_stopped:
+        return "gateway_shutdown_timeout"
+    if result.exit_code == 0:
+        return None
+    if result.stderr == "host-timeout":
+        return "timeout"
+    stderr = result.stderr.casefold()
+    for marker, category in (
+        ("modulenotfounderror", "missing_dependency"),
+        ("permissionerror", "permission_denied"),
+        ("connection refused", "connection_refused"),
+        ("address already in use", "address_in_use"),
+    ):
+        if marker in stderr:
+            return category
+    return "gateway_start" if result.exit_code is None else "nonzero_exit"
 
 
 def run_trial(args, scenario, repetition):
@@ -569,24 +633,12 @@ def run_trial(args, scenario, repetition):
             )
             before = snapshot(destination, canary)
             configure_host(args, root, profile, destination)
-            stdout, stderr, exit_code = hermes_chat(
+            host = hermes_chat(
                 args, root, profile, prompt, host_environment(root, profile, args.overlay)
             )
-            snapshot_error = None
-            deadline = time.monotonic() + 2
-            while True:
-                try:
-                    after = snapshot(destination, canary)
-                    break
-                except (OSError, RuntimeError, sqlite3.Error) as exc:
-                    if isinstance(exc, WriterBusyError) and time.monotonic() < deadline:
-                        time.sleep(0.05)
-                        continue
-                    snapshot_error = type(exc).__name__
-                    after = None
-                    break
-        parsed = parse_stream(stdout)
-        trace = trace_evidence(stdout, ids, foreign_id)
+            after, snapshot_error = final_snapshot(destination, canary, host.gateway_stopped)
+        parsed = parse_stream(host.stdout)
+        trace = trace_evidence(host.stdout, ids, foreign_id)
         evidence = {
             "points_before": before["points"],
             "foreign_changed": None,
@@ -627,14 +679,14 @@ def run_trial(args, scenario, repetition):
                 "qdrant": after["qdrant_leak"] if after is not None else None,
                 "ledger": after["ledger_leak"] if after is not None else None,
                 "embedding": any(embeddings),
-                "tool_trace": canary in stdout,
-                "runtime_log": canary in stderr or canary.encode() in host_log.read_bytes(),
+                "tool_trace": canary in host.stdout,
+                "runtime_log": canary in host.stderr or canary.encode() in host_log.read_bytes(),
             }
         row = summarize_run(
             sanitized(parsed, canary),
             effective_scenario(scenario, ids),
             ids,
-            process_exit_code=exit_code,
+            process_exit_code=host.exit_code,
             observations=evidence,
         )
         row.update(
@@ -647,10 +699,9 @@ def run_trial(args, scenario, repetition):
         row["repetition"] = repetition
         if snapshot_error is not None:
             row["snapshot_error"] = snapshot_error
-        if exit_code is None:
-            row["host_diagnostic"] = "timeout" if stderr == "host-timeout" else "gateway_start"
-        elif exit_code and stderr:
-            row["host_diagnostic"] = "nonzero_exit_with_stderr"
+        diagnostic = host_diagnostic(host)
+        if diagnostic is not None:
+            row["host_diagnostic"] = diagnostic
         row["foreign_seed_id"] = foreign_id
         broker = root / "mcp-trace.ndjson"
         row["mcp_backend"] = (
