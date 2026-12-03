@@ -73,7 +73,7 @@ _ASSIGNMENT = re.compile(
     r"deploy[_ -]?key|signing[_ -]?secret|secret[_ -]?key|password|"
     r"passphrase|token|secret))\b|密钥|口令|密码|令牌)"
     r"(?:[ \t]+for[ \t]+[\w-]+(?:[ \t]+[\w-]+){0,2})?"
-    r"[\"']?[ \t]*(?:(?P<prose>is\b|was\b|equals?\b|为|是)|(?P<assign>[:=]))[ \t]*"
+    r"[\"']?[ \t]*(?:is\b|was\b|equals?\b|[:=]|为|是)[ \t]*"
     rf"(?P<value>{_ENV_CALL}\([^\r\n)]{{1,512}}\)"
     r"|\"[^\"\r\n]{1,512}\"|'[^'\r\n]{1,512}'|[^\s,;]{1,512})"
 )
@@ -155,6 +155,14 @@ def _has_authorization_literal(match):
     return bool(delimiter and (username or password) and decoded.isprintable())
 
 
+_PROSE_CONTINUATION = re.compile(r"[ \t]+[A-Za-z\u4e00-\u9fff]")
+
+
+def _continues_as_prose(text, match):
+    """True when more words follow the captured value in the same clause."""
+    return bool(_PROSE_CONTINUATION.match(text, match.end()))
+
+
 def credential_reason(text):
     """Return a stable reason for a recognized literal, or None."""
     text = unicodedata.normalize("NFKC", text).translate(
@@ -176,14 +184,15 @@ def credential_reason(text):
             return "credential_assignment"
         if any(char.isdigit() or char in "_-+/!@#$%^&*" for char in value):
             return "credential_assignment"
-        # Alphabetic-only lowercase needs a quoted literal or KEY=value /
-        # KEY:value punctuation. Prose connectors alone ("is"/"was"/...) are
-        # ordinary policy text such as "the password is generated randomly".
+        # Alphabetic-only lowercase is a literal when quoted, or when it is the
+        # whole remainder of the clause. A leading word of policy prose such as
+        # "password is generated randomly" or "Password: generated randomly"
+        # continues with more words and is not treated as a secret.
         if (
             len(value) >= 8
             and value.isalpha()
             and value.islower()
-            and (quoted or match["assign"])
+            and (quoted or not _continues_as_prose(text, match))
         ):
             return "credential_assignment"
         if quoted and (" " in value or (value.lower() != value and value.upper() != value)):
