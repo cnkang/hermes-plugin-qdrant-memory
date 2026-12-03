@@ -75,6 +75,47 @@ def test_corrupt_download_never_becomes_ready_and_can_be_retried(tmp_path, model
     assert module.prepare_model(root) == module.verify_model(root)
 
 
+def test_transient_connect_timeout_retries_within_one_prepare(tmp_path, model_source, monkeypatch):
+    """A short Hugging Face connect outage must not fail a single prepare-model call."""
+    module, data, requests = model_source
+    first = next(iter(data))
+    original = data[first]
+    failures = {"left": 2}
+
+    async def flaky(_request):
+        if failures["left"]:
+            failures["left"] -= 1
+            raise httpx.ConnectTimeout("synthetic connect timeout")
+        return httpx.Response(200, content=original)
+
+    data[first] = flaky
+    monkeypatch.setattr(module, "DOWNLOAD_RETRY_BASE_SECONDS", 0)
+    monkeypatch.setattr(module, "DOWNLOAD_RETRY_MAX_SECONDS", 0)
+    assert module.prepare_model(tmp_path) == module.verify_model(tmp_path)
+    assert failures["left"] == 0
+    assert sum(1 for request in requests if str(request.url).endswith(first)) == 3
+
+
+def test_exhausted_connect_timeouts_leave_no_ready_cache(tmp_path, model_source, monkeypatch):
+    """Retry budget exhaustion still refuses an incomplete model cache."""
+    module, data, requests = model_source
+    first = next(iter(data))
+
+    async def always_timeout(_request):
+        raise httpx.ConnectTimeout("synthetic connect timeout")
+
+    data[first] = always_timeout
+    monkeypatch.setattr(module, "DOWNLOAD_ATTEMPTS", 2)
+    monkeypatch.setattr(module, "DOWNLOAD_RETRY_BASE_SECONDS", 0)
+    monkeypatch.setattr(module, "DOWNLOAD_RETRY_MAX_SECONDS", 0)
+    with pytest.raises(httpx.ConnectTimeout):
+        module.prepare_model(tmp_path)
+    with pytest.raises(module.LocalModelNotPreparedError):
+        module.verify_model(tmp_path)
+    assert not list(tmp_path.glob(".prepare-*"))
+    assert sum(1 for request in requests if str(request.url).endswith(first)) == 2
+
+
 @pytest.mark.parametrize("transfer_seconds, succeeds", [(0.3, True), (3, False)])
 def test_slow_download_has_a_fresh_bounded_window_per_artifact(
     tmp_path, model_source, monkeypatch, transfer_seconds, succeeds
