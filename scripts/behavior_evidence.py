@@ -512,6 +512,8 @@ def stop_gateway(gateway):
         except ProcessLookupError:
             gateway.poll()
             return True
+        except PermissionError:
+            pass  # The group may still exist while the OS tears it down.
         deadline = time.monotonic() + budget
         while True:
             gateway.poll()
@@ -519,6 +521,8 @@ def stop_gateway(gateway):
                 os.killpg(gateway.pid, 0)
             except ProcessLookupError:
                 return True
+            except PermissionError:
+                pass  # An unprobeable group is never evidence of shutdown.
             if time.monotonic() >= deadline:
                 break
             time.sleep(0.05)
