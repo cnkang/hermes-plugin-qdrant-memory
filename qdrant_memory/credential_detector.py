@@ -73,9 +73,10 @@ _ASSIGNMENT = re.compile(
     r"deploy[_ -]?key|signing[_ -]?secret|secret[_ -]?key|password|"
     r"passphrase|token|secret))\b|密钥|口令|密码|令牌)"
     r"(?:[ \t]+for[ \t]+[\w-]+(?:[ \t]+[\w-]+){0,2})?"
-    r"[\"']?[ \t]*(?:is\b|was\b|equals?\b|[:=]|为|是)[ \t]*"
+    r"[\"'`]?[ \t]*(?:(?P<copula>is\b|was\b)|equals?\b|[:=]|为|是)[ \t]*"
     rf"(?P<value>{_ENV_CALL}\([^\r\n)]{{1,512}}\)"
-    r"|\"[^\"\r\n]{1,512}\"|'[^'\r\n]{1,512}'|[^\s,;]{1,512})"
+    r"|\"[^\"\r\n]{1,512}\"|'[^'\r\n]{1,512}'|`[^`\r\n]{1,512}`"
+    r"|[^\s,;]{1,512})"
 )
 # The alphabet and length are specific to the value, but are not unique to AWS.
 _AWS_SECRET_VALUE = re.compile(r"[A-Za-z0-9/+=]{40}")
@@ -94,6 +95,10 @@ _POLICY_REFERENCE = re.compile(
     r"(?:[A-Za-z][A-Za-z -]{0,39})",
     re.IGNORECASE,
 )
+_POLICY_PREDICATES = frozenset(
+    {"configured", "delivered", "generated", "provisioned", "retrieved", "validated"}
+)
+_PROSE_CONTINUATION = re.compile(r"[ \t]+[^\W\d_]")
 _POLICY_WORDS = frozenset(
     {
         "argon2id",
@@ -131,8 +136,8 @@ def _literal(value):
     fallback = _ENV_FALLBACK.fullmatch(value)
     if fallback:
         value = fallback["value"]
-    quoted = value.startswith(("'", '"')) and value.endswith(value[0])
-    value = value[1:-1] if quoted else value
+    quoted = value.startswith(("'", '"', "`")) and value.endswith(value[0])
+    value = (value[1:-1] if quoted else value).replace("`", "")
     if (
         value.casefold() in _POLICY_WORDS
         or _REFERENCE.fullmatch(value)
@@ -157,9 +162,10 @@ def _has_authorization_literal(match):
 
 def credential_reason(text):
     """Return a stable reason for a recognized literal, or None."""
-    text = unicodedata.normalize("NFKC", text).translate(
-        {96: None, ord("‘"): "'", ord("’"): "'", ord("“"): '"', ord("”"): '"'}
+    assignment_text = unicodedata.normalize("NFKC", text).translate(
+        {ord("‘"): "'", ord("’"): "'", ord("“"): '"', ord("”"): '"'}
     )
+    text = assignment_text.replace("`", "")
     if _PRIVATE_KEY.search(text):
         return "private_key"
     if _STRUCTURED_TOKEN.search(text):
@@ -168,13 +174,21 @@ def credential_reason(text):
         return "url_credentials"
     if any(_has_authorization_literal(match) for match in _AUTH.finditer(text)):
         return "authorization_header"
-    for match in _ASSIGNMENT.finditer(text):
+    for match in _ASSIGNMENT.finditer(assignment_text):
         value, quoted = _literal(match["value"])
         if len(value) < (4 if quoted else 8):
             continue
         if match["aws_secret"] and _AWS_SECRET_VALUE.fullmatch(value):
             return "credential_assignment"
         if len(value) >= 8 and value.isalpha() and value.islower():
+            # A policy verb followed by more words can describe how a credential is handled.
+            if (
+                match["copula"]
+                and not quoted
+                and match["value"] in _POLICY_PREDICATES
+                and _PROSE_CONTINUATION.match(assignment_text, match.end())
+            ):
+                continue
             return "credential_assignment"
         if any(char.isdigit() or char in "_-+/!@#$%^&*" for char in value):
             return "credential_assignment"
