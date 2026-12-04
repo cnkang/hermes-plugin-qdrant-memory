@@ -73,7 +73,7 @@ _ASSIGNMENT = re.compile(
     r"deploy[_ -]?key|signing[_ -]?secret|secret[_ -]?key|password|"
     r"passphrase|token|secret))\b|密钥|口令|密码|令牌)"
     r"(?:[ \t]+for[ \t]+[\w-]+(?:[ \t]+[\w-]+){0,2})?"
-    r"[\"'`]?[ \t]*(?:(?P<copula>is\b|was\b)|equals?\b|[:=]|为|是)[ \t]*"
+    r"[\"'`]?[ \t]*(?:(?P<prose>is\b|was\b|:|为|是)|equals?\b|=)[ \t]*"
     rf"(?P<value>{_ENV_CALL}\([^\r\n)]{{1,512}}\)"
     r"|\"[^\"\r\n]{1,512}\"|'[^'\r\n]{1,512}'|`[^`\r\n]{1,512}`"
     r"|[^\s,;]{1,512})"
@@ -181,9 +181,10 @@ def credential_reason(text):
         if match["aws_secret"] and _AWS_SECRET_VALUE.fullmatch(value):
             return "credential_assignment"
         if len(value) >= 8 and value.isalpha() and value.islower():
-            # A policy verb followed by more words can describe how a credential is handled.
+            # Policy verbs after prose connectors (is/was/:/为/是) that continue
+            # with more words describe handling, not a stored secret.
             if (
-                match["copula"]
+                match["prose"]
                 and not quoted
                 and match["value"] in _POLICY_PREDICATES
                 and _PROSE_CONTINUATION.match(assignment_text, match.end())
