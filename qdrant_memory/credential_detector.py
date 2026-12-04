@@ -98,7 +98,15 @@ _POLICY_REFERENCE = re.compile(
 _POLICY_PREDICATES = frozenset(
     {"configured", "delivered", "generated", "provisioned", "retrieved", "validated"}
 )
-_PROSE_CONTINUATION = re.compile(r"[ \t]+[^\W\d_]")
+# Match complete policy clauses so arbitrary trailing words remain credential candidates.
+_POLICY_CLAUSE = re.compile(
+    r"(?:(?:generated[ \t]+randomly|randomly[ \t]+generated)"
+    r"(?:[ \t]+by[ \t]+(?:a|the)[ \t]+password[ \t]+manager)?"
+    r"|configured[ \t]+through[ \t]+(?:an[ \t]+environment[ \t]+variable|environment[ \t]+variables)"
+    r"|provisioned[ \t]+during[ \t]+deployment)"
+    r"(?=[ \t]*(?:[.,;](?=\s|$)|[\r\n]|$))"
+)
+_NEXT_SENTENCE = re.compile(r"[ \t]+[A-Z]")
 _POLICY_WORDS = frozenset(
     {
         "argon2id",
@@ -181,13 +189,17 @@ def credential_reason(text):
         if match["aws_secret"] and _AWS_SECRET_VALUE.fullmatch(value):
             return "credential_assignment"
         if len(value) >= 8 and value.isalpha() and value.islower():
-            # Policy verbs after prose connectors (is/was/:/为/是) that continue
-            # with more words describe handling, not a stored secret.
             if (
                 match["prose"]
                 and not quoted
-                and match["value"] in _POLICY_PREDICATES
-                and _PROSE_CONTINUATION.match(assignment_text, match.end())
+                and (
+                    _POLICY_CLAUSE.match(assignment_text, match.start("value"))
+                    or (
+                        value in _POLICY_PREDICATES
+                        and match["value"] == value + "."
+                        and _NEXT_SENTENCE.match(assignment_text, match.end())
+                    )
+                )
             ):
                 continue
             return "credential_assignment"
