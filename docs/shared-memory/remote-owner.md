@@ -239,8 +239,9 @@ acknowledgements. A write that cannot be attributed to those scopes
 invalidates every in-process private cache. Other devices and direct Qdrant
 edits are outside this fence. Failed Native
 storage operations gate Owner writes and automatic recall, retaining queued raw
-events for explicit recovery. Legacy private cache behavior is unchanged when
-Native Owner is disabled.
+events for explicit recovery. The same scope fence applies when Native Owner
+is disabled. Disabling it does not restore a Runtime-wide revision. Native
+mode additionally rechecks the device grant before delivery.
 
 When a project capture rule is denied, private capture continues and a durable
 denial counter records the skipped rule. Other devices' writes remain available.
