@@ -12,6 +12,9 @@ from .models import Scope, content_hash, enforce_limits, now, payload, point_id,
 from .progress import report
 from .retry import run_with_retry
 
+# Ask the caller to read the stored point only after every cache is undeliverable.
+_NEEDS_POINT = object()
+
 
 class WorkDeferred(RuntimeError):
     """Signal that durable pending work must be replayed by the next owner."""
@@ -37,6 +40,9 @@ class Runtime:
         # identity and are dropped on process start.
         self._operation_scopes = {}
         self._unscoped_operations = set()
+        # Set before a stored-point read and cleared only after the fence is
+        # published. Lock-free delivery treats it as fail-closed.
+        self._recall_hold = False
 
     def recall_fence(self, scope):
         """Return one scope's delivery fence, or None when the scope is unnamed.
@@ -44,7 +50,11 @@ class Runtime:
         The fence is the destination epoch, the exact ``(user_id, agent_id)``
         pair, and that pair's revision. Readers may call this without
         ``Runtime.lock``. A None result must not be treated as a valid cache.
+        A stored-point attribution still in progress also returns None, so a
+        slow read cannot leave the pre-delete text deliverable.
         """
+        if self._recall_hold:
+            return None
         key = scope_key(scope)
         if key is None:
             return None
@@ -54,8 +64,8 @@ class Runtime:
     def _note_operation_scope(self, key, value, scope):
         """Remember a prepared scope without changing the durable operation.
 
-        The ledger payload remains the operation identity. A hint is kept only
-        for deletes, whose stored payload has no scope. A hint that disagrees
+        The ledger payload remains the operation identity. A hint is kept for
+        deletes. Upsert payloads carry their own scope. A hint that disagrees
         with a payload scope is marked unattributable so commit fails closed.
         ``Runtime.lock`` guards this map; commit reads it under that lock.
         """
@@ -65,7 +75,7 @@ class Runtime:
             self._unscoped_operations.add(key)
             self._operation_scopes.pop(key, None)
             return
-        if parsed is None and hinted is not None:
+        if hinted is not None:
             self._operation_scopes[key] = hinted
 
     def _stored_scope_key(self, point_id):
@@ -84,7 +94,13 @@ class Runtime:
         return scope_key(stored) if isinstance(stored, dict) else None
 
     def _operation_scope_key(self, row):
-        """Resolve one operation to a scope key, or None when that is unsafe."""
+        """Resolve one operation without reading Qdrant.
+
+        Returns a scope key, None when attribution must fail closed, or
+        ``_NEEDS_POINT`` when only the stored point can name the scope.
+        Delete payload identity fields are ignored. A complete scope written
+        into a delete body must not move some other scope's revision.
+        """
         op_key = row["idempotency_key"]
         if op_key in self._unscoped_operations:
             return None
@@ -94,17 +110,18 @@ class Runtime:
             return None
         if not isinstance(value, dict):
             return None
+        hinted = self._operation_scopes.get(op_key)
+        if row.get("action") == "DELETE":
+            return hinted if hinted is not None else _NEEDS_POINT
         # A partial identity must not fall through to another point's scope.
         if "user_id" in value or "agent_id" in value:
             parsed = scope_key(value)
-            hinted = self._operation_scopes.get(op_key)
             if parsed is None or (hinted is not None and hinted != parsed):
                 return None
             return parsed
-        hinted = self._operation_scopes.get(op_key)
         if hinted is not None:
             return hinted
-        return self._stored_scope_key(row.get("point_id"))
+        return _NEEDS_POINT
 
     def _fence_recall(self, group):
         """Invalidate recall for this group before its remote write.
@@ -112,18 +129,30 @@ class Runtime:
         Every named scope moves one revision. One unknown scope moves the
         destination epoch instead, so every cached scope misses. The bump is
         before the write, including when the acknowledgement is then lost.
+        A stored-point read is preceded by a delivery hold so a slow retrieve
+        cannot be overtaken by a cache hit.
         """
-        keys = []
-        for row in group:
-            key = self._operation_scope_key(row)
-            if key is None:
-                self.mutation_revision += 1
-                return
-            keys.append(key)
-        revisions = dict(self._scope_revisions)
-        for key in set(keys):
-            revisions[key] = revisions.get(key, 0) + 1
-        self._scope_revisions = revisions
+        resolved = [self._operation_scope_key(row) for row in group]
+        held = False
+        if any(key is _NEEDS_POINT for key in resolved):
+            self._recall_hold = True
+            held = True
+        try:
+            keys = []
+            for row, key in zip(group, resolved, strict=True):
+                if key is _NEEDS_POINT:
+                    key = self._stored_scope_key(row.get("point_id"))
+                if key is None:
+                    self.mutation_revision += 1
+                    return
+                keys.append(key)
+            revisions = dict(self._scope_revisions)
+            for key in set(keys):
+                revisions[key] = revisions.get(key, 0) + 1
+            self._scope_revisions = revisions
+        finally:
+            if held:
+                self._recall_hold = False
 
     def _drop_operation_scope(self, key):
         """Forget an in-process scope hint after the operation is acknowledged."""
@@ -259,13 +288,14 @@ class Runtime:
                 # A pre-upgrade plan may contain text the new admission rule rejects.
                 # Leave it pending for operator reconciliation instead of rewriting it.
                 self.ledger.require_credential_free(json.loads(row["payload_json"]))
+        # Fence before payload-shape checks. A missing user_id raises while
+        # filtering superseded upserts; that must not skip invalidation.
+        # Named scopes move alone. An unattributable operation moves the epoch.
+        self._fence_recall(group)
+        if action == "UPSERT":
             group = self._fenced_upsert_group(group)
             if not group:
                 return
-        # Invalidate in-process recall before any possibly accepted remote
-        # mutation, including an operation whose acknowledgement is then lost.
-        # Named scopes move alone. An unattributable operation moves the epoch.
-        self._fence_recall(group)
         try:
             run_with_retry(
                 lambda: self._apply_group(action, group),
