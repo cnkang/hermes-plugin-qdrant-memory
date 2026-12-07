@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from qdrant_memory.config import DEFAULTS
 from qdrant_memory.models import Scope
 from scripts import evaluate
 from scripts import evaluate_query_variants as variants
@@ -149,10 +150,89 @@ def test_production_comparison_cutoff_is_eight():
 
 def test_eval_profiles_use_production_top_k():
     """Disposable profiles compare at production top_k, not the old cutoff of 10."""
-    assert evaluate.disposable_search_settings() == {"top_k": 8, "candidate_k": 24}
-    assert variants.disposable_search_settings() == {"top_k": 8, "candidate_k": 24}
-    assert shared.search_settings(12) == {"top_k": 8, "candidate_k": 24}
-    assert shared.search_settings(40) == {"top_k": 8, "candidate_k": 40}
+    assert evaluate.PRODUCTION_TOP_K == DEFAULTS["search"]["top_k"] == 8
+    assert evaluate.PRODUCTION_CANDIDATE_K == DEFAULTS["search"]["candidate_k"] == 24
+    assert evaluate.disposable_search_settings() == {
+        "top_k": DEFAULTS["search"]["top_k"],
+        "candidate_k": DEFAULTS["search"]["candidate_k"],
+    }
+    assert variants.disposable_search_settings() == evaluate.disposable_search_settings()
+    assert shared.search_settings(12) == evaluate.disposable_search_settings()
+    assert shared.search_settings(40) == {
+        "top_k": DEFAULTS["search"]["top_k"],
+        "candidate_k": 40,
+    }
+
+
+def test_evaluator_mains_pass_production_search_settings(tmp_path, monkeypatch):
+    """Stop each entry point at configuration and require the production search depth."""
+    dataset = {
+        "memories": [{"id": "a", "text": "fact"}],
+        "queries": [{"query": "fact", "relevant_ids": ["a"]}],
+    }
+    path = tmp_path / "dataset.json"
+    path.write_text(json.dumps(dataset), encoding="utf-8")
+    seen = {}
+
+    def stop_ordinary(_home, overrides):
+        """Record ordinary search settings and refuse to open a store."""
+        seen["ordinary"] = overrides["search"]
+        raise RuntimeError("stop before services")
+
+    monkeypatch.setattr(evaluate, "load_config", stop_ordinary)
+    with pytest.raises(RuntimeError, match="stop before services"):
+        evaluate.main(["--dataset", str(path)])
+
+    corpus, queries = tmp_path / "corpus.json", tmp_path / "queries.json"
+    corpus.write_text(json.dumps(dataset), encoding="utf-8")
+    queries.write_text(
+        json.dumps(
+            {
+                "queries": [
+                    {"id": "q", "broad": "what", "focused": "which fact", "relevant_ids": ["a"]}
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    def stop_variants(_home, overrides):
+        """Record query-variant search settings and refuse to open a store."""
+        seen["variants"] = overrides["search"]
+        raise RuntimeError("stop before services")
+
+    monkeypatch.setattr(variants, "load_config", stop_variants)
+    with pytest.raises(RuntimeError, match="stop before services"):
+        variants.main(["--corpus", str(corpus), "--variants", str(queries)])
+
+    original_run = shared.subprocess.run
+
+    def stop_shared(command, *args, **kwargs):
+        """Read the shared profile after it is written and refuse to start it."""
+        if isinstance(command, (list, tuple)) and "qdrant_memory.standalone" in command:
+            home = Path(command[command.index("--home") + 1])
+            seen["shared"] = json.loads((home / "qdrant-memory.json").read_text(encoding="utf-8"))[
+                "search"
+            ]
+            raise RuntimeError("stop before services")
+        return original_run(command, *args, **kwargs)
+
+    monkeypatch.setattr(shared.subprocess, "run", stop_shared)
+    with pytest.raises(RuntimeError, match="stop before services"):
+        shared.run(
+            SimpleNamespace(
+                dataset=path,
+                model="unused",
+                dimensions=8,
+                embedding_url="http://127.0.0.1:9",
+                qdrant_url=None,
+                repeats=1,
+            )
+        )
+
+    expected = evaluate.disposable_search_settings()
+    assert seen == {"ordinary": expected, "variants": expected, "shared": expected}
+    assert expected["top_k"] == DEFAULTS["search"]["top_k"] == 8
 
 
 def test_historical_pilot_is_not_a_production_k8_baseline():

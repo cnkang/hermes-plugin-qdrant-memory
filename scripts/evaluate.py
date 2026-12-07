@@ -10,21 +10,22 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from qdrant_memory.config import embedding_config, load_config
+from qdrant_memory.config import DEFAULTS, embedding_config, load_config
 from qdrant_memory.embedding import build_embedder
 from qdrant_memory.models import Scope, normalize, payload, point_id
 from qdrant_memory.qdrant_store import QdrantStore, build_client
 from qdrant_memory.quality_metrics import latency_summary
 
-# Production search.top_k. Headline comparisons, including legacy mrr, use this cutoff.
-PRODUCTION_TOP_K = 8
+# Headline comparisons, including legacy mrr, use the production search defaults.
+PRODUCTION_TOP_K = DEFAULTS["search"]["top_k"]
+PRODUCTION_CANDIDATE_K = DEFAULTS["search"]["candidate_k"]
 # K=10 stays reportable from a deeper ranking. It is not the production comparison.
 METRIC_CUTOFFS = (1, 3, 5, 8, 10)
 
 
 def disposable_search_settings():
-    """Return production top_k and the production candidate_k default."""
-    return {"top_k": PRODUCTION_TOP_K, "candidate_k": 24}
+    """Return the production search depth and candidate depth."""
+    return {"top_k": PRODUCTION_TOP_K, "candidate_k": PRODUCTION_CANDIDATE_K}
 
 
 def metric_fields():

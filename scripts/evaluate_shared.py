@@ -25,12 +25,18 @@ from qdrant_memory.quality_metrics import latency_summary
 from qdrant_memory.shared_client import call
 from qdrant_memory.shared_service import SharedOwner, load_policy
 from qdrant_memory.standalone import call_tool, open_runtime
-from scripts.evaluate import PRODUCTION_TOP_K, reciprocal_rank, validate_dataset, validate_ids
+from scripts.evaluate import (
+    PRODUCTION_CANDIDATE_K,
+    PRODUCTION_TOP_K,
+    reciprocal_rank,
+    validate_dataset,
+    validate_ids,
+)
 
 
 def search_settings(memory_count):
     """Keep returned hits at production top_k. Candidate depth still covers the corpus."""
-    return {"top_k": PRODUCTION_TOP_K, "candidate_k": max(24, memory_count)}
+    return {"top_k": PRODUCTION_TOP_K, "candidate_k": max(PRODUCTION_CANDIDATE_K, memory_count)}
 
 
 def quality(rows, relevant, k=5):
@@ -321,8 +327,8 @@ def run(args):
             result["limitations"] = [
                 "Synthetic pilot corpus, one local machine; not production performance or recall claims.",
                 (
-                    "Search top_k is the production default of 8. Labeled shared metrics stay "
-                    "at five; legacy mrr uses that returned ranking."
+                    f"Search top_k is the production default of {PRODUCTION_TOP_K}. "
+                    "Labeled shared metrics stay at five; legacy mrr uses that returned ranking."
                 ),
                 "Private mode calls an open Runtime; shared mode includes a fresh HTTP client and local hop per call.",
                 "Four-reader latency includes Runtime serialization and local embedding contention.",
