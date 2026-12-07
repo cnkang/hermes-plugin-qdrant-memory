@@ -26,9 +26,15 @@ shutdown can lose a callback still waiting in the host queue. The plugin's durab
 recovery starts at its own SQLite admission point. Tool mutations share the
 serialization lock. Background prefetch caches belong to a session and scope.
 `prefetch()` returns cached private results without embedding or network calls.
-When shared read is enabled, it also queries the shared Owner within a small
-delivery budget. Cache generations prevent old background results from
-repopulating a switched session.
+A local add, update or delete drops cached recall only for the `(user, agent)`
+scopes that write names. A write whose scope cannot be established drops every
+in-process private cache, including when its acknowledgement is lost. The
+cache does not observe other devices, other profiles or direct Qdrant edits.
+Restart begins from an empty cache. When shared read is enabled, `prefetch()`
+also queries the shared Owner within a small delivery budget and does not
+cache that result. Cache generations prevent old background results from
+repopulating a switched session. Session switch and reset clear every
+in-process private cache even when no scope revision moved.
 
 Events move through PENDING to COMMITTED, QUARANTINED or FAILED. An explicit
 discard ends a raw event as CANCELLED, and a scoped delete marks its pending,

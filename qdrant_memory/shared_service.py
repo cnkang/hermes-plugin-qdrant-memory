@@ -444,7 +444,7 @@ class SharedOwner:
                 ),
             )
         try:
-            self._apply(request_key, plan)
+            self._apply(request_key, plan, scope)
         except SharedConflictError:
             # A superseded plan is a determinate outcome with a recorded
             # receipt; it must not block the service.
@@ -567,9 +567,14 @@ class SharedOwner:
             return self._plan_add(grant, scope, args)
         return self._plan_mutation(grant, scope, name, args)
 
-    def _apply(self, request_key, plan):
+    def _apply(self, request_key, plan, scope=None):
+        """Commit one prepared plan. ``scope`` attributes deletes in this process.
+
+        Recovery replays a durable plan that has no separate scope field.
+        Those deletes fall back to the stored point, or fail closed.
+        """
         if plan is not None:
-            key = self.runtime.operation(**plan)
+            key = self.runtime.operation(**plan, scope=scope)
             self.runtime.commit([key])
             status = self.runtime.ledger.row("operations", key)["status"]
             if status == "SUPERSEDED":

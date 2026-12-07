@@ -233,8 +233,11 @@ In Native mode, the Owner grant is the only authority for the memory tools. A
 session with a different scope gets a permission error. The code does not fall
 back to the private local dispatch. Thus, no other identity can write into the
 granted private partition outside that grant.
-A Runtime mutation generation invalidates private cached recall before any write
-attempt, including remote deletion and uncertain acknowledgements. Failed Native
+A local Runtime write invalidates private cached recall for the scopes it
+changes before the write attempt, including remote deletion and uncertain
+acknowledgements. A write that cannot be attributed to those scopes
+invalidates every in-process private cache. Other devices and direct Qdrant
+edits are outside this fence. Failed Native
 storage operations gate Owner writes and automatic recall, retaining queued raw
 events for explicit recovery. Legacy private cache behavior is unchanged when
 Native Owner is disabled.

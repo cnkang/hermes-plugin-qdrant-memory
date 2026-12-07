@@ -40,7 +40,7 @@ MCP 的预览 CI 固定引用 Runtime `b01bb5a...`，不再引用修正前的开
 - Gateway 使用官方 MCP SDK，应用监听本机回环地址，由同主机 TLS 代理提供 HTTPS；客户端验证证书，不绕过 TLS、不跟随重定向、不依赖 SSH/VPN 或 Qdrant Cloud。
 - Host / Origin / Forwarded / 查询参数、请求体大小、超时、并发与 principal 配额均有限制。网络错误保留受控机器错误码，不回传远端正文或凭据。
 - 取消只适用于尚未生成候选或操作计划的原始 PENDING/FAILED 事件；CAS 检查状态与内容后原子清理。已准备、已提交或结果不确定的写入必须恢复；取消不能解除恢复门禁。
-- Native 缓存在可能发生写入前失效，含响应丢失场景；跨作者切换不会交付之前的私有缓存。
+- Native 缓存在可能发生写入前按作用域失效；无法归属作用域时整代失效，含响应丢失场景。跨作者切换不会交付之前的私有缓存。
 - Embedded、Self-hosted Qdrant、Qdrant Cloud 三种后端均保留。Cloud 验收要求预创建隔离集合和受限测试凭据，不提供管理员密钥回退。
 
 ## 测试与 CI 证据
