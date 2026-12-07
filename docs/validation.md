@@ -9,6 +9,11 @@ model, or a production deployment.
 See [retrieval metric definitions](validation/retrieval-metrics.md) for
 denominators, cutoffs, incomplete evidence and the October 6 pilot fixture.
 
+The 2026-12-07 Grok Build VM measurements are in
+[p0-real-model-baseline-2026-12-07.md](validation/p0-real-model-baseline-2026-12-07.md).
+They are one environment's synthetic-data results, not a Mac mini reference
+baseline and not a release certification.
+
 ## Memory policy evaluation (2026-11-26)
 
 Local measurements on labeled synthetic datasets. The harness now reports

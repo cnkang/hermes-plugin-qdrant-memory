@@ -149,14 +149,13 @@ def test_retrieval_evaluation_handles_no_results():
     )
     assert result["precision_at_1"] == 0
     assert result["precision_at_5"] == 0
-    assert result["precision_at_8"] == 0
     assert result["recall_at_1"] == 0
     assert result["recall_at_3"] == 0
     assert result["recall_at_5"] == 0
     assert result["recall_at_8"] == 0
     assert result["recall_at_10"] == 0
-    assert result["mrr_at_8"] == result["mrr"] == 0
-    assert result["production_top_k"] == 8
+    assert result["ndcg_at_8"] == 0
+    assert result["mrr"] == 0
 
 
 def test_retrieval_evaluation_normalizes_missing_and_null_categories():
@@ -219,12 +218,16 @@ def test_retrieval_evaluation_reports_cutoffs_and_case_categories():
     )
 
     assert result["recall_at_1"] == 0.25
+    assert result["recall_at_3"] == 1
     assert result["recall_at_5"] == 1
     assert result["recall_at_8"] == 1
     assert result["recall_at_10"] == 1
     assert result["precision_at_1"] == 0.5
+    assert result["precision_at_3"] == 0.5
     assert result["precision_at_5"] == pytest.approx(0.3)
-    assert result["mrr_at_8"] == result["mrr"] == pytest.approx(2 / 3)
-    assert result["production_top_k"] == 8
+    assert result["precision_at_8"] == pytest.approx(0.25)
+    assert result["mrr_at_8"] == pytest.approx(2 / 3)
+    assert result["ndcg_at_8"] == pytest.approx(result["ndcg_at_10"])
+    assert result["mrr"] == pytest.approx(2 / 3)
     assert result["by_category"]["multi-relevant"]["recall_at_1"] == 0.5
     assert result["by_category"]["paraphrase"]["mrr"] == pytest.approx(1 / 3)

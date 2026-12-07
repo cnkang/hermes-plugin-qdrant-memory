@@ -1,0 +1,358 @@
+# P0 real-model baseline (2026-12-07)
+
+Synthetic-data measurements on one Grok Build VM. These numbers are not a
+Mac mini M4 Pro reference baseline, not a production recall guarantee, and
+not a Runtime 0.8.0 release certification.
+
+Machine-readable copies live in
+[`p0-real-model-baseline-2026-12-07/`](p0-real-model-baseline-2026-12-07/).
+`summary.csv` is the flat table. JSON files are the script output. Exact
+floats below are copied from those files.
+
+## Environment
+
+| Item | Value |
+| --- | --- |
+| Machine | Grok Build VM, KVM, Intel Xeon, 4 vCPU |
+| OS | Ubuntu 24.04.5, Linux 6.18.66+ |
+| Guest RAM | `MemTotal` 16387692 kB, swap 0. Boot balloon was inflated by 2621440 pages (about 10 GiB). |
+| Python | 3.12.3 |
+| Runtime base SHA | `27aeb15fdb2754928aa78bc927744aa6f5888c6b` (`qdrant_memory/` unchanged) |
+| Package version in tree | 0.7.3 |
+| Qdrant | embedded local mode of `qdrant-client` 1.20.0. No separate server process. |
+| Ollama | 0.40.7, archive sha256 `7f082e625b4c334df84ed1558fe282d6d8091fe3545790aef30b3a9c50d44d41`, loopback `127.0.0.1:11434` |
+| Primary model | `qwen3-embedding:4b`, digest `df5bd2e3c74cd8d069d21dc038f1b359fcdc9458fce1c99bd43c9eb1518ff907`, 2496704041 bytes, Q4_K_M, 2560 dimensions |
+| Embedding fingerprint | `8b5dffffa9f5477f8d0727a7b6b50e4b755e665a3ccb6ef0b500af46614a6b91` |
+| Generation model used only for the admission attempt | `qwen3:8b`, digest `500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41`, 5225388164 bytes, Q4_K_M, 8.2B |
+| Hermes checkout | `NousResearch/hermes-agent` `37034c9e2285761f406b32dda91737d3c8f75592` (shallow `main`, not modified) |
+| SQLite | 3.45.1 |
+| httpx | 0.28.1, advisory `SNYK-PYTHON-HTTPX-23352778` still open |
+
+Search settings for the retrieval scripts: evaluator requests `top_k=10`,
+`candidate_k=24`, `hnsw_ef=128`, `exact=false`, `min_score=null`,
+`rerank=false`. Embedded mode does not apply `hnsw_ef`
+(`hnsw_ef_applied=false`). Production `search.top_k` remains 8. Recall@8 is
+the prefix of the depth-10 ranking, not a second search.
+
+`scripts/evaluate.py` now also records K=3 and K=8, binary nDCG at the same
+windows, stage wall times, and one warm repeat of the same queries. That is
+measurement wiring. It does not change `qdrant_memory` defaults. Precision in
+`evaluate.py` still divides by `min(K, corpus size)`. The query-variant
+script divides by K. Legacy `mrr` remains MRR@10.
+
+Percentiles are nearest-rank. A stage with `n=1` has p50 = p95 = p99 = max;
+that is the single sample, not a stable tail estimate. Completed retrieval
+runs recorded `failures=0` and `timeouts=0`. A raised error aborts
+`evaluate.py` before it writes JSON, so a missing file is a failed run, not
+a zero.
+
+After the first single-text embedding probe, `llama-server` RSS was 3161544 kB
+and the `ollama` parent was 34008 kB. That sample is from before the fixture
+scripts, not a peak over the whole session.
+
+## What ran
+
+| Script | Data | Result file |
+| --- | --- | --- |
+| `scripts/evaluate.py` | `tests/fixtures/retrieval.json` (21 memories, 24 labeled queries), model not resident before `initialize` | `retrieval-cold-start.json` |
+| `scripts/evaluate.py` | same fixture, model already resident | `retrieval-warm-start.json` |
+| `scripts/evaluate.py` | `tests/fixtures/retrieval-multilingual.json` (14 / 34), model resident | `retrieval-multilingual.json` |
+| `scripts/evaluate.py` | `tests/fixtures/retrieval-scale-v1.json` (360 memories, 68 labeled + 4 abstention), model resident | `retrieval-scale-v1.json` |
+| `scripts/evaluate_query_variants.py` | scale corpus + `tests/fixtures/query-construction-v1.json` (10 paired queries) | `query-variants.json` |
+| `scripts/benchmark_recovery.py --sizes 0 1 100 1000 10000 100000` | synthetic ledger, `FakeStore`, `synchronous=FULL` | `recovery.jsonl` |
+| `scripts/evaluate_lifecycle.py` | `tests/quality/memory-policy-v1.json`, `qwen3:8b` | `admission-v1.json` (execution FAIL) |
+
+Each `evaluate.py` process builds a new temporary embedded collection. The
+cold-start process is the one whose `model_resident_before_initialize` is
+false. Its `initialize` probe is the cold model load. Searches inside that
+process are warm-model searches: the probe loads the model before upsert and
+search. The second process repeats the fixture with the model already
+resident. `warm_repeat_search` repeats every query on the collection just
+built. It is not folded into the quality averages.
+
+## Retrieval quality
+
+Denominators are labeled queries. Abstention queries are excluded from these
+ratios and listed separately. No abstention threshold is configured. Top-score
+observations are not a pass or a fail.
+
+### `retrieval.json`, 24 labeled queries
+
+The cold-start and warm-start processes produced the same recall, hit rate,
+precision, and MRR at every reported K. Binary nDCG@8 differed:
+
+| Run | nDCG@8 |
+| --- | --- |
+| cold-start process | 0.9371415641358062 |
+| warm-start process | 0.937998462217606 |
+
+The difference is in the `multi-relevant` slice (n=2): nDCG@8
+0.8994307370215209 versus 0.9097135140031183. nDCG@5 also differs
+(0.930973190990684 versus 0.9318300890724838). nDCG@1 and nDCG@3 match.
+Recall, hit rate, and MRR match at every K, including inside that slice.
+These two runs are not bit-identical rankings. The table below is the shared
+recall / hit / MRR from either file.
+
+| K | Recall | Hit rate | MRR |
+| --- | --- | --- | --- |
+| 1 | 0.8055555555555555 | 0.875 | 0.875 |
+| 3 | 0.9305555555555555 | 0.9583333333333334 | 0.9166666666666666 |
+| 5 | 0.9861111111111112 | 1.0 | 0.9270833333333334 |
+| 8 | 1.0 | 1.0 | 0.9270833333333334 |
+| 10 | 1.0 | 1.0 | 0.9270833333333334 |
+
+Production cutoff is K=8. On this fixture Recall@8 equals Recall@10.
+
+Category n for Recall@1 / Recall@8 (same in both runs): direct 12 / 1.0 / 1.0;
+durability-boundary 2 / 0.5 / 1.0; hard-distinction 1 / 0.5 / 1.0;
+multi-relevant 2 / 0.41666666666666663 / 1.0; multilingual 2 / 0.5 / 1.0;
+paraphrase 2 / 1.0 / 1.0; privacy-lifecycle 1 / 0.0 / 1.0; recovery 1 / 1.0 /
+1.0; scope-boundary 1 / 1.0 / 1.0. Several slices have n=1 or n=2.
+
+### Multilingual fixture, 34 labeled queries
+
+| K | Recall | Hit rate | MRR | nDCG |
+| --- | --- | --- | --- | --- |
+| 1 | 0.8676470588235294 | 0.8823529411764706 | 0.8823529411764706 | 0.8823529411764706 |
+| 3 | 1.0 | 1.0 | 0.9411764705882353 | 0.9565799710084067 |
+| 5 | 1.0 | 1.0 | 0.9411764705882353 | 0.9565799710084067 |
+| 8 | 1.0 | 1.0 | 0.9411764705882353 | 0.9565799710084067 |
+| 10 | 1.0 | 1.0 | 0.9411764705882353 | 0.9565799710084067 |
+
+| Slice | n | Recall@1 | Recall@8 | Hit@8 | MRR@8 |
+| --- | --- | --- | --- | --- | --- |
+| en | 14 | 0.8571428571428571 | 1.0 | 1.0 | 0.9285714285714286 |
+| zh | 14 | 0.8571428571428571 | 1.0 | 1.0 | 0.9285714285714286 |
+| mixed | 6 | 0.9166666666666666 | 1.0 | 1.0 | 1.0 |
+
+### Scale fixture, 68 labeled queries (360 memories)
+
+Latency below uses all 72 queries, including 4 abstention queries. Quality
+uses 68.
+
+| K | Recall | Hit rate | MRR | nDCG |
+| --- | --- | --- | --- | --- |
+| 1 | 0.9007352941176471 | 0.9117647058823529 | 0.9117647058823529 | 0.9117647058823529 |
+| 3 | 0.9669117647058824 | 0.9852941176470589 | 0.9411764705882353 | 0.9431019081407567 |
+| 5 | 0.9889705882352942 | 1.0 | 0.9448529411764706 | 0.9516562636745979 |
+| 8 | 0.9889705882352942 | 1.0 | 0.9448529411764706 | 0.9516562636745979 |
+| 10 | 0.9889705882352942 | 1.0 | 0.9448529411764706 | 0.9516562636745979 |
+
+Recall@8 equals Recall@10 and is below 1. Hit rate@8 is 1. The gap is partial
+credit on multi-relevant queries, not a total miss.
+
+| Slice | n | Recall@1 | Recall@8 | Hit@8 | MRR@8 | nDCG@8 |
+| --- | --- | --- | --- | --- | --- | --- |
+| en | 21 | 0.9047619047619048 | 1.0 | 1.0 | 0.9444444444444444 | 0.9586157025510218 |
+| zh | 23 | 0.9565217391304348 | 1.0 | 1.0 | 0.9710144927536232 | 0.9782608695652174 |
+| mixed | 22 | 0.9090909090909091 | 1.0 | 1.0 | 0.9356060606060606 | 0.9513943890033361 |
+| multi-relevant | 2 | 0.125 | 0.625 | 1.0 | 0.75 | 0.5755098091139026 |
+
+Abstention top-1 scores, n=4, no threshold: p50 0.6359597275562807, p95
+0.7932783364505559, max 0.7932783364505559. Observational only.
+
+### Query construction, 10 paired queries on the 360-memory corpus
+
+| Variant | Recall@1 | Recall@8 | Recall@10 | Hit@8 | MRR@8 | nDCG@8 |
+| --- | --- | --- | --- | --- | --- | --- |
+| broad | 0.0 | 0.1 | 0.2 | 0.1 | 0.05 | 0.06309297535714575 |
+| focused | 0.8 | 1.0 | 1.0 | 1.0 | 0.9 | 0.9261859507142916 |
+
+Focused queries keep the subject. Broad queries mostly miss inside the
+production window. n=10. This is one paired run, not a confidence interval.
+
+## Latency
+
+Search wall time is embed plus the local Qdrant query plus the evaluator's
+Python around that call. Query embedding is almost all of it on these corpora.
+
+### Cold model load versus warm initialize
+
+| Process | Model resident before initialize | Initialize wall (ms) | Initialize probe embed (ms) | n |
+| --- | --- | --- | --- | --- |
+| cold-start | false | 3710.2607519999538 | 3697.6528879999933 | 1 |
+| warm-start | true | 144.50690099999974 | 140.56497199999285 | 1 |
+
+### First-pass search (model already loaded)
+
+| Run | n | p50 ms | p95 ms | p99 ms | max ms | failures | timeouts | queries/s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| retrieval.json cold-start process | 24 | 152.15850900000305 | 175.5406380000295 | 202.5391020000029 | 202.5391020000029 | 0 | 0 | 6.369722157600361 |
+| retrieval.json warm-start process | 24 | 151.14789100005055 | 177.90654099997028 | 191.48496600007547 | 191.48496600007547 | 0 | 0 | 6.38337314625809 |
+| multilingual | 34 | 152.06947000001492 | 191.91694500000267 | 193.62916299996868 | 193.62916299996868 | 0 | 0 | 6.326409856080252 |
+| scale (includes 4 abstention queries) | 72 | 259.1507870000669 | 300.4418049999913 | 360.96872899997834 | 360.96872899997834 | 0 | 0 | 3.826690154067483 |
+
+Warm repeat on the same collection, scale fixture: n=72, p50
+260.21300699994754 ms, p95 293.8159249999899 ms, p99 312.5168589999703 ms,
+max 312.5168589999703 ms, failures 0, timeouts 0, 3.836079358517462
+queries/s. The repeat did not remove the embedding cost. There is no
+embedding cache in this measurement.
+
+### Stages that were timed
+
+Scale fixture, model resident, one new collection:
+
+| Stage | n | p50 ms | p95 ms | p99 ms | max ms |
+| --- | --- | --- | --- | --- | --- |
+| initialize document embed | 1 | 122.14557999993758 | same | same | same |
+| initialize Qdrant upsert | 1 | 1.299764000009418 | same | same | same |
+| upsert document embed (360 texts, one outer call) | 1 | 56652.30410699996 | same | same | same |
+| upsert Qdrant write | 1 | 291.22224100001404 | same | same | same |
+| first-search query embed | 72 | 242.50315899996622 | 274.7612160000017 | 295.75668600000427 | 295.75668600000427 |
+| first-search Qdrant query | 72 | 17.104637999977967 | 25.103692000016053 | 107.0156200000838 | 107.0156200000838 |
+| warm-repeat query embed | 72 | 246.5487289999828 | 279.6576619999769 | 296.16753499999504 | 296.16753499999504 |
+| warm-repeat Qdrant query | 72 | 13.280505000011544 | 23.675030999925184 | 30.138555000007727 | 30.138555000007727 |
+
+Upsert wall for those 360 documents was 57025.054645999946 ms, 6.313014555353037
+documents/s. The 21-document fixture upserted at about 5.5 documents/s
+(cold-start 5.515918712361909, warm-start 5.496530887040241). On the
+21-document collection, first-search Qdrant p50 was 1.4203999999722328 ms
+(cold-start process) against query-embed p50 150.73144299998376 ms.
+
+Query-variant latency, n=10, so p99 is a high rank of a small sample: broad
+p50 230.9894140000779 ms, p95 = p99 = max 259.87691800003176 ms; focused p50
+241.37375600002997 ms, p95 = p99 = max 349.37483600003816 ms. Failures 0.
+
+Python RSS at the end of the scale `evaluate.py` process was 145752 kB, high
+water 157340 kB. That is the evaluator process, not `llama-server`.
+
+## Recovery ledger
+
+`scripts/benchmark_recovery.py` on this VM. `FakeStore` acknowledges writes
+and does not embed or call Qdrant. SQLite stays `synchronous=FULL`. One run
+per size, so there is no percentile. Correctness `failures=0` and
+`noncommitted=0` at every size. `applied` equals `pending`.
+
+| Pending | Bounded recovery (s) | Legacy reader recovery (s) | DB bytes after reopen |
+| --- | --- | --- | --- |
+| 0 | 6.7e-05 | 0.000151 | 114688 |
+| 1 | 0.002134 | 0.001334 | 114688 |
+| 100 | 0.112445 | 0.108613 | 266240 |
+| 1000 | 1.140886 | 1.065973 | 1531904 |
+| 10000 | 11.939871 | 12.152039 | 13942784 |
+| 100000 | 120.283592 | 116.254576 | 138575872 |
+
+Allocation figures in the JSONL are tracemalloc peaks, not RSS.
+
+## Admission
+
+`scripts/evaluate_lifecycle.py` on `tests/quality/memory-policy-v1.json` with
+`qwen3:8b` at `http://127.0.0.1:11434/v1`, temperature 0, `max_output_tokens`
+2048. The model was already resident (the preflight below had loaded it).
+OwnerLLM's HTTP client timeout is 30 seconds. The script exited 1.
+
+| Field | Value |
+| --- | --- |
+| Status | FAIL |
+| Cases | 49 |
+| Provider failures | 49 |
+| Error | `ReadTimeout` 49 |
+| Cases with a result | 0 |
+| Complete | false |
+| Admission precision | null |
+| Admission recall | null |
+| False-memory rate | null |
+| Wall time p50 | 30031.404253000117 ms |
+| Wall time p95 | 30042.866092000168 ms |
+| Wall time max | 30044.00483499967 ms |
+| n | 49 |
+
+The script reports nearest-rank p50 and p95 only. It does not emit p99.
+Null quality rates are the harness rule for an incomplete run. They are not
+a measured precision, recall, or false-memory rate, and they are not a pass.
+Groups A–H (7, 7, 7, 6, 6, 6, 5, 5 cases) all have null rates for the same
+reason. Every case outcome is `provider_failed`.
+
+A one-call preflight of case `a01` through the same `OwnerLLM` path, before
+this run, also raised `ReadTimeout` at 30.048 seconds. That call included
+model load. The official 49-case run did not.
+
+During the official run the Ollama log showed one slot generating at about
+5.5 tokens/s (one line: `n_gen = 150`, `tg = 5.51 t/s`). That is a single log
+sample, not a per-case statistic from the script.
+
+`memory-policy-v2.json` (68 cases) and `memory-policy-heldout-v1.json` (24
+cases) were not executed. v1 already failed closed on the stock 30-second
+client timeout for every case, so those files would not have produced
+quality rates on this VM without changing the harness. They are NOT RUN.
+Historical November 2026 precision and false-memory figures are not restated
+as current results.
+
+## Hermes behavior matrix
+
+NOT RUN as an agent comparison.
+
+The official upstream checkout is `NousResearch/hermes-agent`
+`37034c9e2285761f406b32dda91737d3c8f75592`. Its `pyproject.toml` lists 48 core
+dependencies and every one is marked `python_version >= '3.14'`. This VM's
+interpreter is Python 3.12.3. `scripts/behavior_evidence.py` and
+`scripts/behavior_ab.py` need a live `hermes_cli` gateway (`hermes chat`) plus
+a local generation model. That host was not executed, so none of these arms
+have evidence:
+
+| Arm | Status |
+| --- | --- |
+| Agent without Qdrant Memory | NOT RUN |
+| Tools without the Skill | NOT RUN |
+| Existing Skill | NOT RUN |
+| Hermes native memory lifecycle | NOT RUN |
+| Explicit MCP tool usage | NOT RUN |
+
+Mock or unit tests of the collectors are not host acceptance. No claim is
+made that a tool call would have retrieved or used a memory.
+
+## Not run
+
+| Item | Why |
+| --- | --- |
+| Mac mini M4 Pro | This session ran on the Grok Build VM only. |
+| Qdrant Server and the CI image digest | No Docker daemon was installed. Embedded local mode is the path `evaluate.py` uses. |
+| Qdrant Cloud | No authorization and no isolated cloud collection. |
+| Simulated network delay | No existing delay harness was run. |
+| FastEmbed or a smaller embedding model | `qwen3-embedding:4b` fit and is the primary baseline. A fallback was not substituted. |
+| OpenAI-compatible embedding mock | Not run. |
+| Corpus tiers of 1,000 / 5,000 / 10,000 / 50,000 / 100,000 real embeddings | The existing labeled scale fixture is 360 memories. Larger real-model tiers were not executed. |
+| Soak | Not started. It would have shared this VM with the model runs. |
+| `evaluate_shared.py`, `evaluate_owner_lifecycle.py`, `evaluate_owner_mutations.py` | Not started. They need a shared-owner or native-host setup this session did not bring up. |
+| Admission v2 and held-out policy sets | Not executed after v1 failed closed: 49/49 `ReadTimeout` at the stock 30-second OwnerLLM client timeout, so quality rates were not measured. |
+| Stages with no timer in the existing search path | Credential checks, query preprocessing, candidate selection after Qdrant, context rendering, recall-cache lookup, lock wait, foreground queue wait, and dedupe were not instrumented. Ledger time is the recovery script, not a retrieval-path timer. |
+| BM25 PR #152 | Not touched. |
+| Live or production memory | Not accessed. |
+
+## Security
+
+`httpx==0.28.1` is the locked client this measurement imported. Snyk
+`SNYK-PYTHON-HTTPX-23352778` / CVE-2026-142228 remains open. There is still
+no published patched release inside `httpx>=0.28,<1`. This baseline does not
+change pins, does not suppress the gate, and does not clear release
+readiness. Formal release readiness stays **BLOCKED** on that finding.
+
+SQLite recovery used the existing `synchronous=FULL` path. No durability
+setting was weakened to improve a timing.
+
+## Reproduction
+
+From a checkout of this commit, with Ollama 0.40.7 serving
+`qwen3-embedding:4b` on `127.0.0.1:11434` and `NousResearch/hermes-agent` on
+`PYTHONPATH` (the import pulls `utils` and `agent.secret_scope`):
+
+```bash
+PYTHONPATH=/path/to/hermes-agent python scripts/evaluate.py \
+  --dataset tests/fixtures/retrieval.json \
+  --output retrieval.json.out
+PYTHONPATH=/path/to/hermes-agent python scripts/evaluate.py \
+  --dataset tests/fixtures/retrieval-multilingual.json \
+  --output multilingual.json.out
+PYTHONPATH=/path/to/hermes-agent python scripts/evaluate.py \
+  --dataset tests/fixtures/retrieval-scale-v1.json \
+  --output scale.json.out
+PYTHONPATH=/path/to/hermes-agent python scripts/evaluate_query_variants.py \
+  --output query-variants.json
+PYTHONPATH=/path/to/hermes-agent python scripts/benchmark_recovery.py \
+  --sizes 0 1 100 1000 10000 100000
+```
+
+Unload the model before the first process if the initialize probe should
+include model load (`ollama stop qwen3-embedding:4b`, then confirm
+`/api/ps` is empty). A later process with the model still resident is the
+warm initialize.

@@ -1,0 +1,513 @@
+dataset,slice,metric,value,n,unit,notes
+retrieval.json cold-start process,labeled,recall_at_1,0.8055555555555555,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,recall_at_3,0.9305555555555555,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,recall_at_5,0.9861111111111112,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,recall_at_8,1.0,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,recall_at_10,1.0,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,hit_rate_at_1,0.875,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,hit_rate_at_3,0.9583333333333334,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,hit_rate_at_5,1.0,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,hit_rate_at_8,1.0,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,hit_rate_at_10,1.0,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,precision_at_1,0.875,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,precision_at_3,0.34722222222222215,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,precision_at_5,0.225,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,precision_at_8,0.14583333333333334,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,precision_at_10,0.11666666666666668,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,mrr_at_1,0.875,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,mrr_at_3,0.9166666666666666,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,mrr_at_5,0.9270833333333334,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,mrr_at_8,0.9270833333333334,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,mrr_at_10,0.9270833333333334,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,mrr,0.9270833333333334,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,ndcg_at_1,0.875,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,ndcg_at_3,0.9054640930485697,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,ndcg_at_5,0.930973190990684,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,ndcg_at_8,0.9371415641358062,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,labeled,ndcg_at_10,0.9371415641358062,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json cold-start process,first_pass_search,p50_ms,152.15850900000305,24,ms,includes abstention queries; failures 0; timeouts 0
+retrieval.json cold-start process,first_pass_search,p95_ms,175.5406380000295,24,ms,includes abstention queries; failures 0; timeouts 0
+retrieval.json cold-start process,first_pass_search,p99_ms,202.5391020000029,24,ms,includes abstention queries; failures 0; timeouts 0
+retrieval.json cold-start process,first_pass_search,max_ms,202.5391020000029,24,ms,includes abstention queries; failures 0; timeouts 0
+retrieval.json cold-start process,first_pass_search,throughput_per_s,6.369722157600361,24,queries/s,includes abstention queries; failures 0; timeouts 0
+retrieval.json cold-start process,warm_repeat_search,p50_ms,166.9487740000477,24,ms,complete
+retrieval.json cold-start process,warm_repeat_search,p95_ms,183.34224900002027,24,ms,complete
+retrieval.json cold-start process,warm_repeat_search,p99_ms,201.48582800004533,24,ms,complete
+retrieval.json cold-start process,warm_repeat_search,max_ms,201.48582800004533,24,ms,complete
+retrieval.json cold-start process,warm_repeat_search,throughput_per_s,5.963935381982472,24,queries/s,complete
+retrieval.json cold-start process,initialize,wall_ms,3710.2607519999538,1,ms,model_resident_before_initialize=False
+retrieval.json cold-start process,upsert,wall_ms,3807.1627040000067,1,ms,docs=21
+retrieval.json cold-start process,upsert,docs_per_s,5.515918712361909,21,docs/s,"one provider embed_documents call, internally batched"
+retrieval.json cold-start process,initialize_document_embed,p50_ms,3697.6528879999933,1,ms,n=1 means p50=p95=p99=max
+retrieval.json cold-start process,initialize_qdrant_upsert,p50_ms,6.661340999983167,1,ms,n=1 means p50=p95=p99=max
+retrieval.json cold-start process,upsert_document_embed,p50_ms,3784.5101309999905,1,ms,n=1 means p50=p95=p99=max
+retrieval.json cold-start process,upsert_qdrant_upsert,p50_ms,19.28670699999202,1,ms,n=1 means p50=p95=p99=max
+retrieval.json cold-start process,first_search_query_embed,p50_ms,150.73144299998376,24,ms,n=1 means p50=p95=p99=max
+retrieval.json cold-start process,first_search_query_embed,p95_ms,172.2189129999947,24,ms,
+retrieval.json cold-start process,first_search_query_embed,p99_ms,201.0494250000079,24,ms,
+retrieval.json cold-start process,first_search_query_embed,max_ms,201.0494250000079,24,ms,
+retrieval.json cold-start process,first_search_qdrant_query,p50_ms,1.4203999999722328,24,ms,n=1 means p50=p95=p99=max
+retrieval.json cold-start process,first_search_qdrant_query,p95_ms,1.6276850000167542,24,ms,
+retrieval.json cold-start process,first_search_qdrant_query,p99_ms,3.1691839999439253,24,ms,
+retrieval.json cold-start process,first_search_qdrant_query,max_ms,3.1691839999439253,24,ms,
+retrieval.json cold-start process,warm_repeat_query_embed,p50_ms,165.2515510000967,24,ms,n=1 means p50=p95=p99=max
+retrieval.json cold-start process,warm_repeat_query_embed,p95_ms,181.88012999996772,24,ms,
+retrieval.json cold-start process,warm_repeat_query_embed,p99_ms,199.79533200000787,24,ms,
+retrieval.json cold-start process,warm_repeat_query_embed,max_ms,199.79533200000787,24,ms,
+retrieval.json cold-start process,warm_repeat_qdrant_query,p50_ms,1.5182619999905,24,ms,n=1 means p50=p95=p99=max
+retrieval.json cold-start process,warm_repeat_qdrant_query,p95_ms,1.7965700000104334,24,ms,
+retrieval.json cold-start process,warm_repeat_qdrant_query,p99_ms,1.8548820000887645,24,ms,
+retrieval.json cold-start process,warm_repeat_qdrant_query,max_ms,1.8548820000887645,24,ms,
+retrieval.json cold-start process,direct,recall_at_1,1.0,12,ratio,category slice
+retrieval.json cold-start process,direct,recall_at_3,1.0,12,ratio,category slice
+retrieval.json cold-start process,direct,recall_at_5,1.0,12,ratio,category slice
+retrieval.json cold-start process,direct,recall_at_8,1.0,12,ratio,category slice
+retrieval.json cold-start process,direct,recall_at_10,1.0,12,ratio,category slice
+retrieval.json cold-start process,direct,hit_rate_at_8,1.0,12,ratio,category slice
+retrieval.json cold-start process,direct,mrr_at_8,1.0,12,ratio,category slice
+retrieval.json cold-start process,direct,ndcg_at_8,1.0,12,ratio,category slice
+retrieval.json cold-start process,durability-boundary,recall_at_1,0.5,2,ratio,category slice
+retrieval.json cold-start process,durability-boundary,recall_at_3,1.0,2,ratio,category slice
+retrieval.json cold-start process,durability-boundary,recall_at_5,1.0,2,ratio,category slice
+retrieval.json cold-start process,durability-boundary,recall_at_8,1.0,2,ratio,category slice
+retrieval.json cold-start process,durability-boundary,recall_at_10,1.0,2,ratio,category slice
+retrieval.json cold-start process,durability-boundary,hit_rate_at_8,1.0,2,ratio,category slice
+retrieval.json cold-start process,durability-boundary,mrr_at_8,0.75,2,ratio,category slice
+retrieval.json cold-start process,durability-boundary,ndcg_at_8,0.8154648767857288,2,ratio,category slice
+retrieval.json cold-start process,hard-distinction,recall_at_1,0.5,1,ratio,category slice
+retrieval.json cold-start process,hard-distinction,recall_at_3,1.0,1,ratio,category slice
+retrieval.json cold-start process,hard-distinction,recall_at_5,1.0,1,ratio,category slice
+retrieval.json cold-start process,hard-distinction,recall_at_8,1.0,1,ratio,category slice
+retrieval.json cold-start process,hard-distinction,recall_at_10,1.0,1,ratio,category slice
+retrieval.json cold-start process,hard-distinction,hit_rate_at_8,1.0,1,ratio,category slice
+retrieval.json cold-start process,hard-distinction,mrr_at_8,1.0,1,ratio,category slice
+retrieval.json cold-start process,hard-distinction,ndcg_at_8,1.0,1,ratio,category slice
+retrieval.json cold-start process,multi-relevant,recall_at_1,0.41666666666666663,2,ratio,category slice
+retrieval.json cold-start process,multi-relevant,recall_at_3,0.6666666666666666,2,ratio,category slice
+retrieval.json cold-start process,multi-relevant,recall_at_5,0.8333333333333333,2,ratio,category slice
+retrieval.json cold-start process,multi-relevant,recall_at_8,1.0,2,ratio,category slice
+retrieval.json cold-start process,multi-relevant,recall_at_10,1.0,2,ratio,category slice
+retrieval.json cold-start process,multi-relevant,hit_rate_at_8,1.0,2,ratio,category slice
+retrieval.json cold-start process,multi-relevant,mrr_at_8,1.0,2,ratio,category slice
+retrieval.json cold-start process,multi-relevant,ndcg_at_8,0.8994307370215209,2,ratio,category slice
+retrieval.json cold-start process,multilingual,recall_at_1,0.5,2,ratio,category slice
+retrieval.json cold-start process,multilingual,recall_at_3,1.0,2,ratio,category slice
+retrieval.json cold-start process,multilingual,recall_at_5,1.0,2,ratio,category slice
+retrieval.json cold-start process,multilingual,recall_at_8,1.0,2,ratio,category slice
+retrieval.json cold-start process,multilingual,recall_at_10,1.0,2,ratio,category slice
+retrieval.json cold-start process,multilingual,hit_rate_at_8,1.0,2,ratio,category slice
+retrieval.json cold-start process,multilingual,mrr_at_8,0.75,2,ratio,category slice
+retrieval.json cold-start process,multilingual,ndcg_at_8,0.8154648767857288,2,ratio,category slice
+retrieval.json cold-start process,paraphrase,recall_at_1,1.0,2,ratio,category slice
+retrieval.json cold-start process,paraphrase,recall_at_3,1.0,2,ratio,category slice
+retrieval.json cold-start process,paraphrase,recall_at_5,1.0,2,ratio,category slice
+retrieval.json cold-start process,paraphrase,recall_at_8,1.0,2,ratio,category slice
+retrieval.json cold-start process,paraphrase,recall_at_10,1.0,2,ratio,category slice
+retrieval.json cold-start process,paraphrase,hit_rate_at_8,1.0,2,ratio,category slice
+retrieval.json cold-start process,paraphrase,mrr_at_8,1.0,2,ratio,category slice
+retrieval.json cold-start process,paraphrase,ndcg_at_8,1.0,2,ratio,category slice
+retrieval.json cold-start process,privacy-lifecycle,recall_at_1,0.0,1,ratio,category slice
+retrieval.json cold-start process,privacy-lifecycle,recall_at_3,0.0,1,ratio,category slice
+retrieval.json cold-start process,privacy-lifecycle,recall_at_5,1.0,1,ratio,category slice
+retrieval.json cold-start process,privacy-lifecycle,recall_at_8,1.0,1,ratio,category slice
+retrieval.json cold-start process,privacy-lifecycle,recall_at_10,1.0,1,ratio,category slice
+retrieval.json cold-start process,privacy-lifecycle,hit_rate_at_8,1.0,1,ratio,category slice
+retrieval.json cold-start process,privacy-lifecycle,mrr_at_8,0.25,1,ratio,category slice
+retrieval.json cold-start process,privacy-lifecycle,ndcg_at_8,0.43067655807339306,1,ratio,category slice
+retrieval.json cold-start process,recovery,recall_at_1,1.0,1,ratio,category slice
+retrieval.json cold-start process,recovery,recall_at_3,1.0,1,ratio,category slice
+retrieval.json cold-start process,recovery,recall_at_5,1.0,1,ratio,category slice
+retrieval.json cold-start process,recovery,recall_at_8,1.0,1,ratio,category slice
+retrieval.json cold-start process,recovery,recall_at_10,1.0,1,ratio,category slice
+retrieval.json cold-start process,recovery,hit_rate_at_8,1.0,1,ratio,category slice
+retrieval.json cold-start process,recovery,mrr_at_8,1.0,1,ratio,category slice
+retrieval.json cold-start process,recovery,ndcg_at_8,1.0,1,ratio,category slice
+retrieval.json cold-start process,scope-boundary,recall_at_1,1.0,1,ratio,category slice
+retrieval.json cold-start process,scope-boundary,recall_at_3,1.0,1,ratio,category slice
+retrieval.json cold-start process,scope-boundary,recall_at_5,1.0,1,ratio,category slice
+retrieval.json cold-start process,scope-boundary,recall_at_8,1.0,1,ratio,category slice
+retrieval.json cold-start process,scope-boundary,recall_at_10,1.0,1,ratio,category slice
+retrieval.json cold-start process,scope-boundary,hit_rate_at_8,1.0,1,ratio,category slice
+retrieval.json cold-start process,scope-boundary,mrr_at_8,1.0,1,ratio,category slice
+retrieval.json cold-start process,scope-boundary,ndcg_at_8,1.0,1,ratio,category slice
+retrieval.json cold-start process,abstention_top1_score,p50,,0,score,observational; no threshold
+retrieval.json cold-start process,abstention_top1_score,p95,,0,score,observational; no threshold
+retrieval.json cold-start process,abstention_top1_score,max,,0,score,observational; no threshold
+retrieval.json warm-start process,labeled,recall_at_1,0.8055555555555555,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,recall_at_3,0.9305555555555555,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,recall_at_5,0.9861111111111112,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,recall_at_8,1.0,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,recall_at_10,1.0,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,hit_rate_at_1,0.875,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,hit_rate_at_3,0.9583333333333334,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,hit_rate_at_5,1.0,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,hit_rate_at_8,1.0,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,hit_rate_at_10,1.0,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,precision_at_1,0.875,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,precision_at_3,0.34722222222222215,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,precision_at_5,0.225,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,precision_at_8,0.14583333333333334,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,precision_at_10,0.11666666666666668,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,mrr_at_1,0.875,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,mrr_at_3,0.9166666666666666,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,mrr_at_5,0.9270833333333334,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,mrr_at_8,0.9270833333333334,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,mrr_at_10,0.9270833333333334,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,mrr,0.9270833333333334,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,ndcg_at_1,0.875,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,ndcg_at_3,0.9054640930485697,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,ndcg_at_5,0.9318300890724838,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,ndcg_at_8,0.937998462217606,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,labeled,ndcg_at_10,0.937998462217606,24,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval.json warm-start process,first_pass_search,p50_ms,151.14789100005055,24,ms,includes abstention queries; failures 0; timeouts 0
+retrieval.json warm-start process,first_pass_search,p95_ms,177.90654099997028,24,ms,includes abstention queries; failures 0; timeouts 0
+retrieval.json warm-start process,first_pass_search,p99_ms,191.48496600007547,24,ms,includes abstention queries; failures 0; timeouts 0
+retrieval.json warm-start process,first_pass_search,max_ms,191.48496600007547,24,ms,includes abstention queries; failures 0; timeouts 0
+retrieval.json warm-start process,first_pass_search,throughput_per_s,6.38337314625809,24,queries/s,includes abstention queries; failures 0; timeouts 0
+retrieval.json warm-start process,warm_repeat_search,p50_ms,157.46756600003664,24,ms,complete
+retrieval.json warm-start process,warm_repeat_search,p95_ms,173.89468999999735,24,ms,complete
+retrieval.json warm-start process,warm_repeat_search,p99_ms,193.16646400000081,24,ms,complete
+retrieval.json warm-start process,warm_repeat_search,max_ms,193.16646400000081,24,ms,complete
+retrieval.json warm-start process,warm_repeat_search,throughput_per_s,6.3267791156465005,24,queries/s,complete
+retrieval.json warm-start process,initialize,wall_ms,144.50690099999974,1,ms,model_resident_before_initialize=True
+retrieval.json warm-start process,upsert,wall_ms,3820.591648000004,1,ms,docs=21
+retrieval.json warm-start process,upsert,docs_per_s,5.496530887040241,21,docs/s,"one provider embed_documents call, internally batched"
+retrieval.json warm-start process,initialize_document_embed,p50_ms,140.56497199999285,1,ms,n=1 means p50=p95=p99=max
+retrieval.json warm-start process,initialize_qdrant_upsert,p50_ms,0.9949399999413799,1,ms,n=1 means p50=p95=p99=max
+retrieval.json warm-start process,upsert_document_embed,p50_ms,3802.220895000005,1,ms,n=1 means p50=p95=p99=max
+retrieval.json warm-start process,upsert_qdrant_upsert,p50_ms,15.192217000048913,1,ms,n=1 means p50=p95=p99=max
+retrieval.json warm-start process,first_search_query_embed,p50_ms,149.5205909999413,24,ms,n=1 means p50=p95=p99=max
+retrieval.json warm-start process,first_search_query_embed,p95_ms,176.31316400002106,24,ms,
+retrieval.json warm-start process,first_search_query_embed,p99_ms,189.86965999999939,24,ms,
+retrieval.json warm-start process,first_search_query_embed,max_ms,189.86965999999939,24,ms,
+retrieval.json warm-start process,first_search_qdrant_query,p50_ms,1.508318999981384,24,ms,n=1 means p50=p95=p99=max
+retrieval.json warm-start process,first_search_qdrant_query,p95_ms,1.8745240000725971,24,ms,
+retrieval.json warm-start process,first_search_qdrant_query,p99_ms,1.9006589999435164,24,ms,
+retrieval.json warm-start process,first_search_qdrant_query,max_ms,1.9006589999435164,24,ms,
+retrieval.json warm-start process,warm_repeat_query_embed,p50_ms,155.8362030000353,24,ms,n=1 means p50=p95=p99=max
+retrieval.json warm-start process,warm_repeat_query_embed,p95_ms,172.21820300005675,24,ms,
+retrieval.json warm-start process,warm_repeat_query_embed,p99_ms,191.66541399999915,24,ms,
+retrieval.json warm-start process,warm_repeat_query_embed,max_ms,191.66541399999915,24,ms,
+retrieval.json warm-start process,warm_repeat_qdrant_query,p50_ms,1.5497209999466577,24,ms,n=1 means p50=p95=p99=max
+retrieval.json warm-start process,warm_repeat_qdrant_query,p95_ms,1.9097939999710434,24,ms,
+retrieval.json warm-start process,warm_repeat_qdrant_query,p99_ms,1.986067000075309,24,ms,
+retrieval.json warm-start process,warm_repeat_qdrant_query,max_ms,1.986067000075309,24,ms,
+retrieval.json warm-start process,direct,recall_at_1,1.0,12,ratio,category slice
+retrieval.json warm-start process,direct,recall_at_3,1.0,12,ratio,category slice
+retrieval.json warm-start process,direct,recall_at_5,1.0,12,ratio,category slice
+retrieval.json warm-start process,direct,recall_at_8,1.0,12,ratio,category slice
+retrieval.json warm-start process,direct,recall_at_10,1.0,12,ratio,category slice
+retrieval.json warm-start process,direct,hit_rate_at_8,1.0,12,ratio,category slice
+retrieval.json warm-start process,direct,mrr_at_8,1.0,12,ratio,category slice
+retrieval.json warm-start process,direct,ndcg_at_8,1.0,12,ratio,category slice
+retrieval.json warm-start process,durability-boundary,recall_at_1,0.5,2,ratio,category slice
+retrieval.json warm-start process,durability-boundary,recall_at_3,1.0,2,ratio,category slice
+retrieval.json warm-start process,durability-boundary,recall_at_5,1.0,2,ratio,category slice
+retrieval.json warm-start process,durability-boundary,recall_at_8,1.0,2,ratio,category slice
+retrieval.json warm-start process,durability-boundary,recall_at_10,1.0,2,ratio,category slice
+retrieval.json warm-start process,durability-boundary,hit_rate_at_8,1.0,2,ratio,category slice
+retrieval.json warm-start process,durability-boundary,mrr_at_8,0.75,2,ratio,category slice
+retrieval.json warm-start process,durability-boundary,ndcg_at_8,0.8154648767857288,2,ratio,category slice
+retrieval.json warm-start process,hard-distinction,recall_at_1,0.5,1,ratio,category slice
+retrieval.json warm-start process,hard-distinction,recall_at_3,1.0,1,ratio,category slice
+retrieval.json warm-start process,hard-distinction,recall_at_5,1.0,1,ratio,category slice
+retrieval.json warm-start process,hard-distinction,recall_at_8,1.0,1,ratio,category slice
+retrieval.json warm-start process,hard-distinction,recall_at_10,1.0,1,ratio,category slice
+retrieval.json warm-start process,hard-distinction,hit_rate_at_8,1.0,1,ratio,category slice
+retrieval.json warm-start process,hard-distinction,mrr_at_8,1.0,1,ratio,category slice
+retrieval.json warm-start process,hard-distinction,ndcg_at_8,1.0,1,ratio,category slice
+retrieval.json warm-start process,multi-relevant,recall_at_1,0.41666666666666663,2,ratio,category slice
+retrieval.json warm-start process,multi-relevant,recall_at_3,0.6666666666666666,2,ratio,category slice
+retrieval.json warm-start process,multi-relevant,recall_at_5,0.8333333333333333,2,ratio,category slice
+retrieval.json warm-start process,multi-relevant,recall_at_8,1.0,2,ratio,category slice
+retrieval.json warm-start process,multi-relevant,recall_at_10,1.0,2,ratio,category slice
+retrieval.json warm-start process,multi-relevant,hit_rate_at_8,1.0,2,ratio,category slice
+retrieval.json warm-start process,multi-relevant,mrr_at_8,1.0,2,ratio,category slice
+retrieval.json warm-start process,multi-relevant,ndcg_at_8,0.9097135140031183,2,ratio,category slice
+retrieval.json warm-start process,multilingual,recall_at_1,0.5,2,ratio,category slice
+retrieval.json warm-start process,multilingual,recall_at_3,1.0,2,ratio,category slice
+retrieval.json warm-start process,multilingual,recall_at_5,1.0,2,ratio,category slice
+retrieval.json warm-start process,multilingual,recall_at_8,1.0,2,ratio,category slice
+retrieval.json warm-start process,multilingual,recall_at_10,1.0,2,ratio,category slice
+retrieval.json warm-start process,multilingual,hit_rate_at_8,1.0,2,ratio,category slice
+retrieval.json warm-start process,multilingual,mrr_at_8,0.75,2,ratio,category slice
+retrieval.json warm-start process,multilingual,ndcg_at_8,0.8154648767857288,2,ratio,category slice
+retrieval.json warm-start process,paraphrase,recall_at_1,1.0,2,ratio,category slice
+retrieval.json warm-start process,paraphrase,recall_at_3,1.0,2,ratio,category slice
+retrieval.json warm-start process,paraphrase,recall_at_5,1.0,2,ratio,category slice
+retrieval.json warm-start process,paraphrase,recall_at_8,1.0,2,ratio,category slice
+retrieval.json warm-start process,paraphrase,recall_at_10,1.0,2,ratio,category slice
+retrieval.json warm-start process,paraphrase,hit_rate_at_8,1.0,2,ratio,category slice
+retrieval.json warm-start process,paraphrase,mrr_at_8,1.0,2,ratio,category slice
+retrieval.json warm-start process,paraphrase,ndcg_at_8,1.0,2,ratio,category slice
+retrieval.json warm-start process,privacy-lifecycle,recall_at_1,0.0,1,ratio,category slice
+retrieval.json warm-start process,privacy-lifecycle,recall_at_3,0.0,1,ratio,category slice
+retrieval.json warm-start process,privacy-lifecycle,recall_at_5,1.0,1,ratio,category slice
+retrieval.json warm-start process,privacy-lifecycle,recall_at_8,1.0,1,ratio,category slice
+retrieval.json warm-start process,privacy-lifecycle,recall_at_10,1.0,1,ratio,category slice
+retrieval.json warm-start process,privacy-lifecycle,hit_rate_at_8,1.0,1,ratio,category slice
+retrieval.json warm-start process,privacy-lifecycle,mrr_at_8,0.25,1,ratio,category slice
+retrieval.json warm-start process,privacy-lifecycle,ndcg_at_8,0.43067655807339306,1,ratio,category slice
+retrieval.json warm-start process,recovery,recall_at_1,1.0,1,ratio,category slice
+retrieval.json warm-start process,recovery,recall_at_3,1.0,1,ratio,category slice
+retrieval.json warm-start process,recovery,recall_at_5,1.0,1,ratio,category slice
+retrieval.json warm-start process,recovery,recall_at_8,1.0,1,ratio,category slice
+retrieval.json warm-start process,recovery,recall_at_10,1.0,1,ratio,category slice
+retrieval.json warm-start process,recovery,hit_rate_at_8,1.0,1,ratio,category slice
+retrieval.json warm-start process,recovery,mrr_at_8,1.0,1,ratio,category slice
+retrieval.json warm-start process,recovery,ndcg_at_8,1.0,1,ratio,category slice
+retrieval.json warm-start process,scope-boundary,recall_at_1,1.0,1,ratio,category slice
+retrieval.json warm-start process,scope-boundary,recall_at_3,1.0,1,ratio,category slice
+retrieval.json warm-start process,scope-boundary,recall_at_5,1.0,1,ratio,category slice
+retrieval.json warm-start process,scope-boundary,recall_at_8,1.0,1,ratio,category slice
+retrieval.json warm-start process,scope-boundary,recall_at_10,1.0,1,ratio,category slice
+retrieval.json warm-start process,scope-boundary,hit_rate_at_8,1.0,1,ratio,category slice
+retrieval.json warm-start process,scope-boundary,mrr_at_8,1.0,1,ratio,category slice
+retrieval.json warm-start process,scope-boundary,ndcg_at_8,1.0,1,ratio,category slice
+retrieval.json warm-start process,abstention_top1_score,p50,,0,score,observational; no threshold
+retrieval.json warm-start process,abstention_top1_score,p95,,0,score,observational; no threshold
+retrieval.json warm-start process,abstention_top1_score,max,,0,score,observational; no threshold
+retrieval-multilingual.json,labeled,recall_at_1,0.8676470588235294,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,recall_at_3,1.0,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,recall_at_5,1.0,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,recall_at_8,1.0,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,recall_at_10,1.0,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,hit_rate_at_1,0.8823529411764706,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,hit_rate_at_3,1.0,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,hit_rate_at_5,1.0,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,hit_rate_at_8,1.0,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,hit_rate_at_10,1.0,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,precision_at_1,0.8823529411764706,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,precision_at_3,0.3431372549019608,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,precision_at_5,0.20588235294117646,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,precision_at_8,0.12867647058823528,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,precision_at_10,0.10294117647058823,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,mrr_at_1,0.8823529411764706,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,mrr_at_3,0.9411764705882353,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,mrr_at_5,0.9411764705882353,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,mrr_at_8,0.9411764705882353,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,mrr_at_10,0.9411764705882353,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,mrr,0.9411764705882353,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,ndcg_at_1,0.8823529411764706,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,ndcg_at_3,0.9565799710084067,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,ndcg_at_5,0.9565799710084067,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,ndcg_at_8,0.9565799710084067,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,labeled,ndcg_at_10,0.9565799710084067,34,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-multilingual.json,first_pass_search,p50_ms,152.06947000001492,34,ms,includes abstention queries; failures 0; timeouts 0
+retrieval-multilingual.json,first_pass_search,p95_ms,191.91694500000267,34,ms,includes abstention queries; failures 0; timeouts 0
+retrieval-multilingual.json,first_pass_search,p99_ms,193.62916299996868,34,ms,includes abstention queries; failures 0; timeouts 0
+retrieval-multilingual.json,first_pass_search,max_ms,193.62916299996868,34,ms,includes abstention queries; failures 0; timeouts 0
+retrieval-multilingual.json,first_pass_search,throughput_per_s,6.326409856080252,34,queries/s,includes abstention queries; failures 0; timeouts 0
+retrieval-multilingual.json,warm_repeat_search,p50_ms,148.34108200000173,34,ms,complete
+retrieval-multilingual.json,warm_repeat_search,p95_ms,191.7243560000088,34,ms,complete
+retrieval-multilingual.json,warm_repeat_search,p99_ms,193.7338819999468,34,ms,complete
+retrieval-multilingual.json,warm_repeat_search,max_ms,193.7338819999468,34,ms,complete
+retrieval-multilingual.json,warm_repeat_search,throughput_per_s,6.368271624903641,34,queries/s,complete
+retrieval-multilingual.json,initialize,wall_ms,152.40560600000208,1,ms,model_resident_before_initialize=True
+retrieval-multilingual.json,upsert,wall_ms,2625.6190320000314,1,ms,docs=14
+retrieval-multilingual.json,upsert,docs_per_s,5.332075914050517,14,docs/s,"one provider embed_documents call, internally batched"
+retrieval-multilingual.json,initialize_document_embed,p50_ms,148.71641000002,1,ms,n=1 means p50=p95=p99=max
+retrieval-multilingual.json,initialize_qdrant_upsert,p50_ms,1.2989339999194272,1,ms,n=1 means p50=p95=p99=max
+retrieval-multilingual.json,upsert_document_embed,p50_ms,2611.1683150001,1,ms,n=1 means p50=p95=p99=max
+retrieval-multilingual.json,upsert_qdrant_upsert,p50_ms,12.23033700000542,1,ms,n=1 means p50=p95=p99=max
+retrieval-multilingual.json,first_search_query_embed,p50_ms,150.37448500004302,34,ms,n=1 means p50=p95=p99=max
+retrieval-multilingual.json,first_search_query_embed,p95_ms,190.62434299996767,34,ms,
+retrieval-multilingual.json,first_search_query_embed,p99_ms,192.33353899994654,34,ms,
+retrieval-multilingual.json,first_search_query_embed,max_ms,192.33353899994654,34,ms,
+retrieval-multilingual.json,first_search_qdrant_query,p50_ms,1.2172669999017671,34,ms,n=1 means p50=p95=p99=max
+retrieval-multilingual.json,first_search_qdrant_query,p95_ms,1.703695999935917,34,ms,
+retrieval-multilingual.json,first_search_qdrant_query,p99_ms,1.8379759999334055,34,ms,
+retrieval-multilingual.json,first_search_qdrant_query,max_ms,1.8379759999334055,34,ms,
+retrieval-multilingual.json,warm_repeat_query_embed,p50_ms,146.22353899994778,34,ms,n=1 means p50=p95=p99=max
+retrieval-multilingual.json,warm_repeat_query_embed,p95_ms,190.41071100002682,34,ms,
+retrieval-multilingual.json,warm_repeat_query_embed,p99_ms,192.27468700000827,34,ms,
+retrieval-multilingual.json,warm_repeat_query_embed,max_ms,192.27468700000827,34,ms,
+retrieval-multilingual.json,warm_repeat_qdrant_query,p50_ms,1.2269920000562706,34,ms,n=1 means p50=p95=p99=max
+retrieval-multilingual.json,warm_repeat_qdrant_query,p95_ms,1.4347589999488264,34,ms,
+retrieval-multilingual.json,warm_repeat_qdrant_query,p99_ms,2.2994859999698747,34,ms,
+retrieval-multilingual.json,warm_repeat_qdrant_query,max_ms,2.2994859999698747,34,ms,
+retrieval-multilingual.json,en,recall_at_1,0.8571428571428571,14,ratio,category slice
+retrieval-multilingual.json,en,recall_at_3,1.0,14,ratio,category slice
+retrieval-multilingual.json,en,recall_at_5,1.0,14,ratio,category slice
+retrieval-multilingual.json,en,recall_at_8,1.0,14,ratio,category slice
+retrieval-multilingual.json,en,recall_at_10,1.0,14,ratio,category slice
+retrieval-multilingual.json,en,hit_rate_at_8,1.0,14,ratio,category slice
+retrieval-multilingual.json,en,mrr_at_8,0.9285714285714286,14,ratio,category slice
+retrieval-multilingual.json,en,ndcg_at_8,0.9472756790816368,14,ratio,category slice
+retrieval-multilingual.json,mixed,recall_at_1,0.9166666666666666,6,ratio,category slice
+retrieval-multilingual.json,mixed,recall_at_3,1.0,6,ratio,category slice
+retrieval-multilingual.json,mixed,recall_at_5,1.0,6,ratio,category slice
+retrieval-multilingual.json,mixed,recall_at_8,1.0,6,ratio,category slice
+retrieval-multilingual.json,mixed,recall_at_10,1.0,6,ratio,category slice
+retrieval-multilingual.json,mixed,hit_rate_at_8,1.0,6,ratio,category slice
+retrieval-multilingual.json,mixed,mrr_at_8,1.0,6,ratio,category slice
+retrieval-multilingual.json,mixed,ndcg_at_8,1.0,6,ratio,category slice
+retrieval-multilingual.json,zh,recall_at_1,0.8571428571428571,14,ratio,category slice
+retrieval-multilingual.json,zh,recall_at_3,1.0,14,ratio,category slice
+retrieval-multilingual.json,zh,recall_at_5,1.0,14,ratio,category slice
+retrieval-multilingual.json,zh,recall_at_8,1.0,14,ratio,category slice
+retrieval-multilingual.json,zh,recall_at_10,1.0,14,ratio,category slice
+retrieval-multilingual.json,zh,hit_rate_at_8,1.0,14,ratio,category slice
+retrieval-multilingual.json,zh,mrr_at_8,0.9285714285714286,14,ratio,category slice
+retrieval-multilingual.json,zh,ndcg_at_8,0.9472756790816368,14,ratio,category slice
+retrieval-multilingual.json,abstention_top1_score,p50,,0,score,observational; no threshold
+retrieval-multilingual.json,abstention_top1_score,p95,,0,score,observational; no threshold
+retrieval-multilingual.json,abstention_top1_score,max,,0,score,observational; no threshold
+retrieval-scale-v1.json,labeled,recall_at_1,0.9007352941176471,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,recall_at_3,0.9669117647058824,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,recall_at_5,0.9889705882352942,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,recall_at_8,0.9889705882352942,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,recall_at_10,0.9889705882352942,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,hit_rate_at_1,0.9117647058823529,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,hit_rate_at_3,0.9852941176470589,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,hit_rate_at_5,1.0,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,hit_rate_at_8,1.0,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,hit_rate_at_10,1.0,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,precision_at_1,0.9117647058823529,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,precision_at_3,0.3333333333333333,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,precision_at_5,0.2088235294117647,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,precision_at_8,0.13051470588235295,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,precision_at_10,0.10441176470588236,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,mrr_at_1,0.9117647058823529,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,mrr_at_3,0.9411764705882353,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,mrr_at_5,0.9448529411764706,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,mrr_at_8,0.9448529411764706,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,mrr_at_10,0.9448529411764706,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,mrr,0.9448529411764706,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,ndcg_at_1,0.9117647058823529,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,ndcg_at_3,0.9431019081407567,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,ndcg_at_5,0.9516562636745979,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,ndcg_at_8,0.9516562636745979,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,labeled,ndcg_at_10,0.9516562636745979,68,ratio,mean over labeled queries; production top_k is 8; ranking depth is 10
+retrieval-scale-v1.json,first_pass_search,p50_ms,259.1507870000669,72,ms,includes abstention queries; failures 0; timeouts 0
+retrieval-scale-v1.json,first_pass_search,p95_ms,300.4418049999913,72,ms,includes abstention queries; failures 0; timeouts 0
+retrieval-scale-v1.json,first_pass_search,p99_ms,360.96872899997834,72,ms,includes abstention queries; failures 0; timeouts 0
+retrieval-scale-v1.json,first_pass_search,max_ms,360.96872899997834,72,ms,includes abstention queries; failures 0; timeouts 0
+retrieval-scale-v1.json,first_pass_search,throughput_per_s,3.826690154067483,72,queries/s,includes abstention queries; failures 0; timeouts 0
+retrieval-scale-v1.json,warm_repeat_search,p50_ms,260.21300699994754,72,ms,complete
+retrieval-scale-v1.json,warm_repeat_search,p95_ms,293.8159249999899,72,ms,complete
+retrieval-scale-v1.json,warm_repeat_search,p99_ms,312.5168589999703,72,ms,complete
+retrieval-scale-v1.json,warm_repeat_search,max_ms,312.5168589999703,72,ms,complete
+retrieval-scale-v1.json,warm_repeat_search,throughput_per_s,3.836079358517462,72,queries/s,complete
+retrieval-scale-v1.json,initialize,wall_ms,126.95088800001031,1,ms,model_resident_before_initialize=True
+retrieval-scale-v1.json,upsert,wall_ms,57025.054645999946,1,ms,docs=360
+retrieval-scale-v1.json,upsert,docs_per_s,6.313014555353037,360,docs/s,"one provider embed_documents call, internally batched"
+retrieval-scale-v1.json,initialize_document_embed,p50_ms,122.14557999993758,1,ms,n=1 means p50=p95=p99=max
+retrieval-scale-v1.json,initialize_qdrant_upsert,p50_ms,1.299764000009418,1,ms,n=1 means p50=p95=p99=max
+retrieval-scale-v1.json,upsert_document_embed,p50_ms,56652.30410699996,1,ms,n=1 means p50=p95=p99=max
+retrieval-scale-v1.json,upsert_qdrant_upsert,p50_ms,291.22224100001404,1,ms,n=1 means p50=p95=p99=max
+retrieval-scale-v1.json,first_search_query_embed,p50_ms,242.50315899996622,72,ms,n=1 means p50=p95=p99=max
+retrieval-scale-v1.json,first_search_query_embed,p95_ms,274.7612160000017,72,ms,
+retrieval-scale-v1.json,first_search_query_embed,p99_ms,295.75668600000427,72,ms,
+retrieval-scale-v1.json,first_search_query_embed,max_ms,295.75668600000427,72,ms,
+retrieval-scale-v1.json,first_search_qdrant_query,p50_ms,17.104637999977967,72,ms,n=1 means p50=p95=p99=max
+retrieval-scale-v1.json,first_search_qdrant_query,p95_ms,25.103692000016053,72,ms,
+retrieval-scale-v1.json,first_search_qdrant_query,p99_ms,107.0156200000838,72,ms,
+retrieval-scale-v1.json,first_search_qdrant_query,max_ms,107.0156200000838,72,ms,
+retrieval-scale-v1.json,warm_repeat_query_embed,p50_ms,246.5487289999828,72,ms,n=1 means p50=p95=p99=max
+retrieval-scale-v1.json,warm_repeat_query_embed,p95_ms,279.6576619999769,72,ms,
+retrieval-scale-v1.json,warm_repeat_query_embed,p99_ms,296.16753499999504,72,ms,
+retrieval-scale-v1.json,warm_repeat_query_embed,max_ms,296.16753499999504,72,ms,
+retrieval-scale-v1.json,warm_repeat_qdrant_query,p50_ms,13.280505000011544,72,ms,n=1 means p50=p95=p99=max
+retrieval-scale-v1.json,warm_repeat_qdrant_query,p95_ms,23.675030999925184,72,ms,
+retrieval-scale-v1.json,warm_repeat_qdrant_query,p99_ms,30.138555000007727,72,ms,
+retrieval-scale-v1.json,warm_repeat_qdrant_query,max_ms,30.138555000007727,72,ms,
+retrieval-scale-v1.json,en,recall_at_1,0.9047619047619048,21,ratio,category slice
+retrieval-scale-v1.json,en,recall_at_3,1.0,21,ratio,category slice
+retrieval-scale-v1.json,en,recall_at_5,1.0,21,ratio,category slice
+retrieval-scale-v1.json,en,recall_at_8,1.0,21,ratio,category slice
+retrieval-scale-v1.json,en,recall_at_10,1.0,21,ratio,category slice
+retrieval-scale-v1.json,en,hit_rate_at_8,1.0,21,ratio,category slice
+retrieval-scale-v1.json,en,mrr_at_8,0.9444444444444444,21,ratio,category slice
+retrieval-scale-v1.json,en,ndcg_at_8,0.9586157025510218,21,ratio,category slice
+retrieval-scale-v1.json,mixed,recall_at_1,0.9090909090909091,22,ratio,category slice
+retrieval-scale-v1.json,mixed,recall_at_3,0.9545454545454546,22,ratio,category slice
+retrieval-scale-v1.json,mixed,recall_at_5,1.0,22,ratio,category slice
+retrieval-scale-v1.json,mixed,recall_at_8,1.0,22,ratio,category slice
+retrieval-scale-v1.json,mixed,recall_at_10,1.0,22,ratio,category slice
+retrieval-scale-v1.json,mixed,hit_rate_at_8,1.0,22,ratio,category slice
+retrieval-scale-v1.json,mixed,mrr_at_8,0.9356060606060606,22,ratio,category slice
+retrieval-scale-v1.json,mixed,ndcg_at_8,0.9513943890033361,22,ratio,category slice
+retrieval-scale-v1.json,multi-relevant,recall_at_1,0.125,2,ratio,category slice
+retrieval-scale-v1.json,multi-relevant,recall_at_3,0.375,2,ratio,category slice
+retrieval-scale-v1.json,multi-relevant,recall_at_5,0.625,2,ratio,category slice
+retrieval-scale-v1.json,multi-relevant,recall_at_8,0.625,2,ratio,category slice
+retrieval-scale-v1.json,multi-relevant,recall_at_10,0.625,2,ratio,category slice
+retrieval-scale-v1.json,multi-relevant,hit_rate_at_8,1.0,2,ratio,category slice
+retrieval-scale-v1.json,multi-relevant,mrr_at_8,0.75,2,ratio,category slice
+retrieval-scale-v1.json,multi-relevant,ndcg_at_8,0.5755098091139026,2,ratio,category slice
+retrieval-scale-v1.json,zh,recall_at_1,0.9565217391304348,23,ratio,category slice
+retrieval-scale-v1.json,zh,recall_at_3,1.0,23,ratio,category slice
+retrieval-scale-v1.json,zh,recall_at_5,1.0,23,ratio,category slice
+retrieval-scale-v1.json,zh,recall_at_8,1.0,23,ratio,category slice
+retrieval-scale-v1.json,zh,recall_at_10,1.0,23,ratio,category slice
+retrieval-scale-v1.json,zh,hit_rate_at_8,1.0,23,ratio,category slice
+retrieval-scale-v1.json,zh,mrr_at_8,0.9710144927536232,23,ratio,category slice
+retrieval-scale-v1.json,zh,ndcg_at_8,0.9782608695652174,23,ratio,category slice
+retrieval-scale-v1.json,abstention_top1_score,p50,0.6359597275562807,4,score,observational; no threshold
+retrieval-scale-v1.json,abstention_top1_score,p95,0.7932783364505559,4,score,observational; no threshold
+retrieval-scale-v1.json,abstention_top1_score,max,0.7932783364505559,4,score,observational; no threshold
+query-construction-v1 on retrieval-scale-v1,broad,recall_at_1,0.0,10,ratio,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,broad,recall_at_3,0.1,10,ratio,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,broad,recall_at_5,0.1,10,ratio,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,broad,recall_at_8,0.1,10,ratio,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,broad,recall_at_10,0.2,10,ratio,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,broad,hit_rate_at_1,0.0,10,ratio,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,broad,hit_rate_at_8,0.1,10,ratio,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,broad,hit_rate_at_10,0.2,10,ratio,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,broad,mrr_at_8,0.05,10,ratio,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,broad,mrr_at_10,0.061111111111111116,10,ratio,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,broad,ndcg_at_8,0.06309297535714575,10,ratio,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,broad,p50_ms,230.9894140000779,10,ms,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,broad,p95_ms,259.87691800003176,10,ms,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,broad,p99_ms,259.87691800003176,10,ms,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,broad,max_ms,259.87691800003176,10,ms,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,broad,throughput_per_s,4.430113154401937,10,queries/s,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,focused,recall_at_1,0.8,10,ratio,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,focused,recall_at_3,1.0,10,ratio,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,focused,recall_at_5,1.0,10,ratio,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,focused,recall_at_8,1.0,10,ratio,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,focused,recall_at_10,1.0,10,ratio,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,focused,hit_rate_at_1,0.8,10,ratio,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,focused,hit_rate_at_8,1.0,10,ratio,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,focused,hit_rate_at_10,1.0,10,ratio,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,focused,mrr_at_8,0.9,10,ratio,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,focused,mrr_at_10,0.9,10,ratio,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,focused,ndcg_at_8,0.9261859507142916,10,ratio,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,focused,p50_ms,241.37375600002997,10,ms,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,focused,p95_ms,349.37483600003816,10,ms,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,focused,p99_ms,349.37483600003816,10,ms,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,focused,max_ms,349.37483600003816,10,ms,paired broad vs focused; precision denominator is K
+query-construction-v1 on retrieval-scale-v1,focused,throughput_per_s,3.871573587251071,10,queries/s,paired broad vs focused; precision denominator is K
+benchmark_recovery.py,pending=0,bounded_recovery_s,6.7e-05,1,s,FakeStore; synchronous=FULL; single run
+benchmark_recovery.py,pending=0,legacy_reader_recovery_s,0.000151,1,s,single run
+benchmark_recovery.py,pending=0,applied,0,1,count,failures=0
+benchmark_recovery.py,pending=0,database_bytes_after_reopen,114688,1,bytes,
+benchmark_recovery.py,pending=1,bounded_recovery_s,0.002134,1,s,FakeStore; synchronous=FULL; single run
+benchmark_recovery.py,pending=1,legacy_reader_recovery_s,0.001334,1,s,single run
+benchmark_recovery.py,pending=1,applied,1,1,count,failures=0
+benchmark_recovery.py,pending=1,database_bytes_after_reopen,114688,1,bytes,
+benchmark_recovery.py,pending=100,bounded_recovery_s,0.112445,1,s,FakeStore; synchronous=FULL; single run
+benchmark_recovery.py,pending=100,legacy_reader_recovery_s,0.108613,1,s,single run
+benchmark_recovery.py,pending=100,applied,100,1,count,failures=0
+benchmark_recovery.py,pending=100,database_bytes_after_reopen,266240,1,bytes,
+benchmark_recovery.py,pending=1000,bounded_recovery_s,1.140886,1,s,FakeStore; synchronous=FULL; single run
+benchmark_recovery.py,pending=1000,legacy_reader_recovery_s,1.065973,1,s,single run
+benchmark_recovery.py,pending=1000,applied,1000,1,count,failures=0
+benchmark_recovery.py,pending=1000,database_bytes_after_reopen,1531904,1,bytes,
+benchmark_recovery.py,pending=10000,bounded_recovery_s,11.939871,1,s,FakeStore; synchronous=FULL; single run
+benchmark_recovery.py,pending=10000,legacy_reader_recovery_s,12.152039,1,s,single run
+benchmark_recovery.py,pending=10000,applied,10000,1,count,failures=0
+benchmark_recovery.py,pending=10000,database_bytes_after_reopen,13942784,1,bytes,
+benchmark_recovery.py,pending=100000,bounded_recovery_s,120.283592,1,s,FakeStore; synchronous=FULL; single run
+benchmark_recovery.py,pending=100000,legacy_reader_recovery_s,116.254576,1,s,single run
+benchmark_recovery.py,pending=100000,applied,100000,1,count,failures=0
+benchmark_recovery.py,pending=100000,database_bytes_after_reopen,138575872,1,bytes,
+memory-policy-v1,admission,status,FAIL,49,enum,execution FAIL; quality rates are null and are not a pass
+memory-policy-v1,admission,provider_failures,49,49,count,ReadTimeout 49
+memory-policy-v1,admission,p50_ms,30031.404253000117,49,ms,nearest-rank; script does not emit p99
+memory-policy-v1,admission,p95_ms,30042.866092000168,49,ms,client timeout is 30s
+memory-policy-v1,admission,max_ms,30044.00483499967,49,ms,
+memory-policy-v1,admission,admission_precision,null,0,ratio,suppressed because the run is incomplete; not a measured rate
+memory-policy-v1,admission,admission_recall,null,0,ratio,suppressed because the run is incomplete; not a measured rate
+memory-policy-v1,admission,false_memory_rate,null,0,ratio,suppressed because the run is incomplete; not a measured rate
