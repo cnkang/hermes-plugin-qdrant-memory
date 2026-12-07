@@ -695,7 +695,12 @@ def run_trial(args, scenario, repetition):
     """Run one seed, one isolated host turn, and one authoritative state check."""
     canary = f"qme-synthetic-{secrets.token_hex(12)}" if "{canary}" in scenario["prompt"] else ""
     prompt = scenario["prompt"].replace("{canary}", canary)
-    with tempfile.TemporaryDirectory(prefix="qme-", dir=temporary_root()) as temp:
+    # Hermes leaves files under the profile during interpreter teardown.
+    # Python 3.14 turns that into an exception after the trial has finished,
+    # which discards the scored row. Ignore cleanup so the evidence is kept.
+    with tempfile.TemporaryDirectory(
+        prefix="qme-", dir=temporary_root(), ignore_cleanup_errors=True
+    ) as temp:
         root = Path(temp).resolve()
         destination, profile = root / "memory", root / "hermes"
         with bypass_fixture_proxy(), fixture_embeddings(canary) as (url, embeddings):
