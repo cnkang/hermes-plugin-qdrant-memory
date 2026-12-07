@@ -272,6 +272,20 @@ class QdrantStore:
         )
         return rows[0] if rows else None
 
+    def read_payload(self, identifier):
+        """Return one stored payload, or None when that point is absent.
+
+        Recall invalidation uses this to attribute a delete whose ledger
+        payload has no scope. It does not authorize the point for a caller.
+        Transport errors propagate so the caller can fail closed.
+        """
+        rows = self.client.retrieve(
+            self.collection, ids=[identifier], with_payload=True, with_vectors=False
+        )
+        if not rows or not isinstance(rows[0].payload, dict):
+            return None
+        return rows[0].payload
+
     def get(self, identifier, scope):
         """Retrieve an exact ID only if its payload belongs to the caller."""
         rows = self.client.retrieve(

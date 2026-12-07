@@ -46,6 +46,26 @@ class Scope:
         return {"user_id": self.user_id, "agent_id": self.agent_id}
 
 
+def scope_key(scope):
+    """Return ``(user_id, agent_id)`` or None when the identity is not explicit.
+
+    ``agent_id`` may be None for the no-agent scope. A missing ``agent_id`` is
+    unknown and must not be treated as that scope. Non-string identities are
+    unknown. Callers fail closed instead of guessing.
+    """
+    if isinstance(scope, Scope):
+        user_id, agent_id = scope.user_id, scope.agent_id
+    elif isinstance(scope, dict):
+        if "user_id" not in scope or "agent_id" not in scope:
+            return None
+        user_id, agent_id = scope["user_id"], scope["agent_id"]
+    else:
+        return None
+    if not isinstance(user_id, str) or (agent_id is not None and not isinstance(agent_id, str)):
+        return None
+    return (user_id, agent_id)
+
+
 def point_id(scope, source, source_id):
     """Derive a deterministic UUID from scope, source and source identity."""
     return str(

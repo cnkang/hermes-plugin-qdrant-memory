@@ -139,6 +139,28 @@ def test_native_shared_recall_reauthorizes_after_lookup(native_recall_provider):
     assert p.prefetch("cats") == ""
 
 
+def test_policy_edits_reauthorize_without_moving_the_scope_fence(native_recall_provider):
+    """An unrelated grant edit keeps cached recall. Revocation drops it."""
+    from .standalone.test_device_grants import grant
+
+    provider, policy, clients = native_recall_provider
+    scope = provider._scope(provider.session_id)
+    fence = provider.runtime.recall_fence(scope)
+    assert fence is not None
+    other = grant("z" * 40, "other-device", owner_id="hermes-user")
+    other["revoked"] = True
+    policy.write_text(json.dumps({"clients": [clients[0], other]}))
+    policy.chmod(0o600)
+    assert "cats private recall" in provider.prefetch("cats")
+    assert provider.runtime.recall_fence(scope) == fence
+    clients[0]["revoked"] = True
+    policy.write_text(json.dumps({"clients": clients}))
+    policy.chmod(0o600)
+    assert provider.prefetch("cats") == ""
+    assert provider.runtime.recall_fence(scope) == fence
+    assert provider.runtime.mutation_revision == fence[0]
+
+
 @pytest.mark.parametrize(
     "change,protected,expected",
     [
