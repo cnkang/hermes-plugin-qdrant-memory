@@ -30,6 +30,9 @@
     "sha": "37034c9e2285761f406b32dda91737d3c8f75592",
     "subject": "perf(desktop): clean-up preview walks only rows that share a family with a pin",
     "clone": "shallow main at fetch time; not modified",
+    "import_version_string": "0.0.0",
+    "python_used_for_behavior": "CPython 3.14.2 via uv 0.9.17",
+    "behavior": "Two failed single-case runs are in behavior-tools-noskill-direct.json and behavior-tools-noskill-direct-ctx64000.json. Hermes required 64000 context; Ollama served 40960. No search occurred.",
     "ci_pins_not_checked_out": {
       "minimum_host": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
       "dependency_manager": "3ba2b0787ed3a73ec3b08085ed0137f235209cf4",

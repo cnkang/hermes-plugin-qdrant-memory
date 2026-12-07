@@ -61,6 +61,7 @@ scripts, not a peak over the whole session.
 | `scripts/evaluate_query_variants.py` | scale corpus + `tests/fixtures/query-construction-v1.json` (10 paired queries) | `query-variants.json` |
 | `scripts/benchmark_recovery.py --sizes 0 1 100 1000 10000 100000` | synthetic ledger, `FakeStore`, `synchronous=FULL` | `recovery.jsonl` |
 | `scripts/evaluate_lifecycle.py` | `tests/quality/memory-policy-v1.json`, `qwen3:8b` | `admission-v1.json` (execution FAIL) |
+| `scripts/behavior_evidence.py` | one smoke scenario, no Skill, `qwen3:8b`, constant-vector embeddings | two host failures, see below |
 
 Each `evaluate.py` process builds a new temporary embedded collection. The
 cold-start process is the one whose `model_resident_before_initialize` is
@@ -280,26 +281,46 @@ as current results.
 
 ## Hermes behavior matrix
 
-NOT RUN as an agent comparison.
+Upstream checkout: `NousResearch/hermes-agent`
+`37034c9e2285761f406b32dda91737d3c8f75592` (shallow `main`, not modified).
+`import hermes_cli` reports version `0.0.0`; the git SHA is the identity.
+The checkout's 48 core dependencies are marked `python_version >= '3.14'`.
+Plain `uv pip install` of that tree on CPython 3.14.2 was unsatisfiable
+(`pillow==12.3.0` via `browser-harness` versus `pillow==13.0.0` on the
+package). `python -m pm.build_env` with the checkout's lock produced
+`/tmp/p0-hermes-built` (not part of this repo). Runtime libraries added for
+the collector were `qdrant-client==1.20.0`, `portalocker==3.2.0`,
+`jsonschema==4.26.0`, and `mcp==2.3.0`. That environment is separate from
+the Python 3.12.3 retrieval environment.
 
-The official upstream checkout is `NousResearch/hermes-agent`
-`37034c9e2285761f406b32dda91737d3c8f75592`. Its `pyproject.toml` lists 48 core
-dependencies and every one is marked `python_version >= '3.14'`. This VM's
-interpreter is Python 3.12.3. `scripts/behavior_evidence.py` and
-`scripts/behavior_ab.py` need a live `hermes_cli` gateway (`hermes chat`) plus
-a local generation model. That host was not executed, so none of these arms
-have evidence:
+`scripts/behavior_evidence.py` was run for one scenario,
+`direct-recall-exact-args`, one repetition, `--skill-mode none`, generation
+model `qwen3:8b` digest
+`500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41`.
+The collector's embedding path is its loopback constant-vector fixture, not
+`qwen3-embedding:4b`. A tool catalogue is not memory use.
+
+| Attempt | Context flag | Result |
+| --- | --- | --- |
+| `behavior-tools-noskill-direct.json` (runtime SHA `5fd066c19d2a8a2e85ac77964c1ddf9d655f2979`) | 4096 | status `error`. Host text said the conversation was too long. searches 0, tool sequence empty, expected answer did not match, duration 7579 ms, exit 1. MCP `list_tools` returned the four memory tools. |
+| `behavior-tools-noskill-direct-ctx64000.json` (runtime SHA `225d90b`) | 64000 | status `error`. Host refused: Ollama loaded the model with 40960 tokens of runtime context and Hermes requires at least 64000. searches 0, no delivered memory, expected answer did not match, tokens all 0, duration 7426 ms, exit 1. MCP `list_tools` again returned the four tools. Trace: `successful_searches` 0, `scope_leak` false. |
+
+`OLLAMA_CONTEXT_LENGTH=64000` still left `/api/ps` reporting
+`context_length` 40960 for this model, which matches the model card. Loading
+that attempt used about 11186736 kB RSS in `llama-server`. The model was not
+given a context above its served window. No arm completed a search or used
+the seeded fact.
 
 | Arm | Status |
 | --- | --- |
-| Agent without Qdrant Memory | NOT RUN |
-| Tools without the Skill | NOT RUN |
-| Existing Skill | NOT RUN |
-| Hermes native memory lifecycle | NOT RUN |
-| Explicit MCP tool usage | NOT RUN |
+| Agent without Qdrant Memory | NOT RUN. This collector always configures the Qdrant MCP server. |
+| Tools without the Skill | Failed host turns above. Not a pass. One scenario, one repetition. |
+| Existing Skill | NOT RUN. No Skill tree was installed. |
+| Hermes native memory lifecycle | NOT RUN. |
+| Explicit MCP tool usage | The scenario text asks for an exact tool call. The host exited before any search. Not a pass. |
 
-Mock or unit tests of the collectors are not host acceptance. No claim is
-made that a tool call would have retrieved or used a memory.
+Other smoke scenarios (`direct-recall`, `recall`, `update`, `delete`,
+`credential`) were not run.
 
 ## Not run
 

@@ -511,3 +511,7 @@ memory-policy-v1,admission,max_ms,30044.00483499967,49,ms,
 memory-policy-v1,admission,admission_precision,null,0,ratio,suppressed because the run is incomplete; not a measured rate
 memory-policy-v1,admission,admission_recall,null,0,ratio,suppressed because the run is incomplete; not a measured rate
 memory-policy-v1,admission,false_memory_rate,null,0,ratio,suppressed because the run is incomplete; not a measured rate
+behavior_evidence direct-recall-exact-args,context_4096,status,error,1,enum,searches 0; answer mismatch; host said context too long; MCP list_tools succeeded
+behavior_evidence direct-recall-exact-args,context_64000,status,error,1,enum,Ollama served 40960 context; Hermes requires 64000; searches 0; not a task success
+behavior_evidence direct-recall-exact-args,context_64000,duration_ms,7426,1,ms,wall time until host refusal
+behavior_evidence direct-recall-exact-args,context_4096,duration_ms,7579,1,ms,wall time until host error
