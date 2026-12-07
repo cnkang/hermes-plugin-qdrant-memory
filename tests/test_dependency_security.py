@@ -5,6 +5,28 @@ import tomllib
 from pathlib import Path
 
 
+def test_filelock_fix_covers_every_local_dependency_lock():
+    """Keep Dependabot #11 fixed in uv and hashed local embedding installs."""
+    root = Path(__file__).resolve().parents[1]
+    lock = tomllib.loads((root / "uv.lock").read_text(encoding="utf-8"))
+    packages = [package for package in lock["package"] if package["name"] == "filelock"]
+    cpu = re.search(
+        r"^filelock==([0-9.]+)(.*?)(?=^\S|\Z)",
+        (root / "requirements-local.txt").read_text(encoding="utf-8"),
+        re.M | re.S,
+    )
+    assert packages
+    assert cpu is not None
+    assert tuple(map(int, cpu[1].split("."))) >= (4, 3, 0)
+    for package in packages:
+        assert tuple(map(int, package["version"].split("."))) >= (4, 3, 0)
+        assert package["version"] == cpu[1]
+        artifacts = [package["sdist"], *package["wheels"]]
+        assert set(re.findall(r"--hash=(sha256:[0-9a-f]{64})", cpu[2])) == {
+            artifact["hash"] for artifact in artifacts
+        }
+
+
 def test_certifi_trust_store_fix_covers_every_dependency_lock():
     """Keep GHSA-6q48-6c7w-9gw2 fixed in Runtime and hashed CPU installs."""
     root = Path(__file__).resolve().parents[1]
