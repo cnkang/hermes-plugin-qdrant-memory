@@ -16,6 +16,27 @@ from qdrant_memory.models import Scope, normalize, payload, point_id
 from qdrant_memory.qdrant_store import QdrantStore, build_client
 from qdrant_memory.quality_metrics import latency_summary
 
+# Production search.top_k. Headline comparisons, including legacy mrr, use this cutoff.
+PRODUCTION_TOP_K = 8
+# K=10 stays reportable from a deeper ranking. It is not the production comparison.
+METRIC_CUTOFFS = (1, 3, 5, 8, 10)
+
+
+def disposable_search_settings():
+    """Return production top_k and the production candidate_k default."""
+    return {"top_k": PRODUCTION_TOP_K, "candidate_k": 24}
+
+
+def metric_fields():
+    """List aggregate metric names. Legacy mrr is the production cutoff."""
+    fields = [
+        f"{name}_at_{k}"
+        for name in ("recall", "precision", "hit_rate", "mrr")
+        for k in METRIC_CUTOFFS
+    ]
+    fields.append("mrr")
+    return fields
+
 
 def dataset_rows(dataset, field):
     """Require a nonempty array of objects and report errors by position."""
@@ -92,6 +113,24 @@ def reciprocal_rank(retrieved, relevant):
     )
 
 
+def score_ranking(retrieved, relevant, corpus_size=None):
+    """Score one labeled ranking. Legacy ``mrr`` is MRR at production ``top_k``."""
+    relevant = set(relevant)
+    if not relevant:
+        raise ValueError("Ranking metrics require nonempty relevance labels")
+    sample = {}
+    for cutoff in METRIC_CUTOFFS:
+        window = retrieved[:cutoff]
+        matched = relevant.intersection(window)
+        sample[f"recall_at_{cutoff}"] = len(matched) / len(relevant)
+        sample[f"hit_rate_at_{cutoff}"] = int(bool(matched))
+        if corpus_size is not None:
+            sample[f"precision_at_{cutoff}"] = len(matched) / min(cutoff, corpus_size)
+        sample[f"mrr_at_{cutoff}"] = reciprocal_rank(window, relevant)
+    sample["mrr"] = sample[f"mrr_at_{PRODUCTION_TOP_K}"]
+    return sample
+
+
 def evaluate(dataset, store, scope):
     """Measure dense retrieval quality and latency against labeled memory/query pairs."""
     validate_dataset(dataset)
@@ -104,7 +143,8 @@ def evaluate(dataset, store, scope):
     samples, abstentions, latencies = [], [], []
     for query in dataset["queries"]:
         started = time.monotonic()
-        hits = store.search(query["query"], scope, top_k=10)
+        # Ask for every documented cutoff. Production comparison still slices at K=8.
+        hits = store.search(query["query"], scope, top_k=max(METRIC_CUTOFFS))
         latencies.append((time.monotonic() - started) * 1000)
         retrieved = ranked_memory_ids(hits, names)
         relevant = set(query["relevant_ids"])
@@ -118,16 +158,10 @@ def evaluate(dataset, store, scope):
                 }
             )
             continue
-        sample = {"category": query.get("category") or "uncategorized"}
-        for k in (1, 5, 10):
-            matched = relevant.intersection(retrieved[:k])
-            sample[f"recall_at_{k}"] = len(matched) / len(relevant)
-            sample[f"hit_rate_at_{k}"] = int(bool(matched))
-        for k in (1, 5):
-            sample[f"precision_at_{k}"] = len(relevant & set(retrieved[:k])) / min(k, len(rows))
-        sample["mrr_at_5"] = reciprocal_rank(retrieved[:5], relevant)
-        sample["mrr_at_10"] = reciprocal_rank(retrieved[:10], relevant)
-        sample["mrr"] = sample["mrr_at_10"]
+        sample = {
+            "category": query.get("category") or "uncategorized",
+            **score_ranking(retrieved, relevant, corpus_size=len(rows)),
+        }
         samples.append(sample)
     latencies.sort()
 
@@ -137,19 +171,7 @@ def evaluate(dataset, store, scope):
             "queries": len(items),
             **{
                 metric: sum(item[metric] for item in items) / len(items) if items else None
-                for metric in (
-                    "recall_at_1",
-                    "recall_at_5",
-                    "recall_at_10",
-                    "precision_at_1",
-                    "precision_at_5",
-                    "hit_rate_at_1",
-                    "hit_rate_at_5",
-                    "hit_rate_at_10",
-                    "mrr_at_5",
-                    "mrr_at_10",
-                    "mrr",
-                )
+                for metric in metric_fields()
             },
         }
 
@@ -160,6 +182,8 @@ def evaluate(dataset, store, scope):
 
     return {
         "memories": len(rows),
+        "production_top_k": PRODUCTION_TOP_K,
+        "metric_cutoffs": list(METRIC_CUTOFFS),
         **summarize(samples),
         "labeled_queries": len(samples),
         "relevance_quality_measured": bool(samples),
@@ -196,7 +220,7 @@ def main(argv=None):
     validate_dataset(dataset)
     with tempfile.TemporaryDirectory(prefix="hermes-qdrant-evaluation-") as home:
         cfg = load_config(
-            home, {"qdrant": {"mode": "embedded"}, "search": {"top_k": 10, "candidate_k": 24}}
+            home, {"qdrant": {"mode": "embedded"}, "search": disposable_search_settings()}
         )
         embedder = build_embedder(None, cfg)
         store = QdrantStore(build_client(cfg), cfg, embedder)
@@ -217,7 +241,8 @@ def main(argv=None):
                 dataset=str(args.dataset.name),
                 note=(
                     "Synthetic labeled retrieval cases; results are not a production recall "
-                    "guarantee."
+                    "guarantee. Legacy mrr is MRR at production top_k. Other cutoffs, "
+                    "including K=10, are diagnostic."
                 ),
             )
             print(json.dumps(result, indent=2))
