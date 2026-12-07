@@ -96,8 +96,12 @@ does not remove private recall.
 
 ## 6. Cache
 
-When the feature is off, the cache entry is `(scope, text)` and `prefetch` compares the
-scope only, as it does today.
+The private cache entry is `(scope, text, fence)`. `prefetch` delivers it only when
+the attempt, generation, scope, authorization and fence still match. The fence is the
+exact `(user_id, agent_id)` revision plus a destination epoch. A local write moves
+the revisions it can name. If a write's scope cannot be established, the epoch
+moves and every cached scope misses. A lost acknowledgement keeps the fence
+that moved: the named scopes, or the epoch when the scope was unknown.
 
 When the feature is on, the private entry still contains only private text. Shared
 results are never cached. Each delivered shared recall requires a fresh Owner request

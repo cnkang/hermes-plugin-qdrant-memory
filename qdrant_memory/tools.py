@@ -98,6 +98,7 @@ def dispatch(runtime, name, args, scope, session_id):
                 "DELETE",
                 {"content_hash": old.payload.get("content_hash", "")},
                 source_id=runtime.ledger.delete_fence_source(scope),
+                scope=scope,
             )
         else:
             value = payload(

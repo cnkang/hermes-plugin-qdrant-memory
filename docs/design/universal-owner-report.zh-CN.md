@@ -69,8 +69,10 @@
   不阻塞当前绑定的发送。召回通过 ephemeral context 注入，不进入历史 transcript。
 - Native RPC 保留 Owner 的 host profile context，防止 host-provided embedder
   在 RPC 线程误用默认/外来 profile 的 secret scope。
-- Native private 召回缓存绑定 Runtime mutation revision，并在交付前重新授权；远程
-  更新、删除和撤权后不交付旧缓存。已接受事件即使在生成 operation 前提取失败，也会
+- Native private 召回缓存按 `(user, agent)` 作用域失效；无法确认作用域时提高
+  destination epoch，使全部进程内缓存失效，并在交付前重新授权。远程更新、删除、
+  撤权和不确定确认后不交付受影响的旧缓存。其他设备或直接改集合不在这道围栏内。
+  已接受事件即使在生成 operation 前提取失败，也会
   保持 Owner 恢复门禁，避免绕过失败事件继续写入。
 - 最终隔离复查新增两个先失败的回归：legacy private 精确哈希误去重、语义更新误提升。
   lifecycle 的哈希/语义去重均强制 protocol/space/visibility 过滤，private 再加 logical

@@ -96,20 +96,32 @@ scope, author history, active denial,
 and durable quarantine. Checkpoint archival continues with neutral attribution
 and no extraction.
 
-Prefetch runs in the worker. `prefetch()` itself reads only a matching cached value
-or returns an empty string. Each queued search has a generation. Session/author
-changes invalidate the generation so late results cannot repopulate stale recall.
-The worker reads the results and mutation revision under the Runtime lock. It
-publishes only while the provider attempt, scope, generation and revision still
-match. Foreground delivery checks that same state without the Runtime lock. If
-Shared Recall runs, the final check follows the external lookup and authorization.
-The final revision check is the cache delivery boundary. A local mutation that
-reaches its pre-write revision increment before that check makes older results
-unusable, including when the remote write loses its acknowledgement. A mutation
-that starts after the check can overlap delivery. A cache miss leaves retrieval
-to the worker. The revision applies to one Runtime instance and its writes.
-Maintenance uses the existing writer lease and shutdown rules. External writers
-do not participate in this revision.
+Prefetch runs in the worker. `prefetch()` itself reads only a matching cached
+value or returns an empty string. Each queued search has a generation.
+Session and author changes invalidate that generation so late results cannot
+repopulate stale recall. Session switch and reset still clear every in-process
+cache. That barrier is session identity, not a scope-local edit.
+
+The worker reads hits and the recall fence under the Runtime lock, then
+publishes only while the provider attempt, authorization, scope, generation
+and fence still match. Foreground delivery repeats that check without the
+Runtime lock, including after shared-read I/O. Shared results are not cached.
+The fence is the destination epoch, the exact `(user_id, agent_id)` pair, and
+that scope's revision. A local add, update or delete increments each named
+scope before the remote write, so a lost acknowledgement cannot be served.
+Upsert payloads carry the scope. A delete uses the scope recorded when this
+process prepared it, otherwise the stored point payload. Unknown, missing or
+contradictory scope attribution increments the destination epoch and
+invalidates every cached scope. Recovery commits through the same path.
+
+The fence belongs to one Runtime instance. Process start resets it and the
+cache. It does not observe other devices, other profiles, or direct Qdrant
+mutations. The profile writer lease still excludes another provider or CLI on
+this profile destination. Search and embedding settings are fixed for the
+provider attempt; the next attempt clears the cache. Native prefetch re-reads
+the device grant, so revocation rejects cached text without a scope bump. A
+mutation that starts after the final check can overlap delivery. A cache miss
+leaves retrieval to the worker.
 System prompt text and tool schemas remain static throughout the conversation.
 
 ## Pipeline and mutation identity
