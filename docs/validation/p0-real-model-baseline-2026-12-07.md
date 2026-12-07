@@ -377,7 +377,7 @@ smaller quant was not tried. Context was not lowered below 65536.
 
 | Item | Why |
 | --- | --- |
-| Mac mini M4 Pro | This session ran on the Grok Build VM only. |
+| Mac mini M4 Pro | This session ran on the Grok Build VM only. The outstanding Mac re-run is in [Maintainer follow-up: Mac re-run](#maintainer-follow-up-mac-re-run). |
 | Qdrant Server and the CI image digest | No Docker daemon was installed. Embedded local mode is the path `evaluate.py` uses. |
 | Qdrant Cloud | No authorization and no isolated cloud collection. |
 | Simulated network delay | No existing delay harness was run. |
@@ -401,6 +401,42 @@ readiness. Formal release readiness stays **BLOCKED** on that finding.
 
 SQLite recovery used the existing `synchronous=FULL` path. No durability
 setting was weakened to improve a timing.
+
+## Maintainer follow-up: Mac re-run
+
+This follow-up is still outstanding. It is a plan for a later machine, not a
+new measurement. The Grok Build VM numbers above stay the only recorded
+results. Call a later run a Mac baseline only after it actually runs on a
+Mac. Do not call these VM numbers a Mac mini baseline.
+
+What already ran, and why it is not a pass: local tags created from
+`hf.co/unsloth/Qwen3-8B-128K-GGUF` with `PARAMETER num_ctx 65536` were loaded
+on this VM, and `/api/ps` reported served `context_length` 65536 for both.
+Q4_K_M (`p0-qwen3-8b-128k-q4:64k`) and Q3_K_M (`p0-qwen3-8b-128k-q3:64k`) were
+then OOM-killed. `llama-server` anon-rss on those kills was 14240516–14499068
+kB (about 14.2–14.5 GiB). Q4_K_M completed no memory search. Q3_K_M completed
+one search on `direct-recall-exact-args` (delivered `cedar`; the exact answer
+still failed). The other five smoke scenarios did not complete a successful
+memory search. Context was not lowered below 65536. A smaller quant than
+Q3_K_M was not tried. Stock `qwen3:8b` was not used for this attempt, because
+its GGUF metadata caps the served window at 40960. The unpublished in-repo
+default `audit-qwen3-8b-yarn:64k` was not installed.
+
+Planned follow-up: the maintainer will re-run this Hermes 64k
+tools-without-skill arm on a Mac with substantially more than 16 GiB RAM.
+Prefer Q4_K_M there if the machine can hold the recorded one-token
+`llama-server` RSS of 14530800 kB plus headroom. Q3_K_M was only the
+smaller-quant try after the VM OOM. Admission's 30-second OwnerLLM timeouts
+are a separate issue. This Mac follow-up is the Hermes 64k behavior arm, and
+only then any other arms that were blocked solely by host memory or context.
+
+Record the Mac machine model, RAM, OS, Ollama version, local tag, digest,
+served `context_length`, Hermes checkout SHA, and per-scenario results. Use
+synthetic data only. Reuse Hermes `37034c9e2285761f406b32dda91737d3c8f75592`
+if that checkout is still available. If a different checkout is used, record
+the new SHA. Do not claim `audit-qwen3-8b-yarn:64k` unless that exact tag is
+installed and `/api/ps` shows `context_length` >= 65536. Do not drop context
+below 65536 in order to obtain a pass.
 
 ## Reproduction
 
@@ -428,3 +464,42 @@ Unload the model before the first process if the initialize probe should
 include model load (`ollama stop qwen3-embedding:4b`, then confirm
 `/api/ps` is empty). A later process with the model still resident is the
 warm initialize.
+
+Hermes tools-without-skill uses a separate generation model. Do not use stock
+`qwen3:8b`. On a machine that can hold the recorded Q4_K_M one-token RSS,
+create a local tag and confirm the served window before any Hermes turn.
+Q3_K_M is the fallback only after Q4_K_M is OOM-killed. Stop if `/api/ps`
+reports `context_length` below 65536.
+
+```bash
+cat > /tmp/p0-modelfile-64k <<'EOF'
+FROM hf.co/unsloth/Qwen3-8B-128K-GGUF:Q4_K_M
+PARAMETER num_ctx 65536
+EOF
+ollama pull hf.co/unsloth/Qwen3-8B-128K-GGUF:Q4_K_M
+ollama create p0-qwen3-8b-128k-q4:64k -f /tmp/p0-modelfile-64k
+curl -sS http://127.0.0.1:11434/api/generate \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"p0-qwen3-8b-128k-q4:64k","prompt":"Hi","stream":false,"options":{"num_predict":1,"num_ctx":65536}}'
+curl -sS http://127.0.0.1:11434/api/ps
+```
+
+Require `context_length` >= 65536 in that `/api/ps` response. Then, with the
+Hermes checkout on disk and this repo's `qdrant_memory` importable:
+
+```bash
+PYTHONPATH=/path/to/hermes-plugin-qdrant-memory \
+  /path/to/hermes-venv/bin/python scripts/behavior_evidence.py \
+  --scenarios tests/fixtures/behavior_evidence_smoke.json \
+  --out behavior-tools-noskill.json \
+  --host /path/to/hermes-agent \
+  --skill-mode none \
+  --model p0-qwen3-8b-128k-q4:64k \
+  --context 65536 \
+  --budget 180 \
+  --repetitions 1
+```
+
+The VM run used Hermes `37034c9e2285761f406b32dda91737d3c8f75592` and
+`--budget 180` because the collector default budget is 95 seconds. Embeddings
+in this collector stay on its loopback constant-vector fixture.
