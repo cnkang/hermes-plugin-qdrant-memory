@@ -8,7 +8,7 @@ from threading import RLock
 from .credential_detector import CREDENTIAL_REJECTED, CredentialContentError, contains_credential
 from .dedupe import decide, decide_explicit
 from .event_quarantine import EventQuarantined, ExtractionStageError, extraction_reason
-from .models import Scope, content_hash, enforce_limits, now, payload, point_id
+from .models import Scope, content_hash, enforce_limits, now, payload, point_id, scope_key
 from .progress import report
 from .retry import run_with_retry
 
@@ -27,23 +27,140 @@ class Runtime:
         self.decisions = {"ADD": 0, "UPDATE": 0, "SKIP": 0}
         self.store.metrics = ledger
         self.stop_requested = stop_requested or (lambda: False)
+        # Destination epoch. A scoped write does not move it. It moves when a
+        # write cannot be attributed to explicit user/agent scopes, which
+        # rejects every in-process recall cache. Scope counters are replaced
+        # as a whole so a lock-free reader never observes a resized dict.
         self.mutation_revision = 0
+        self._scope_revisions = {}
+        # In-process only. These hints are not part of the durable operation
+        # identity and are dropped on process start.
+        self._operation_scopes = {}
+        self._unscoped_operations = set()
+
+    def recall_fence(self, scope):
+        """Return one scope's delivery fence, or None when the scope is unnamed.
+
+        The fence is the destination epoch, the exact ``(user_id, agent_id)``
+        pair, and that pair's revision. Readers may call this without
+        ``Runtime.lock``. A None result must not be treated as a valid cache.
+        """
+        key = scope_key(scope)
+        if key is None:
+            return None
+        revisions = self._scope_revisions
+        return (self.mutation_revision, key, revisions.get(key, 0))
+
+    def _note_operation_scope(self, key, value, scope):
+        """Remember a prepared scope without changing the durable operation.
+
+        The ledger payload remains the operation identity. A hint is kept only
+        for deletes, whose stored payload has no scope. A hint that disagrees
+        with a payload scope is marked unattributable so commit fails closed.
+        ``Runtime.lock`` guards this map; commit reads it under that lock.
+        """
+        parsed = scope_key(value) if isinstance(value, dict) else None
+        hinted = scope_key(scope) if scope is not None else None
+        if parsed is not None and hinted is not None and parsed != hinted:
+            self._unscoped_operations.add(key)
+            self._operation_scopes.pop(key, None)
+            return
+        if parsed is None and hinted is not None:
+            self._operation_scopes[key] = hinted
+
+    def _stored_scope_key(self, point_id):
+        """Read a stored point's scope, or None when it cannot be established.
+
+        Attribution failure must not skip the write. The caller invalidates
+        every cache and still attempts the mutation.
+        """
+        reader = getattr(self.store, "read_payload", None)
+        if reader is None or not point_id:
+            return None
+        try:
+            stored = reader(point_id)
+        except Exception:
+            return None
+        return scope_key(stored) if isinstance(stored, dict) else None
+
+    def _operation_scope_key(self, row):
+        """Resolve one operation to a scope key, or None when that is unsafe."""
+        op_key = row["idempotency_key"]
+        if op_key in self._unscoped_operations:
+            return None
+        try:
+            value = json.loads(row["payload_json"] or "{}")
+        except ValueError:
+            return None
+        if not isinstance(value, dict):
+            return None
+        # A partial identity must not fall through to another point's scope.
+        if "user_id" in value or "agent_id" in value:
+            parsed = scope_key(value)
+            hinted = self._operation_scopes.get(op_key)
+            if parsed is None or (hinted is not None and hinted != parsed):
+                return None
+            return parsed
+        hinted = self._operation_scopes.get(op_key)
+        if hinted is not None:
+            return hinted
+        return self._stored_scope_key(row.get("point_id"))
+
+    def _fence_recall(self, group):
+        """Invalidate recall for this group before its remote write.
+
+        Every named scope moves one revision. One unknown scope moves the
+        destination epoch instead, so every cached scope misses. The bump is
+        before the write, including when the acknowledgement is then lost.
+        """
+        keys = []
+        for row in group:
+            key = self._operation_scope_key(row)
+            if key is None:
+                self.mutation_revision += 1
+                return
+            keys.append(key)
+        revisions = dict(self._scope_revisions)
+        for key in set(keys):
+            revisions[key] = revisions.get(key, 0) + 1
+        self._scope_revisions = revisions
+
+    def _drop_operation_scope(self, key):
+        """Forget an in-process scope hint after the operation is acknowledged."""
+        self._operation_scopes.pop(key, None)
+        self._unscoped_operations.discard(key)
 
     def check_active(self):
         """Defer another service phase after the owner's drain deadline."""
         if self.stop_requested():
             raise WorkDeferred("Durable work deferred for restart recovery")
 
-    def operation(self, identifier, action, value, source_id="", source_version="", generation=""):
-        """Prepare a size-checked mutation before any service write."""
+    def operation(
+        self,
+        identifier,
+        action,
+        value,
+        source_id="",
+        source_version="",
+        generation="",
+        *,
+        scope=None,
+    ):
+        """Prepare a size-checked mutation before any service write.
+
+        ``scope`` is an in-process attribution hint for deletes. It is not
+        part of the durable payload or the idempotency key.
+        """
         if action == "DELETE" and not source_version:
             source_version = now()
         if action != "DELETE":
             self.ledger.require_credential_free(value)
             value = enforce_limits(value, self.cfg["limits"])
-        return self.ledger.enqueue_operation(
+        key = self.ledger.enqueue_operation(
             identifier, action, value, source_id, source_version, generation
         )
+        self._note_operation_scope(key, value, scope)
+        return key
 
     def commit(self, keys, progress=None):
         """Commit pending keys in insertion order and bounded action-preserving batches."""
@@ -147,7 +264,8 @@ class Runtime:
                 return
         # Invalidate in-process recall before any possibly accepted remote
         # mutation, including an operation whose acknowledgement is then lost.
-        self.mutation_revision += 1
+        # Named scopes move alone. An unattributable operation moves the epoch.
+        self._fence_recall(group)
         try:
             run_with_retry(
                 lambda: self._apply_group(action, group),
@@ -162,6 +280,7 @@ class Runtime:
         for row in group:
             # Qdrant wait=True must succeed before replayable ledger work is acknowledged.
             self.ledger.finish("operations", row["idempotency_key"])
+            self._drop_operation_scope(row["idempotency_key"])
 
     def recover(self):
         """Replay work independently so one failure does not block the backlog."""
@@ -411,6 +530,7 @@ class Runtime:
                     {"content_hash": previous_hash},
                     source_id=self.ledger.delete_fence_source(scope),
                     source_version=event.get("created_at", ""),
+                    scope=scope,
                 )
             ]
         new_hash = content_hash(event["content"])
@@ -444,6 +564,7 @@ class Runtime:
                     {"content_hash": previous_hash},
                     source_id=self.ledger.delete_fence_source(scope),
                     source_version=event.get("created_at", ""),
+                    scope=scope,
                 )
             )
         keys.append(self.operation(identifier, "UPSERT", value))

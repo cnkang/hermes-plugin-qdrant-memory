@@ -738,10 +738,12 @@ class QdrantMemoryProvider(MemoryProvider):
         runtime, native = self.runtime, self._native_owner
         with runtime.lock:
             hits = runtime.store.search(query, scope)
-            revision = runtime.mutation_revision
+            revision = runtime.recall_fence(scope)
         text = "\n".join("- " + h.payload["text"] for h in hits)
         with self._condition:
-            if self._recall_still_valid(session, native, scope, generation, runtime, revision):
+            if revision is not None and self._recall_still_valid(
+                session, native, scope, generation, runtime, revision
+            ):
                 self._cache[session] = (scope, text, revision)
             self._latencies.append((time.monotonic() - start) * 1000)
             self._latencies = self._latencies[-512:]
@@ -1031,7 +1033,11 @@ class QdrantMemoryProvider(MemoryProvider):
             scope = self._scopes.get(session, self.default_scope)
             generation = self._generations.get(session, 0)
             runtime = self.runtime
-            return session, native, scope, generation, runtime, runtime.mutation_revision
+            revision = runtime.recall_fence(scope)
+            # An unnamed scope cannot prove which writes this cache survived.
+            if revision is None:
+                return None
+            return session, native, scope, generation, runtime, revision
 
     def _prefetch_invalidated(self):
         """Report whether shutdown started while authorization was in flight."""
@@ -1066,7 +1072,8 @@ class QdrantMemoryProvider(MemoryProvider):
             and (native is None or not native.owner.blocked)
             and self._scopes.get(session, self.default_scope) == scope
             and self._generations.get(session, 0) == generation
-            and runtime.mutation_revision == revision
+            and revision is not None
+            and runtime.recall_fence(scope) == revision
         )
 
     def on_session_switch(self, new_session_id, **kwargs):

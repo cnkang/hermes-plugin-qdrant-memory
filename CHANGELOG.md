@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Invalidate private recall by `(user, agent)` scope. A local add, update or
+  delete drops cached recall only for the scopes named by that write. A write
+  whose scope cannot be established still drops every in-process cache,
+  including when its acknowledgement is lost. Other devices, other profiles
+  and direct collection edits stay outside this fence. Restart begins from an
+  empty cache.
 - Invalidate private Hermes recall when a local memory mutation starts. A new
   background retrieval can populate the cache once the current data is readable.
 - Validate retrieval fixtures and ranked evidence before reporting quality.
