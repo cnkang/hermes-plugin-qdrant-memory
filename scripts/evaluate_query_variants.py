@@ -18,6 +18,7 @@ from scripts.evaluate import (
     CUTOFFS,
     binary_ndcg,
     dataset_rows,
+    publish_json,
     ranked_memory_ids,
     reciprocal_rank,
     series_summary,
@@ -138,11 +139,15 @@ def main(argv=None):
                     "unchanged dense pipeline, requested top_k 10, production top_k 8, "
                     "no reranker; metrics include K=1,3,5,8,10"
                 ),
-                "note": "Synthetic corpus and queries; no answer terms appear in either variant.",
+                "note": (
+                    "Synthetic corpus and queries; no answer terms appear in either variant. "
+                    "Latency here is one search pass per variant. Stage splits and the warm "
+                    "repeat are recorded by evaluate.py, not by this script."
+                ),
             }
             text = json.dumps(report, indent=2, ensure_ascii=False)
             if args.output:
-                args.output.write_text(text + "\n", encoding="utf-8")
+                publish_json(args.output, text)
                 print(json.dumps({"variants": summary, "out": str(args.output)}))
             else:
                 print(text)

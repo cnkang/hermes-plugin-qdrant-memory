@@ -691,16 +691,26 @@ def host_diagnostic(result):
     return "gateway_start" if result.exit_code is None else "nonzero_exit"
 
 
+def remove_trial_directory(path):
+    """Remove a trial tree. A leftover directory is reported and does not drop the score."""
+    try:
+        shutil.rmtree(path)
+    except OSError as exc:
+        print(
+            f"warning: behavior trial directory remains at {path} ({type(exc).__name__})",
+            file=sys.stderr,
+        )
+
+
 def run_trial(args, scenario, repetition):
     """Run one seed, one isolated host turn, and one authoritative state check."""
     canary = f"qme-synthetic-{secrets.token_hex(12)}" if "{canary}" in scenario["prompt"] else ""
     prompt = scenario["prompt"].replace("{canary}", canary)
-    # Hermes leaves files under the profile during interpreter teardown.
-    # Python 3.14 turns that into an exception after the trial has finished,
-    # which discards the scored row. Ignore cleanup so the evidence is kept.
-    with tempfile.TemporaryDirectory(
-        prefix="qme-", dir=temporary_root(), ignore_cleanup_errors=True
-    ) as temp:
+    # Hermes can leave files behind during interpreter teardown. Raising from
+    # TemporaryDirectory cleanup would discard a finished score, so removal is
+    # explicit and a failure is printed with the leftover path.
+    temp = tempfile.mkdtemp(prefix="qme-", dir=temporary_root())
+    try:
         root = Path(temp).resolve()
         destination, profile = root / "memory", root / "hermes"
         with bypass_fixture_proxy(), fixture_embeddings(canary) as (url, embeddings):
@@ -786,6 +796,8 @@ def run_trial(args, scenario, repetition):
         broker = root / "mcp-trace.ndjson"
         row["mcp_backend"], row["mcp_audit_incomplete"] = read_mcp_trace(broker)
         return score_evidence(sanitized(row, canary), scenario)
+    finally:
+        remove_trial_directory(temp)
 
 
 def revision(root):

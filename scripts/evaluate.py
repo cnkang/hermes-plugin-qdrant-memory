@@ -3,6 +3,7 @@
 import argparse
 import json
 import math
+import os
 import platform
 import sys
 import tempfile
@@ -136,7 +137,7 @@ def series_summary(values):
         "max_ms": ordered[-1],
         "failures": 0,
         "timeouts": 0,
-        "throughput_per_s": len(ordered) / total_seconds if total_seconds else None,
+        "throughput_per_s": len(ordered) / total_seconds if total_seconds > 0 else None,
     }
 
 
@@ -187,6 +188,11 @@ class TimedClient:
         self.query_calls = []
         self.upsert_calls = []
 
+    @property
+    def _client(self):
+        """Keep local-engine detection on the inner client, not this wrapper."""
+        return getattr(self._inner, "_client", None)
+
     def __getattr__(self, name):
         """Forward every untimed client method."""
         return getattr(self._inner, name)
@@ -234,9 +240,12 @@ def model_resident(base_url, model):
     try:
         with urlopen(base_url.rstrip("/") + "/api/ps", timeout=5) as response:
             payload = json.load(response)
-    except (OSError, ValueError, json.JSONDecodeError):
+        models = payload.get("models") if isinstance(payload, dict) else None
+        if not isinstance(models, list):
+            return None
+        return any(isinstance(row, dict) and row.get("name") == model for row in models)
+    except (OSError, ValueError, json.JSONDecodeError, AttributeError, TypeError):
         return None
-    return any(row.get("name") == model for row in payload.get("models", []))
 
 
 def evaluate(dataset, store, scope):
@@ -353,6 +362,29 @@ def evaluate(dataset, store, scope):
     }
 
 
+def publish_json(path, text):
+    """Replace a report only after the complete document is durable."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle = tempfile.NamedTemporaryFile(
+        "w",
+        encoding="utf-8",
+        dir=path.parent,
+        prefix=f".{path.name}.",
+        suffix=".tmp",
+        delete=False,
+    )
+    temporary = Path(handle.name)
+    try:
+        with handle:
+            handle.write(text if text.endswith("\n") else text + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
+
+
 def stage_block(calls, phase):
     """Summarize one phase and keep the raw samples for the evidence file."""
     selected = [call for call in calls if call["phase"] == phase]
@@ -452,15 +484,17 @@ def main(argv=None):
                     "Synthetic labeled retrieval cases; results are not a production recall "
                     "guarantee. Recall@8 is the prefix of this evaluator's depth-10 ranking. "
                     "Production top_k remains 8. Embedded mode does not apply hnsw_ef. "
-                    "The initialize probe is a cold model load only when "
-                    "model_resident_before_initialize is false. First-pass searches then run "
-                    "with the model loaded and a newly created collection. warm_repeat_search "
-                    "repeats those queries on the same collection."
+                    "model_resident_before_initialize is a snapshot of /api/ps taken "
+                    "immediately before initialize. It is not a lock: another process can "
+                    "load or unload the model before the probe runs. Treat a false value as "
+                    "a cold load only when this process is the only Ollama client. "
+                    "First-pass searches then run with the model loaded and a newly created "
+                    "collection. warm_repeat_search repeats those queries on the same collection."
                 ),
             )
             text = json.dumps(result, indent=2)
             if args.output:
-                args.output.write_text(text + "\n", encoding="utf-8")
+                publish_json(args.output, text)
             print(text)
         finally:
             store.close()

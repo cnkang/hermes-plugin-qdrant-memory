@@ -159,6 +159,41 @@ def test_retrieval_evaluation_handles_no_results():
     assert result["mrr"] == 0
 
 
+def test_series_summary_treats_zero_elapsed_time_as_unknown_throughput():
+    """A non-advancing clock must not raise while summarizing latencies."""
+    summary = retrieval_eval.series_summary([0.0, 0.0])
+    assert summary["samples"] == 2
+    assert summary["throughput_per_s"] is None
+
+
+def test_model_resident_rejects_a_malformed_status(monkeypatch):
+    """An unexpected /api/ps body is unknown, not an aborted evaluation."""
+    import io
+
+    monkeypatch.setattr(retrieval_eval, "urlopen", lambda *_args, **_kwargs: io.BytesIO(b"[]"))
+    assert retrieval_eval.model_resident("http://127.0.0.1:11434", "qwen3-embedding:4b") is None
+    monkeypatch.setattr(
+        retrieval_eval,
+        "urlopen",
+        lambda *_args, **_kwargs: io.BytesIO(b'{"models":[{"name":"qwen3-embedding:4b"}]}'),
+    )
+    assert retrieval_eval.model_resident("http://127.0.0.1:11434", "qwen3-embedding:4b") is True
+
+
+def test_timed_client_preserves_embedded_identity(tmp_path):
+    """The timing wrapper must still be recognized as the local Qdrant engine."""
+    from qdrant_memory.config import load_config
+    from qdrant_memory.qdrant_store import build_client, is_local_client
+
+    client = build_client(load_config(tmp_path, {"qdrant": {"mode": "embedded"}}))
+    try:
+        wrapped = retrieval_eval.TimedClient(client)
+        assert is_local_client(client)
+        assert is_local_client(wrapped)
+    finally:
+        client.close()
+
+
 def test_unresolved_clock_does_not_report_infinite_throughput(monkeypatch):
     """A zero-duration search still returns quality metrics."""
     monkeypatch.setattr(retrieval_eval.time, "monotonic", lambda: 1.0)
