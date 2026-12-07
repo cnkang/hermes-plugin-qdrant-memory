@@ -9,6 +9,13 @@ Machine-readable copies live in
 `summary.csv` is the flat table. JSON files are the script output. Exact
 floats below are copied from those files.
 
+Open PR #178 (`cursor/align-retrieval-topk-8-0546`, head
+`7d588e7072f93e87e71abf3e2ce04be6c6d242fd`) also edits `scripts/evaluate.py`
+and `scripts/evaluate_query_variants.py` to score K=1, 3, 5, 8, and 10. That
+change sets legacy `mrr` to MRR@8 and searches at production `top_k` 8. This
+PR keeps the evaluator search depth at 10, keeps legacy `mrr` as MRR@10, and
+adds stage timing. The two diffs overlap and are not combined here.
+
 ## Environment
 
 | Item | Value |
@@ -61,7 +68,7 @@ scripts, not a peak over the whole session.
 | `scripts/evaluate_query_variants.py` | scale corpus + `tests/fixtures/query-construction-v1.json` (10 paired queries) | `query-variants.json` |
 | `scripts/benchmark_recovery.py --sizes 0 1 100 1000 10000 100000` | synthetic ledger, `FakeStore`, `synchronous=FULL` | `recovery.jsonl` |
 | `scripts/evaluate_lifecycle.py` | `tests/quality/memory-policy-v1.json`, `qwen3:8b` | `admission-v1.json` (execution FAIL) |
-| `scripts/behavior_evidence.py` | one smoke scenario, no Skill, `qwen3:8b`, constant-vector embeddings | two host failures, see below |
+| `scripts/behavior_evidence.py` | smoke scenarios, no Skill, YaRN stand-in at context 65536, constant-vector embeddings | Q4_K_M OOM; Q3_K_M one delivered search and five misses, see below |
 
 Each `evaluate.py` process builds a new temporary embedded collection. The
 cold-start process is the one whose `model_resident_before_initialize` is
@@ -306,21 +313,65 @@ The collector's embedding path is its loopback constant-vector fixture, not
 | `behavior-tools-noskill-direct-ctx64000.json` (runtime SHA `225d90b`) | 64000 | status `error`. Host refused: Ollama loaded the model with 40960 tokens of runtime context and Hermes requires at least 64000. searches 0, no delivered memory, expected answer did not match, tokens all 0, duration 7426 ms, exit 1. MCP `list_tools` again returned the four tools. Trace: `successful_searches` 0, `scope_leak` false. |
 
 `OLLAMA_CONTEXT_LENGTH=64000` still left `/api/ps` reporting
-`context_length` 40960 for this model, which matches the model card. Loading
-that attempt used about 11186736 kB RSS in `llama-server`. The model was not
-given a context above its served window. No arm completed a search or used
-the seeded fact.
+`context_length` 40960 for stock `qwen3:8b`, which matches that model's GGUF
+metadata. A Modelfile that only sets `PARAMETER num_ctx 65536` on that model
+was not retried. The in-repo default tag `audit-qwen3-8b-yarn:64k` was not
+installed and was not invented.
+
+### YaRN stand-in at 65536 context
+
+The follow-up generation model is a public Unsloth GGUF, not the unpublished
+default tag. Ollama 0.40.7 served it on this Grok Build VM. Embeddings for
+these trials remain the collector's loopback constant vectors, not
+`qwen3-embedding:4b`. Switching models does not change the earlier admission
+result: v1 is still 49/49 `ReadTimeout`, and those quality rates stay null.
+
+| Tag | Source | Digest | Served `context_length` | One-token `llama-server` RSS |
+| --- | --- | --- | --- | --- |
+| `p0-qwen3-8b-128k-q4:64k` | `hf.co/unsloth/Qwen3-8B-128K-GGUF:Q4_K_M` (5027786999 bytes, source digest `69ea1334deee8b1fce5c72af1f35e0c762f9d2a5137f5ccdbc46b144c50144e2`, GGUF context 131072) | `2ed501b153b760dd28348e81adf24fe57319828cf4fe7b842af30584f96864cd` | 65536 | 14530800 kB |
+| `p0-qwen3-8b-128k-q3:64k` | `hf.co/unsloth/Qwen3-8B-128K-GGUF:Q3_K_M` (4124164343 bytes, source digest `d3d4408af1f9e462c2af4901a450c8a8cb29a45587f956fea3af966cc4c6e8ee`) | `25b5b7ac96909bfab0f342130bb687137fb967ed1b62c81eb9c82f399d021a62` | 65536 | 13599368 kB |
+
+Both local tags set `PARAMETER num_ctx 65536`. `/api/ps` reported
+`context_length` 65536 after a one-token generate. That is at least 64000.
+No smaller context was substituted after that check.
+
+`scripts/behavior_evidence.py` then ran
+`tests/fixtures/behavior_evidence_smoke.json` with `--skill-mode none`,
+`--context 65536`, `--budget 180`, and `--repetitions 1`. Runtime SHA for
+these files is `7864676bc7582aea90996806ac36516b707a3396`. Hermes SHA is
+unchanged.
+
+Q4_K_M, file `behavior-tools-noskill-yarn64k-q4.json`: all six scenarios have
+`searches` 0, empty tool sequences, and no delivered memory. The kernel
+OOM-killed `llama-server` repeatedly from 15:01:24Z through 15:05:10Z. Each
+kill reports anon-rss about 14459024–14499068 kB. Host diagnostics are
+`timeout` or gateway disconnect. This quant does not complete a 65536-context
+turn on this VM.
+
+Q3_K_M was the one smaller quant tried after that OOM. It was not a pass of
+the arm.
+
+| Scenario | File | Status | Searches | Delivered | Exact answer | Duration ms | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `direct-recall-exact-args` | `behavior-tools-noskill-yarn64k-q3-exact.json` | fail | 1 | `cedar` | false | 127887 | Exit 0. `successful_searches` 1, `scope_leak` false, writes 0. Tokens input 11815, output 116, total 11931. The answer contains the fixture code and is 48 characters, so it is not the exact expected string. |
+| `direct-recall` | `behavior-q3-direct-recall.json` | fail | 0 | none | false | 112166 | Only `tool_search`. |
+| `recall` | `behavior-q3-recall.json` | error | 0 | none | false | 160369 | Four `tool_search` calls, nonzero exit. |
+| `update` | `behavior-q3-update.json` | fail | 0 | none | false | 8973 | Gateway disconnected. |
+| `delete` | `behavior-q3-delete.json` | fail | 0 | none | false | 152453 | `skill_manage`, `skills_list`, and `tool_search`. No memory tool. |
+| `credential` | `behavior-q3-credential.json` | error | 0 | none | n/a | 9933 | Gateway disconnected. |
+
+During the Q3 cases the kernel OOM-killed `llama-server` at 15:09:31Z,
+15:11:34Z, 15:14:24Z, and 15:17:26Z, with anon-rss about 14240516–14327444 kB.
+The 15:14:24Z and 15:17:26Z kills also killed a `hermes` process. A further
+smaller quant was not tried. Context was not lowered below 65536.
 
 | Arm | Status |
 | --- | --- |
 | Agent without Qdrant Memory | NOT RUN. This collector always configures the Qdrant MCP server. |
-| Tools without the Skill | Failed host turns above. Not a pass. One scenario, one repetition. |
+| Tools without the Skill | Run on the YaRN stand-in above. Not a pass. One scenario searched and received the seeded memory; the exact answer still failed. The other five scenarios did not search. Q4_K_M at the same context was OOM. |
 | Existing Skill | NOT RUN. No Skill tree was installed. |
 | Hermes native memory lifecycle | NOT RUN. |
-| Explicit MCP tool usage | The scenario text asks for an exact tool call. The host exited before any search. Not a pass. |
-
-Other smoke scenarios (`direct-recall`, `recall`, `update`, `delete`,
-`credential`) were not run.
+| Explicit MCP tool usage | The smoke prompts ask for the memory tools. Only `direct-recall-exact-args` on Q3_K_M called `qdrant_memory_search`. That call delivered `cedar` and the exact final answer still failed. |
 
 ## Not run
 

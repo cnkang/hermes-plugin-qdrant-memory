@@ -106,5 +106,24 @@
     "llama_server_rss_kb": 5963836,
     "ollama_rss_kb": 30596,
     "probe": "one OwnerLLM extraction of memory-policy-v1 case a01 returned httpx.ReadTimeout at 30.048s"
+  },
+  "yarn_generation_stand_in": {
+    "reason": "Stock qwen3:8b served 40960. The in-repo default tag audit-qwen3-8b-yarn:64k was not installed. This is not an admission-quality fix.",
+    "q4": {
+      "local_tag": "p0-qwen3-8b-128k-q4:64k",
+      "digest": "2ed501b153b760dd28348e81adf24fe57319828cf4fe7b842af30584f96864cd",
+      "source": "hf.co/unsloth/Qwen3-8B-128K-GGUF:Q4_K_M",
+      "source_digest": "69ea1334deee8b1fce5c72af1f35e0c762f9d2a5137f5ccdbc46b144c50144e2",
+      "served_context_length": 65536,
+      "result": "OOM; searches 0 on all six smoke scenarios"
+    },
+    "q3": {
+      "local_tag": "p0-qwen3-8b-128k-q3:64k",
+      "digest": "25b5b7ac96909bfab0f342130bb687137fb967ed1b62c81eb9c82f399d021a62",
+      "source": "hf.co/unsloth/Qwen3-8B-128K-GGUF:Q3_K_M",
+      "source_digest": "d3d4408af1f9e462c2af4901a450c8a8cb29a45587f956fea3af966cc4c6e8ee",
+      "served_context_length": 65536,
+      "result": "one delivered search on direct-recall-exact-args with exact answer false; other scenarios did not search; further OOM kills"
+    }
   }
 }

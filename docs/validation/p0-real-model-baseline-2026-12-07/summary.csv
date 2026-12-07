@@ -515,3 +515,10 @@ behavior_evidence direct-recall-exact-args,context_4096,status,error,1,enum,sear
 behavior_evidence direct-recall-exact-args,context_64000,status,error,1,enum,Ollama served 40960 context; Hermes requires 64000; searches 0; not a task success
 behavior_evidence direct-recall-exact-args,context_64000,duration_ms,7426,1,ms,wall time until host refusal
 behavior_evidence direct-recall-exact-args,context_4096,duration_ms,7579,1,ms,wall time until host error
+behavior yarn Q4_K_M,all-six,searches,0,6,count,context_length 65536; llama-server OOM-killed; not a pass
+behavior yarn Q3_K_M,direct-recall-exact-args,status,fail,1,enum,searches 1; delivered cedar; exact answer false; duration_ms 127887
+behavior yarn Q3_K_M,direct-recall,status,fail,1,enum,searches 0; tool_search only
+behavior yarn Q3_K_M,recall,status,error,1,enum,searches 0; four tool_search
+behavior yarn Q3_K_M,update,status,fail,1,enum,searches 0; gateway disconnected
+behavior yarn Q3_K_M,delete,status,fail,1,enum,searches 0; no memory tool
+behavior yarn Q3_K_M,credential,status,error,1,enum,searches 0; gateway disconnected

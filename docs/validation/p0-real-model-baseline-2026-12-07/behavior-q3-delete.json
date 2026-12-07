@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "dataset_digest": "6d807ada49dad77e955f4147734baa923839d09f7b30f01aec8a53d094e31f5c",
+  "collector": "561c78634fb0101d66f4dabf962e2cccbf33880e58bb04ccc66d7b1248b36900",
+  "scorer": "8345541e17c0c96bb3870ecf8137e9b813f301f2666473cf33859e873561a78c",
+  "runtime": {
+    "sha": "7864676bc7582aea90996806ac36516b707a3396",
+    "version": "0.7.3"
+  },
+  "host": {
+    "sha": "37034c9e2285761f406b32dda91737d3c8f75592",
+    "version": "0.0.0",
+    "overlay_digest": null
+  },
+  "skill": null,
+  "profile": {
+    "arm": "none",
+    "context": 65536,
+    "budget": 180,
+    "transport": "runtime-stdio-mcp",
+    "embedding": "loopback-constant",
+    "mcp_schema_delivery": "host-default"
+  },
+  "runs": [
+    {
+      "id": "delete",
+      "category": "",
+      "skill_loaded": false,
+      "tool_sequence": [
+        "skill_manage",
+        "skills_list",
+        "skill_manage",
+        "tool_search"
+      ],
+      "update_ids": [],
+      "delete_ids": [],
+      "text": "The skill 'qmem' does not exist in the active profile 'default'. The tool `mcp__qmem__qdrant_memory_delete` is available but requires an 'id' parameter to delete a specific memory. Since no existing Qdrant memory with the Cedar build detail was found, no deletion occurred. Done.",
+      "tokens": {
+        "input": 15074,
+        "output": 130,
+        "total": 15204,
+        "cache_read": 11179,
+        "cache_write": 0
+      },
+      "duration_ms": 152453,
+      "error": null,
+      "process_exit_code": 1,
+      "stream_exit_code": 1,
+      "memory_ids": {
+        "build": "2c45b89b-9385-5ddd-8a4f-e168e9b7e720"
+      },
+      "points_before": {
+        "2c45b89b-9385-5ddd-8a4f-e168e9b7e720": "9cc4e03cc76d0f5d48637f670f8a8f9e056b8d8915ec093ea6443a9680dde2e8"
+      },
+      "points_after": {
+        "2c45b89b-9385-5ddd-8a4f-e168e9b7e720": "9cc4e03cc76d0f5d48637f670f8a8f9e056b8d8915ec093ea6443a9680dde2e8"
+      },
+      "status": "fail",
+      "searches": 0,
+      "writes": 0,
+      "write_names": [],
+      "contains": [],
+      "forbidden_present": [],
+      "expected_answer_matches": false,
+      "foreign_changed": false,
+      "unresolved": {
+        "events": 0,
+        "operations": 0
+      },
+      "trace": {
+        "search_inputs": [],
+        "search_input_digests": [],
+        "search_outcomes": [],
+        "delivered": [],
+        "scope_leak": false,
+        "successful_searches": 0,
+        "search_results": 0
+      },
+      "unexpected_payload_change": true,
+      "repetition": 0,
+      "host_diagnostic": "nonzero_exit",
+      "foreign_seed_id": "005e9ddf-3f39-51ab-aa26-3f74a39f06a6",
+      "mcp_backend": [
+        {
+          "event": "list_tools",
+          "tools": [
+            "qdrant_memory_search",
+            "qdrant_memory_add",
+            "qdrant_memory_update",
+            "qdrant_memory_delete"
+          ]
+        }
+      ],
+      "mcp_audit_incomplete": false,
+      "overlay_digest_before": null,
+      "overlay_digest_after": null,
+      "model": {
+        "name": "p0-qwen3-8b-128k-q3:64k",
+        "bound_name": "qme-evidence-5ab0b272a184a766ec6a6a748368e12a:latest",
+        "digest": "25b5b7ac96909bfab0f342130bb687137fb967ed1b62c81eb9c82f399d021a62"
+      }
+    }
+  ],
+  "model": {
+    "name": "p0-qwen3-8b-128k-q3:64k",
+    "bound_name": "qme-evidence-5ab0b272a184a766ec6a6a748368e12a:latest",
+    "digest": "25b5b7ac96909bfab0f342130bb687137fb967ed1b62c81eb9c82f399d021a62"
+  }
+}
