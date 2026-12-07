@@ -555,6 +555,91 @@ def test_delete_without_hint_uses_the_stored_point_scope(memory, monkeypatch):
     assert "bob linen" in memory.prefetch("cats", session_id="second")
 
 
+def test_delete_payload_scope_cannot_spare_the_stored_scope(memory):
+    """A delete body that names another scope still fences the stored point."""
+    bind_user(memory, "first", "alice")
+    bind_user(memory, "second", "bob")
+    alice = remember(memory, "first", "cats prefer alice silver tags")
+    remember(memory, "second", "cats prefer bob linen tags")
+    assert "alice silver" in warm_session(memory, "first")
+    assert "bob linen" in warm_session(memory, "second")
+    stored = memory.store.get(alice["id"], memory._scope("first"))
+    epoch = memory.runtime.mutation_revision
+    key = memory.ledger.enqueue_operation(
+        alice["id"],
+        "DELETE",
+        {
+            "user_id": "bob",
+            "agent_id": "hermes",
+            "content_hash": stored.payload["content_hash"],
+        },
+        source_id=memory.ledger.delete_fence_source(memory._scope("second")),
+    )
+    memory.runtime.commit([key])
+    assert memory.store.get(alice["id"], memory._scope("first")) is None
+    assert memory.runtime.mutation_revision == epoch
+    assert memory.prefetch("cats", session_id="first") == ""
+    assert "bob linen" in memory.prefetch("cats", session_id="second")
+
+
+def test_stored_scope_read_blocks_cached_delivery_until_publish(memory, monkeypatch):
+    """A slow point read must not leave pre-delete recall deliverable."""
+    bind_user(memory, "first", "alice")
+    bind_user(memory, "second", "bob")
+    alice = remember(memory, "first", "cats prefer alice silver tags")
+    remember(memory, "second", "cats prefer bob linen tags")
+    assert "alice silver" in warm_session(memory, "first")
+    assert "bob linen" in warm_session(memory, "second")
+    entered, release = Event(), Event()
+    original = memory.store.read_payload
+
+    def slow(identifier):
+        entered.set()
+        assert release.wait(5)
+        return original(identifier)
+
+    monkeypatch.setattr(memory.store, "read_payload", slow)
+    key = memory.ledger.enqueue_operation(
+        alice["id"],
+        "DELETE",
+        {"content_hash": "sha256:" + ("ab" * 32)},
+        source_id=memory.ledger.delete_fence_source(memory._scope("first")),
+    )
+    worker = Thread(target=lambda: memory.runtime.commit([key]))
+    worker.start()
+    try:
+        assert entered.wait(5)
+        assert memory.prefetch("cats", session_id="first") == ""
+        assert memory.prefetch("cats", session_id="second") == ""
+    finally:
+        release.set()
+        worker.join(5)
+    assert not worker.is_alive()
+    assert memory.prefetch("cats", session_id="first") == ""
+    assert "bob linen" in memory.prefetch("cats", session_id="second")
+
+
+def test_upsert_missing_user_id_invalidates_before_the_shape_error(memory):
+    """A scope-less upsert must move the epoch even though filtering then raises."""
+    bind_user(memory, "first", "alice")
+    bind_user(memory, "second", "bob")
+    remember(memory, "first", "cats prefer alice silver tags")
+    remember(memory, "second", "cats prefer bob linen tags")
+    assert "alice silver" in warm_session(memory, "first")
+    assert "bob linen" in warm_session(memory, "second")
+    epoch = memory.runtime.mutation_revision
+    key = memory.ledger.enqueue_operation(
+        str(uuid.uuid4()),
+        "UPSERT",
+        {"agent_id": "hermes", "text": "cats prefer unnamed tags"},
+    )
+    with pytest.raises(KeyError):
+        memory.runtime.commit([key])
+    assert memory.runtime.mutation_revision == epoch + 1
+    assert memory.prefetch("cats", session_id="first") == ""
+    assert memory.prefetch("cats", session_id="second") == ""
+
+
 def test_failed_scope_attribution_invalidates_every_scope(memory, monkeypatch):
     """If the scope cannot be read, the write still runs and every cache misses."""
     bind_user(memory, "first", "alice")

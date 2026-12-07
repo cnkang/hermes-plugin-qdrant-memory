@@ -13,9 +13,11 @@
 - Invalidate private recall by `(user, agent)` scope. A local add, update or
   delete drops cached recall only for the scopes named by that write. A write
   whose scope cannot be established still drops every in-process cache,
-  including when its acknowledgement is lost. Other devices, other profiles
-  and direct collection edits stay outside this fence. Restart begins from an
-  empty cache.
+  including when its acknowledgement is lost. Delete payload identity fields
+  are not a scope. A slow stored-point read rejects every cached scope until
+  the fence is published. Other devices, other profiles and direct collection
+  edits stay outside this fence. Restart begins from an empty cache. The same
+  fence applies when Native Owner is disabled.
 - Invalidate private Hermes recall when a local memory mutation starts. A new
   background retrieval can populate the cache once the current data is readable.
 - Validate retrieval fixtures and ranked evidence before reporting quality.

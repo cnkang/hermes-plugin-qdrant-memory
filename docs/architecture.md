@@ -110,9 +110,12 @@ The fence is the destination epoch, the exact `(user_id, agent_id)` pair, and
 that scope's revision. A local add, update or delete increments each named
 scope before the remote write, so a lost acknowledgement cannot be served.
 Upsert payloads carry the scope. A delete uses the scope recorded when this
-process prepared it, otherwise the stored point payload. Unknown, missing or
-contradictory scope attribution increments the destination epoch and
-invalidates every cached scope. Recovery commits through the same path.
+process prepared it, otherwise the stored point payload. Identity fields on a
+delete payload do not choose the fence. While that stored point is being
+read, every cached scope is undeliverable. Unknown, missing or contradictory
+scope attribution increments the destination epoch and invalidates every
+cached scope. Recovery commits through the same path. The same fence applies
+whether or not Native Owner is enabled.
 
 The fence belongs to one Runtime instance. Process start resets it and the
 cache. It does not observe other devices, other profiles, or direct Qdrant
