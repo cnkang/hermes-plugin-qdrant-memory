@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 from qdrant_client import QdrantClient
 
+import scripts.evaluate as retrieval_eval
 from qdrant_memory import create_provider
 from qdrant_memory import provider as provider_module
 from qdrant_memory.ledger import Ledger
@@ -156,6 +157,23 @@ def test_retrieval_evaluation_handles_no_results():
     assert result["recall_at_10"] == 0
     assert result["ndcg_at_8"] == 0
     assert result["mrr"] == 0
+
+
+def test_unresolved_clock_does_not_report_infinite_throughput(monkeypatch):
+    """A zero-duration search still returns quality metrics."""
+    monkeypatch.setattr(retrieval_eval.time, "monotonic", lambda: 1.0)
+    store = SimpleNamespace(upsert=lambda records: None, search=lambda *args, **kwargs: [])
+    result = retrieval_eval.evaluate(
+        {
+            "memories": [{"id": "one", "text": "猫"}],
+            "queries": [{"query": "猫", "relevant_ids": ["one"]}],
+        },
+        store,
+        Scope("user", None),
+    )
+    assert result["throughput_per_s"] is None
+    assert result["upsert_docs_per_s"] is None
+    assert result["recall_at_8"] == 0
 
 
 def test_retrieval_evaluation_normalizes_missing_and_null_categories():

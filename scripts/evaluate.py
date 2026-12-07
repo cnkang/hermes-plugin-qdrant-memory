@@ -304,7 +304,10 @@ def evaluate(dataset, store, scope):
     if latencies:
         timing["p99_ms"] = nearest_rank(latencies, 99)
         timing["max_ms"] = latencies[-1]
-        timing["throughput_per_s"] = len(latencies) / (sum(latencies) / 1000)
+        # A clock that does not advance (seen on Windows for an instant fake
+        # search) must not become an infinite throughput.
+        elapsed_ms = sum(latencies)
+        timing["throughput_per_s"] = len(latencies) / (elapsed_ms / 1000) if elapsed_ms else None
     else:
         timing["p99_ms"] = None
         timing["max_ms"] = None
