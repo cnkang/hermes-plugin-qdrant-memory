@@ -9,10 +9,10 @@ model, or a production deployment.
 See [retrieval metric definitions](validation/retrieval-metrics.md) for
 denominators, cutoffs, incomplete evidence and the October 6 pilot fixture.
 
-The 2026-12-07 Grok Build VM measurements are in
-[p0-real-model-baseline-2026-12-07.md](validation/p0-real-model-baseline-2026-12-07.md).
-They are one environment's synthetic-data results, not a Mac mini reference
-baseline and not a release certification.
+The [2026-12-07 Grok Build VM baseline](validation/p0-real-model-baseline-2026-12-07.md)
+covers the full set of VM measurements. The
+[2026-12-08 Mac mini follow-up](validation/p0-real-model-baseline-2026-12-08-mac/README.md)
+covers the six synthetic Hermes 64k tools-without-skill scenarios.
 
 ## Memory policy evaluation (2026-11-26)
 

@@ -1,0 +1,17 @@
+{
+  "started_at_utc": "2026-12-07T21:49:08.229751+00:00",
+  "finished_at_utc": "2026-12-07T21:52:39.370330+00:00",
+  "duration_seconds": 211.14,
+  "collector_exit_code": 0,
+  "poll_errors": 0,
+  "model_samples": [
+    {
+      "name": "audit-qwen3-8b-yarn:64k",
+      "context_length": 65536,
+      "runner": "llamacpp",
+      "samples": 105,
+      "max_runner_bytes": 14929803345
+    }
+  ],
+  "swap_after_run": "total = 19456.00M  used = 18118.06M  free = 1337.94M  (encrypted)"
+}

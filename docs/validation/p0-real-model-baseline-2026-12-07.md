@@ -377,7 +377,7 @@ smaller quant was not tried. Context was not lowered below 65536.
 
 | Item | Why |
 | --- | --- |
-| Mac mini M4 Pro | This session ran on the Grok Build VM only. The outstanding Mac re-run is in [Maintainer follow-up: Mac re-run](#maintainer-follow-up-mac-re-run). |
+| Mac mini M4 Pro | This session ran on the Grok Build VM. See [Maintainer follow-up: Mac re-run](#maintainer-follow-up-mac-re-run) for the subsequent Hermes 64k measurements. |
 | Qdrant Server and the CI image digest | No Docker daemon was installed. Embedded local mode is the path `evaluate.py` uses. |
 | Qdrant Cloud | No authorization and no isolated cloud collection. |
 | Simulated network delay | No existing delay harness was run. |
@@ -404,12 +404,15 @@ setting was weakened to improve a timing.
 
 ## Maintainer follow-up: Mac re-run
 
-This follow-up is still outstanding. It is a plan for a later machine, not a
-new measurement. The Grok Build VM numbers above stay the only recorded
-results. Call a later run a Mac baseline only after it actually runs on a
-Mac. Do not call these VM numbers a Mac mini baseline.
+The [2026-12-08 Mac mini report](p0-real-model-baseline-2026-12-08-mac/README.md)
+records all six synthetic tools-without-skill scenarios on the M4 Pro with
+24 GiB of memory. The run used the same Hermes commit and the Mac's installed
+`audit-qwen3-8b-yarn:64k` Q4_K_M model. Ollama served 65,536 tokens of context
+throughout collection. One scenario passed and five failed. The Mac model
+digest differs from the public Unsloth model on the VM. Admission was
+outside the scope of the Mac follow-up.
 
-What already ran, and why it is not a pass: local tags created from
+On the VM, local tags created from
 `hf.co/unsloth/Qwen3-8B-128K-GGUF` with `PARAMETER num_ctx 65536` were loaded
 on this VM, and `/api/ps` reported served `context_length` 65536 for both.
 Q4_K_M (`p0-qwen3-8b-128k-q4:64k`) and Q3_K_M (`p0-qwen3-8b-128k-q3:64k`) were
@@ -421,22 +424,6 @@ memory search. Context was not lowered below 65536. A smaller quant than
 Q3_K_M was not tried. Stock `qwen3:8b` was not used for this attempt, because
 its GGUF metadata caps the served window at 40960. The unpublished in-repo
 default `audit-qwen3-8b-yarn:64k` was not installed.
-
-Planned follow-up: the maintainer will re-run this Hermes 64k
-tools-without-skill arm on a Mac with substantially more than 16 GiB RAM.
-Prefer Q4_K_M there if the machine can hold the recorded one-token
-`llama-server` RSS of 14530800 kB plus headroom. Q3_K_M was only the
-smaller-quant try after the VM OOM. Admission's 30-second OwnerLLM timeouts
-are a separate issue. This Mac follow-up is the Hermes 64k behavior arm, and
-only then any other arms that were blocked solely by host memory or context.
-
-Record the Mac machine model, RAM, OS, Ollama version, local tag, digest,
-served `context_length`, Hermes checkout SHA, and per-scenario results. Use
-synthetic data only. Reuse Hermes `37034c9e2285761f406b32dda91737d3c8f75592`
-if that checkout is still available. If a different checkout is used, record
-the new SHA. Do not claim `audit-qwen3-8b-yarn:64k` unless that exact tag is
-installed and `/api/ps` shows `context_length` >= 65536. Do not drop context
-below 65536 in order to obtain a pass.
 
 ## Reproduction
 
