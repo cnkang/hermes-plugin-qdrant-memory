@@ -13,16 +13,23 @@ K, count the intersection of those IDs and the first K results.
 
 Aggregate retrieval metrics average per-query values over labeled queries.
 Four relevant IDs and one match at rank one give Recall@1 of 0.25 and Hit
-Rate@1 of 1. With the first match at rank six, MRR@5 is zero and MRR@10 is
-1/6. One relevant result from a one-record corpus gives Precision@5 of 1
-using the ordinary evaluator and 0.20 using the shared evaluator.
+Rate@1 of 1. With the first match at rank six, MRR@5 is zero and both MRR@8
+and MRR@10 are 1/6. With the first match at rank nine, MRR@8 is zero and
+MRR@10 is 1/9. One relevant result from a one-record corpus gives Precision@5
+of 1 using the ordinary evaluator and 0.20 using the shared evaluator.
 
-The ordinary and query-variant evaluators request ten results. Their legacy
-`mrr` field equals `mrr_at_10`. Shared evaluation scores Recall, Precision,
-Hit Rate, binary nDCG and explicit MRR at five. Its legacy `mrr` uses the
-entire ranking returned by the tool. The historical Owner lifecycle scorer
-has one expected fact per query, so its `recall_at_5` equals Hit Rate@5 and
-its `mrr` is MRR@5. Production `top_k` defaults to eight.
+Ordinary and query-variant reports score Recall, Hit Rate, Precision and MRR
+at K = 1, 3, 5, 8 and 10. The search asks for ten hits so K=10 is a real
+prefix of the candidate list. Production `top_k` is 8. The disposable profile
+sets that value, and the legacy `mrr` field equals `mrr_at_8`. K=10 is
+diagnostic. It is not the production comparison. Precision still uses
+min(K, corpus size) in these evaluators.
+
+Shared evaluation scores Recall, Precision, Hit Rate, binary nDCG and
+explicit MRR at five. Its search profile uses production `top_k` 8, so legacy
+`mrr` is the reciprocal rank inside the ranking the tool returned. The
+historical Owner lifecycle scorer has one expected fact per query, so its
+`recall_at_5` equals Hit Rate@5 and its `mrr` is MRR@5.
 
 Ordinary retrieval accepts queries without IDs. Query variants require
 unique query IDs. Ordinary retrieval can explicitly set
@@ -54,4 +61,6 @@ like-for-like comparison. Its source is
 The fixture SHA-256 is
 `a74c4390e09c190a3fb6b4fc5c34aef8f08376952237d8ab1d3e2fc8f9aa028f`.
 Verify model identity and execution conditions separately when reproducing
-historical latency.
+historical latency. The recorded `recall_at_10` and `mrr` belong to that run,
+when the headline cutoff was ten. They are not a current production
+measurement at K=8. Leave the file as historical evidence.

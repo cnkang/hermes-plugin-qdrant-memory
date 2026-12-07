@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Score ordinary and query-variant retrieval at K=1, 3, 5, 8 and 10. Legacy
+  `mrr` is MRR@8, matching production `top_k`. Shared-evaluation search uses
+  the same production `top_k`. `docs/retrieval-baseline.json` stays the
+  October 6, 2026 historical pilot.
 - Invalidate private Hermes recall when a local memory mutation starts. A new
   background retrieval can populate the cache once the current data is readable.
 - Validate retrieval fixtures and ranked evidence before reporting quality.

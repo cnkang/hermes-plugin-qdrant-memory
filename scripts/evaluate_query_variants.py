@@ -16,9 +16,12 @@ from qdrant_memory.models import Scope, payload, point_id
 from qdrant_memory.qdrant_store import QdrantStore, build_client
 from qdrant_memory.quality_metrics import latency_summary
 from scripts.evaluate import (
+    METRIC_CUTOFFS,
+    PRODUCTION_TOP_K,
     dataset_rows,
+    disposable_search_settings,
     ranked_memory_ids,
-    reciprocal_rank,
+    score_ranking,
     validate_corpus,
     validate_ids,
     validate_relevance,
@@ -41,17 +44,9 @@ def validate(corpus, variants):
             validate_text(query, name, location)
 
 
-def metrics(retrieved, relevant):
-    """Score a ranking requested at depth ten."""
-    mrr_at_10 = reciprocal_rank(retrieved[:10], relevant)
-    return {
-        "recall_at_1": len(relevant.intersection(retrieved[:1])) / len(relevant),
-        "recall_at_5": len(relevant.intersection(retrieved[:5])) / len(relevant),
-        "hit_rate_at_5": int(bool(relevant.intersection(retrieved[:5]))),
-        "mrr_at_5": reciprocal_rank(retrieved[:5], relevant),
-        "mrr_at_10": mrr_at_10,
-        "mrr": mrr_at_10,
-    }
+def metrics(retrieved, relevant, corpus_size=None):
+    """Score documented cutoffs. Legacy mrr is MRR at production top_k."""
+    return score_ranking(retrieved, relevant, corpus_size=corpus_size)
 
 
 def main(argv=None):
@@ -71,7 +66,7 @@ def main(argv=None):
     scope = Scope("query-construction", "hermes")
     with tempfile.TemporaryDirectory(prefix="hermes-qdrant-query-variants-") as home:
         cfg = load_config(
-            home, {"qdrant": {"mode": "embedded"}, "search": {"top_k": 10, "candidate_k": 24}}
+            home, {"qdrant": {"mode": "embedded"}, "search": disposable_search_settings()}
         )
         embedder = build_embedder(None, cfg)
         store = QdrantStore(build_client(cfg), cfg, embedder)
@@ -96,10 +91,10 @@ def main(argv=None):
                 row = {"id": query["id"]}
                 for name in VARIANTS:
                     started = time.monotonic()
-                    hits = store.search(query[name], scope, top_k=10)
+                    hits = store.search(query[name], scope, top_k=max(METRIC_CUTOFFS))
                     elapsed = (time.monotonic() - started) * 1000
                     retrieved = ranked_memory_ids(hits, names)
-                    sample = metrics(retrieved, relevant)
+                    sample = metrics(retrieved, relevant, corpus_size=len(rows))
                     results[name]["samples"].append(sample)
                     results[name]["latencies"].append(elapsed)
                     row[name] = {
@@ -130,7 +125,12 @@ def main(argv=None):
                 "embedding_fingerprint": embedder.fingerprint,
                 "platform": platform.platform(),
                 "python": platform.python_version(),
-                "retrieval": "unchanged dense pipeline, top_k 10, no reranker",
+                "production_top_k": PRODUCTION_TOP_K,
+                "metric_cutoffs": list(METRIC_CUTOFFS),
+                "retrieval": (
+                    "unchanged dense pipeline, production top_k "
+                    f"{PRODUCTION_TOP_K}, metrics at 1, 3, 5, 8 and 10, no reranker"
+                ),
                 "note": "Synthetic corpus and queries; no answer terms appear in either variant.",
             }
             text = json.dumps(report, indent=2, ensure_ascii=False)
