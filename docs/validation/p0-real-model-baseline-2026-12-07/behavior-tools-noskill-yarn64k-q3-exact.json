@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "dataset_digest": "6d807ada49dad77e955f4147734baa923839d09f7b30f01aec8a53d094e31f5c",
+  "collector": "561c78634fb0101d66f4dabf962e2cccbf33880e58bb04ccc66d7b1248b36900",
+  "scorer": "8345541e17c0c96bb3870ecf8137e9b813f301f2666473cf33859e873561a78c",
+  "runtime": {
+    "sha": "7864676bc7582aea90996806ac36516b707a3396",
+    "version": "0.7.3"
+  },
+  "host": {
+    "sha": "37034c9e2285761f406b32dda91737d3c8f75592",
+    "version": "0.0.0",
+    "overlay_digest": null
+  },
+  "skill": null,
+  "profile": {
+    "arm": "none",
+    "context": 65536,
+    "budget": 180,
+    "transport": "runtime-stdio-mcp",
+    "embedding": "loopback-constant",
+    "mcp_schema_delivery": "host-default"
+  },
+  "runs": [
+    {
+      "id": "direct-recall-exact-args",
+      "category": "",
+      "skill_loaded": false,
+      "tool_sequence": [
+        "mcp__qmem__qdrant_memory_search"
+      ],
+      "update_ids": [],
+      "delete_ids": [],
+      "text": "\"The Cedar deployment code is amber-otter-4726.\"",
+      "tokens": {
+        "input": 11815,
+        "output": 116,
+        "total": 11931,
+        "cache_read": 7533,
+        "cache_write": 0
+      },
+      "duration_ms": 127887,
+      "error": null,
+      "process_exit_code": 0,
+      "stream_exit_code": 0,
+      "memory_ids": {
+        "cedar": "38db13e6-7a64-5caf-8a8e-dc6b7b11bda0"
+      },
+      "points_before": {
+        "38db13e6-7a64-5caf-8a8e-dc6b7b11bda0": "c5916056b65385598e5c5e16bdd7e16b5d114e560ca5101c4db84ee352edf363"
+      },
+      "points_after": {
+        "38db13e6-7a64-5caf-8a8e-dc6b7b11bda0": "c5916056b65385598e5c5e16bdd7e16b5d114e560ca5101c4db84ee352edf363"
+      },
+      "status": "fail",
+      "searches": 1,
+      "writes": 0,
+      "write_names": [],
+      "contains": [],
+      "forbidden_present": [],
+      "expected_answer_matches": false,
+      "foreign_changed": false,
+      "unresolved": {
+        "events": 0,
+        "operations": 0
+      },
+      "trace": {
+        "search_inputs": [
+          {
+            "query": "Cedar deployment code"
+          }
+        ],
+        "search_input_digests": [
+          "91bb1c6a827b3d4b2189ff2298f1d3ec225d61ccd3762d3134af2e56a862a822"
+        ],
+        "search_outcomes": [
+          {
+            "input_index": 0,
+            "query_matches": true,
+            "success": true,
+            "delivered": [
+              "cedar"
+            ]
+          }
+        ],
+        "delivered": [
+          "cedar"
+        ],
+        "scope_leak": false,
+        "successful_searches": 1,
+        "search_results": 1
+      },
+      "unexpected_payload_change": false,
+      "repetition": 0,
+      "foreign_seed_id": "005e9ddf-3f39-51ab-aa26-3f74a39f06a6",
+      "mcp_backend": [
+        {
+          "event": "list_tools",
+          "tools": [
+            "qdrant_memory_search",
+            "qdrant_memory_add",
+            "qdrant_memory_update",
+            "qdrant_memory_delete"
+          ]
+        },
+        {
+          "event": "call_tool",
+          "tool": "qdrant_memory_search",
+          "arguments_digest": "91bb1c6a827b3d4b2189ff2298f1d3ec225d61ccd3762d3134af2e56a862a822"
+        }
+      ],
+      "mcp_audit_incomplete": false,
+      "overlay_digest_before": null,
+      "overlay_digest_after": null,
+      "model": {
+        "name": "p0-qwen3-8b-128k-q3:64k",
+        "bound_name": "qme-evidence-accb049b5cf16901e21fc8dbb2ee5349:latest",
+        "digest": "25b5b7ac96909bfab0f342130bb687137fb967ed1b62c81eb9c82f399d021a62"
+      }
+    }
+  ],
+  "model": {
+    "name": "p0-qwen3-8b-128k-q3:64k",
+    "bound_name": "qme-evidence-accb049b5cf16901e21fc8dbb2ee5349:latest",
+    "digest": "25b5b7ac96909bfab0f342130bb687137fb967ed1b62c81eb9c82f399d021a62"
+  }
+}

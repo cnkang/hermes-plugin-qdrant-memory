@@ -1,0 +1,129 @@
+{
+  "environment_label": "Grok Build VM",
+  "not_a_reference_device": "These timings are not a Mac mini M4 Pro baseline.",
+  "os": {
+    "uname": "Linux 6.18.66+ x86_64",
+    "pretty": "Ubuntu 24.04.5 LTS",
+    "platform": "Linux-6.18.66+-x86_64-with-glibc2.39"
+  },
+  "cpu": {
+    "model_name": "Intel(R) Xeon(R) Processor",
+    "cpus": 4,
+    "hypervisor": "KVM"
+  },
+  "memory": {
+    "MemTotal": "16387692 kB",
+    "SwapTotal": "0 kB",
+    "MemAvailable_while_qwen3_8b_loaded_and_admission_running": "7481416 kB"
+  },
+  "balloon_note": "At boot, balloon_inflate was 2621440 pages (about 10 GiB) and balloon_deflate was 0. MemAvailable under-reported usable RAM until the embedding model allocated.",
+  "python": "3.12.3",
+  "runtime": {
+    "repo": "https://github.com/cnkang/hermes-plugin-qdrant-memory",
+    "base_sha": "27aeb15fdb2754928aa78bc927744aa6f5888c6b",
+    "package_tree": "qdrant_memory/ unchanged versus that SHA",
+    "package_version_in_tree": "0.7.3",
+    "evaluator_wiring": "scripts/evaluate.py and scripts/evaluate_query_variants.py gained K=1,3,5,8,10, binary nDCG, stage timers and a warm-repeat search pass. Production defaults were not changed."
+  },
+  "hermes_checkout": {
+    "repo": "https://github.com/NousResearch/hermes-agent",
+    "sha": "37034c9e2285761f406b32dda91737d3c8f75592",
+    "subject": "perf(desktop): clean-up preview walks only rows that share a family with a pin",
+    "clone": "shallow main at fetch time; not modified",
+    "import_version_string": "0.0.0",
+    "python_used_for_behavior": "CPython 3.14.2 via uv 0.9.17",
+    "behavior": "Two failed single-case runs are in behavior-tools-noskill-direct.json and behavior-tools-noskill-direct-ctx64000.json. Hermes required 64000 context; Ollama served 40960. No search occurred.",
+    "ci_pins_not_checked_out": {
+      "minimum_host": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+      "dependency_manager": "3ba2b0787ed3a73ec3b08085ed0137f235209cf4",
+      "lint_host": "4787e4d56fc8d9265d4c7d3c0fe5accee86b4078"
+    }
+  },
+  "ollama": {
+    "version": "0.40.7",
+    "archive_sha256": "7f082e625b4c334df84ed1558fe282d6d8091fe3545790aef30b3a9c50d44d41",
+    "archive_bytes": 1505607169,
+    "host": "127.0.0.1:11434",
+    "num_parallel": 1,
+    "max_loaded_models": 1,
+    "context_length_env": 4096
+  },
+  "models": {
+    "primary_embedding": {
+      "name": "qwen3-embedding:4b",
+      "digest": "df5bd2e3c74cd8d069d21dc038f1b359fcdc9458fce1c99bd43c9eb1518ff907",
+      "size_bytes": 2496704041,
+      "parameter_size": "4.0B",
+      "quantization": "Q4_K_M",
+      "embedding_length": 2560,
+      "family": "qwen3",
+      "role": "primary local real-model baseline"
+    },
+    "generation_for_admission_attempt": {
+      "name": "qwen3:8b",
+      "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+      "size_bytes": 5225388164,
+      "parameter_size": "8.2B",
+      "quantization": "Q4_K_M",
+      "role": "reference profile generation model; not an embedding baseline"
+    }
+  },
+  "embedding_fingerprint": "8b5dffffa9f5477f8d0727a7b6b50e4b755e665a3ccb6ef0b500af46614a6b91",
+  "qdrant": {
+    "client": "1.20.0",
+    "mode_measured": "embedded local mode inside qdrant-client",
+    "server": "NOT RUN",
+    "hnsw_ef_configured": 128,
+    "hnsw_ef_applied_on_embedded": false,
+    "candidate_k": 24,
+    "evaluator_top_k": 10,
+    "production_top_k": 8
+  },
+  "python_packages_used": {
+    "httpx": "0.28.1",
+    "numpy": "2.5.3",
+    "pydantic": "2.14.4",
+    "portalocker": "3.2.0",
+    "grpcio": "1.85.3",
+    "jsonschema": "4.26.0",
+    "ruamel.yaml": "installed for the Hermes utils import; not a Runtime production pin change"
+  },
+  "sqlite": "3.45.1",
+  "httpx_advisory": {
+    "id": "SNYK-PYTHON-HTTPX-23352778",
+    "cve": "CVE-2026-142228",
+    "status": "OPEN",
+    "used_version": "0.28.1",
+    "remediation_in_this_change": "none",
+    "release_readiness": "BLOCKED"
+  },
+  "llama_server_rss_after_first_embedding_probe": {
+    "llama_server_rss_kb": 3161544,
+    "ollama_rss_kb": 34008,
+    "when": "after one cold-or-warm single-text embed of qwen3-embedding:4b, before the fixture scripts"
+  },
+  "qwen3_8b_rss_after_failed_probe": {
+    "llama_server_rss_kb": 5963836,
+    "ollama_rss_kb": 30596,
+    "probe": "one OwnerLLM extraction of memory-policy-v1 case a01 returned httpx.ReadTimeout at 30.048s"
+  },
+  "yarn_generation_stand_in": {
+    "reason": "Stock qwen3:8b served 40960. The in-repo default tag audit-qwen3-8b-yarn:64k was not installed. This is not an admission-quality fix.",
+    "q4": {
+      "local_tag": "p0-qwen3-8b-128k-q4:64k",
+      "digest": "2ed501b153b760dd28348e81adf24fe57319828cf4fe7b842af30584f96864cd",
+      "source": "hf.co/unsloth/Qwen3-8B-128K-GGUF:Q4_K_M",
+      "source_digest": "69ea1334deee8b1fce5c72af1f35e0c762f9d2a5137f5ccdbc46b144c50144e2",
+      "served_context_length": 65536,
+      "result": "OOM; searches 0 on all six smoke scenarios"
+    },
+    "q3": {
+      "local_tag": "p0-qwen3-8b-128k-q3:64k",
+      "digest": "25b5b7ac96909bfab0f342130bb687137fb967ed1b62c81eb9c82f399d021a62",
+      "source": "hf.co/unsloth/Qwen3-8B-128K-GGUF:Q3_K_M",
+      "source_digest": "d3d4408af1f9e462c2af4901a450c8a8cb29a45587f956fea3af966cc4c6e8ee",
+      "served_context_length": 65536,
+      "result": "one delivered search on direct-recall-exact-args with exact answer false; other scenarios did not search; further OOM kills"
+    }
+  }
+}
