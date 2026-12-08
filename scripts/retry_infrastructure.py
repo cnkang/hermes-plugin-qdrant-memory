@@ -26,6 +26,7 @@ ALLOWED_WORKFLOWS = frozenset(
         "Standalone compatibility",
         "Platform compatibility",
         "Shared destination security",
+        "Optional local embedding",
     }
 )
 
@@ -134,9 +135,33 @@ def _test_failures(log):
     return FAILED_TEST.findall(log)
 
 
+def _is_unacquired_runner_cancel(job):
+    """Detect hosted-runner capacity cancels that never started any step.
+
+    GitHub annotates these with "The job was not acquired by Runner of type
+    hosted even after multiple attempts". They leave conclusion=cancelled,
+    an empty runner name, and zero steps. Whole-run concurrency cancels are
+    excluded upstream because those runs conclude as cancelled, not failure.
+    """
+    if job.get("conclusion") != "cancelled":
+        return False
+    if job.get("runner_name"):
+        return False
+    if job.get("steps"):
+        return False
+    return True
+
+
 def classify_job(job, log):
     """Classify one failed job and state the evidence behind the decision."""
     name = job.get("name") or ""
+    if _is_unacquired_runner_cancel(job):
+        return {
+            "category": "UNACQUIRED_RUNNER",
+            "retryable": True,
+            "gate": False,
+            "basis": "Hosted runner never acquired; job cancelled with no steps",
+        }
     if name in GATE_JOBS:
         return {
             "category": "DEPENDENT_GATE",
@@ -276,7 +301,9 @@ def classify_run(repository, run, jobs, logs, *, enforce_attempt=True):
     if problem:
         return {**record, "decision": problem}
     failed = [job for job in jobs if job.get("conclusion") == "failure"]
-    if not failed:
+    unacquired = [job for job in jobs if _is_unacquired_runner_cancel(job)]
+    candidates = failed + unacquired
+    if not candidates:
         return {**record, "decision": "no_failed_jobs"}
     classifications = [
         {
@@ -284,7 +311,7 @@ def classify_run(repository, run, jobs, logs, *, enforce_attempt=True):
             "name": job.get("name"),
             **classify_job(job, logs.get(job.get("id"), "")),
         }
-        for job in failed
+        for job in candidates
     ]
     record["jobs"] = classifications
     substantive = [entry for entry in classifications if not entry["gate"]]

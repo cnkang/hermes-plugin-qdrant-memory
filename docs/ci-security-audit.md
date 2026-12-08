@@ -133,11 +133,12 @@ and p95 of completed runs.
 | Publish Runtime | 12 | 100% | 0% | 0% | 11 min | 14 min |
 | Latest Hermes compatibility | 12 | 92% | 8% | 0% | 1 min | 3 min |
 
-Cancellations are dominated by `concurrency: cancel-in-progress` on the
-`codex/**` dual lane, where a push and its pull request run the same matrix.
-Retaining both lanes is deliberate: it produces push-side and pull-request-side
-evidence for the same commit. The cost is a duplicate matrix, not a duplicate
-paid-service call, because the credentialed jobs are now `main`-only.
+Matrix workflows (`standalone`, `platform-compat`, `local-embedding`) now key
+concurrency by `github.head_ref || github.ref_name` so same-repo `codex/**`
+push and pull_request lanes share one group and `cancel-in-progress` drops the
+duplicate macOS matrix. Remaining red macOS checks are usually hosted arm64
+capacity cancels (`not acquired by Runner`), which the retry controller now
+treats as retryable when the run concludes as failure.
 
 The retry controller creates about 90 skipped runs per 30 days, one per
 completed run of the four watched workflows. A skipped job does not allocate a

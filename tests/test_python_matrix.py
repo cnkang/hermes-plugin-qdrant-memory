@@ -170,3 +170,14 @@ def test_ci_wheel_verifiers_target_their_distributions():
     # The verifier's default distribution is the plugin package.
     assert "--distribution" not in install_call
     assert "--require-distribution" in install_call
+
+
+def test_macos_matrix_workflows_share_branch_concurrency_keys():
+    """Same-repo push and pull_request must share one concurrency group per branch."""
+    parser = YAML(typ="safe")
+    expected = "${{ github.head_ref || github.ref_name }}"
+    for workflow_name in ("standalone.yml", "platform-compat.yml", "local-embedding.yml"):
+        document = parser.load((WORKFLOWS / workflow_name).read_text(encoding="utf-8"))
+        concurrency = document["concurrency"]
+        assert expected in concurrency["group"], workflow_name
+        assert concurrency["cancel-in-progress"] is True, workflow_name
