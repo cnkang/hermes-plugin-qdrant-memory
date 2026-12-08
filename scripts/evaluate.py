@@ -291,22 +291,66 @@ def search_at_depths(store, scope, query, *, production_first, set_phase=None):
     return results["production"], results["diagnostic"]
 
 
-def publish_json(path, text):
-    """Atomically replace an evidence file only after the complete JSON is durable."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    handle = tempfile.NamedTemporaryFile(
-        "w", encoding="utf-8", dir=path.parent, prefix=f".{path.name}.", suffix=".tmp", delete=False
-    )
-    temporary = Path(handle.name)
+def _fsync_directory(directory):
+    """Persist a rename on platforms that support directory descriptors."""
+    flags = getattr(os, "O_DIRECTORY", 0) | os.O_RDONLY
     try:
+        dir_fd = os.open(directory, flags)
+    except OSError:
+        # Windows and some sandboxed filesystems refuse directory descriptors.
+        return
+    try:
+        try:
+            os.fsync(dir_fd)
+        except OSError:
+            # Directory fsync is advisory; the atomic replace already succeeded.
+            return
+    finally:
+        os.close(dir_fd)
+
+
+def publish_json(path, text):
+    """Publish one complete evidence file without silently clobbering another run.
+
+    Concurrent evaluators targeting the same path fail instead of racing on
+    ``os.replace``. A deliberate rerun must remove or rename the previous report
+    first. After a successful replace, the parent directory is fsynced where the
+    platform supports it so a crash cannot lose the directory update.
+    """
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lock = path.with_name(path.name + ".publishing")
+    try:
+        lock_fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError as exc:
+        raise FileExistsError(f"Another evaluation is already publishing {path}") from exc
+    temporary = None
+    try:
+        if path.exists():
+            raise FileExistsError(f"Refusing to overwrite an existing evaluation report at {path}")
+        handle = tempfile.NamedTemporaryFile(
+            "w",
+            encoding="utf-8",
+            dir=path.parent,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        )
+        temporary = Path(handle.name)
         with handle:
             handle.write(text if text.endswith("\n") else text + "\n")
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(temporary, path)
+        temporary = None
+        _fsync_directory(path.parent)
     except BaseException:
-        temporary.unlink(missing_ok=True)
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
         raise
+    finally:
+        os.close(lock_fd)
+        lock.unlink(missing_ok=True)
 
 
 def evaluate(dataset, store, scope, *, candidate_depth=None):

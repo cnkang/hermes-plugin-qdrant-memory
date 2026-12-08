@@ -244,7 +244,7 @@ def main(argv=None):
             text = json.dumps(report, indent=2, ensure_ascii=False)
             if args.output:
                 publish_json(args.output, text)
-                print(json.dumps({"variants": summary, "out": args.output.name}))
+                print(json.dumps({"variants": summary, "out": str(args.output)}))
             else:
                 print(text)
         finally:
