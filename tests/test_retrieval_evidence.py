@@ -34,11 +34,14 @@ def test_embedding_override_rejects_nonlocal_or_nonorigin_values(endpoint):
 
 def test_isolated_embedding_does_not_resolve_active_profile_secrets(tmp_path, monkeypatch):
     """Build the explicit pipeline without loading secret scope or ambient proxies."""
+    from qdrant_memory import embedding as embedding_module
 
     def unexpected_secret(_name):
         raise AssertionError("The experiment accessed the active secret scope")
 
+    # Patch the provider's imported binding; config.secret alone would miss it.
     monkeypatch.setattr(config, "secret", unexpected_secret)
+    monkeypatch.setattr(embedding_module, "secret", unexpected_secret)
     assert evaluate.anonymous_loopback_url("http://[::1]:19184/") == "http://[::1]:19184"
     cfg, embedder = evaluate.evaluation_embedding(tmp_path, "http://127.0.0.1:19184")
     try:
@@ -47,6 +50,9 @@ def test_isolated_embedding_does_not_resolve_active_profile_secrets(tmp_path, mo
         assert "Authorization" not in embedder.client.headers
         assert not embedder.client.trust_env
         assert not embedder.client.follow_redirects
+        # The isolated pipeline must keep its null secret reader even if the
+        # module-level default binding later becomes active.
+        assert embedder.client.headers.get("Authorization") is None
     finally:
         embedder.close()
 
@@ -165,7 +171,7 @@ def test_distinct_metric_examples():
     assert shared.quality([{"id": "0"}], {"0"})["precision_at_5"] == 0.2
 
 
-def test_production_top8_and_diagnostic_top10_are_independent_requests():
+def test_production_top8_and_diagnostic_top10_are_independent_requests(monkeypatch):
     """Score actual top-8 and diagnostic top-10 rankings separately."""
     dataset = {
         "memories": [{"id": f"m{i}", "text": f"fact {i}"} for i in range(12)],
@@ -183,6 +189,17 @@ def test_production_top8_and_diagnostic_top10_are_independent_requests():
                 order = [0, 8, 1, 2, 3, 4, 5, 6, 7, 9]
             return [SimpleNamespace(id=self.rows[index][0], score=0.5) for index in order[:top_k]]
 
+    def timed_search_at_depths(store, scope, query, *, production_first, set_phase=None):
+        order = (("production", 8, 11.0), ("diagnostic", 10, 37.0))
+        results = {}
+        for name, depth, latency_ms in order if production_first else reversed(order):
+            if set_phase is not None:
+                set_phase(name)
+            hits = store.search(query, scope, top_k=depth)
+            results[name] = hits, latency_ms
+        return results["production"], results["diagnostic"]
+
+    monkeypatch.setattr(evaluate, "search_at_depths", timed_search_at_depths)
     store = DepthStore()
     output = evaluate.evaluate(dataset, store, Scope("audit", "test"), candidate_depth=24)
 
@@ -201,8 +218,10 @@ def test_production_top8_and_diagnostic_top10_are_independent_requests():
     assert output["depth_comparison"]["different_top_8_count"] == 1
     case = output["depth_comparison"]["cases"][0]
     assert case["production_top_8"] != case["diagnostic_top_10_prefix_8"]
-    assert output["search_latency_ms_p50"] is not None
-    assert output["diagnostic_search_latency_ms_p50"] is not None
+    assert output["search_latency_ms_p50"] == 11.0
+    assert output["diagnostic_search_latency_ms_p50"] == 37.0
+    # Copying production latency into the diagnostic field must not satisfy this test.
+    assert output["search_latency_ms_p50"] != output["diagnostic_search_latency_ms_p50"]
 
 
 def test_request_order_is_balanced_without_swapping_metric_sources():
@@ -307,6 +326,8 @@ def test_shared_production_and_diagnostic_are_distinct_transport_configurations(
         ("diagnostic-shared", 10, 26),
     }
     assert report["modes"] == report["profiles"]["diagnostic"]["modes"]
+    assert report["ranking_comparisons"]["private"]["different_top_8_count"] == 1
+    assert report["ranking_comparisons"]["shared"]["different_top_8_count"] == 1
     for mode in ("private", "shared"):
         production = report["profiles"]["production"]["modes"][mode]["quality"]
         diagnostic = report["modes"][mode]["quality"]
@@ -316,6 +337,9 @@ def test_shared_production_and_diagnostic_are_distinct_transport_configurations(
         assert "mrr" not in production
         assert diagnostic["mrr_at_8"] == 0
         assert diagnostic["mrr"] == diagnostic["mrr_at_10"] == 0.1
+        case = report["ranking_comparisons"][mode]["cases"][0]
+        assert case["production_top_8"] != case["diagnostic_top_8"]
+        assert not case["same_top_8"]
 
     args.profile = "production"
     initialized.clear()
@@ -349,7 +373,13 @@ def test_shared_scores_are_bounded(ids):
     assert scores["ndcg_at_5"] == 1 if ids == ["a", "b"] else scores["ndcg_at_5"] < 1
     assert scores["recall_at_1"] == int(bool(ids and ids[0] in {"a", "b"})) / 2
     assert scores["precision_at_3"] == len(set(ids[:3]) & {"a", "b"}) / 3
-    assert scores["mrr"] == shared.reciprocal_rank(ids, {"a", "b"})
+    # Expected MRR is calculated independently of reciprocal_rank().
+    expected_mrr = 0.0
+    for rank, identifier in enumerate(ids, 1):
+        if identifier in {"a", "b"}:
+            expected_mrr = 1 / rank
+            break
+    assert scores["mrr"] == expected_mrr
 
 
 @pytest.mark.parametrize("row", [None, {}, {"id": " "}, {"id": 5}])
@@ -392,3 +422,29 @@ def test_shared_measure_requires_saved_corpus_ids(rows, expected, error):
         result = shared.measure(dataset, invoke, True)["quality"]
         assert result == shared.quality(rows, {"saved-gold"})
         assert result["mrr"] == expected
+
+
+def test_publish_json_refuses_concurrent_or_existing_reports(tmp_path):
+    """Refuse to clobber a completed report or a second concurrent publisher."""
+    path = tmp_path / "nested" / "report.json"
+    evaluate.publish_json(path, '{"ok": true}')
+    assert path.read_text(encoding="utf-8") == '{"ok": true}\n'
+    with pytest.raises(FileExistsError, match="Refusing to overwrite"):
+        evaluate.publish_json(path, '{"other": true}')
+    racing = tmp_path / "nested" / "race.json"
+    lock = racing.with_name(racing.name + ".publishing")
+    lock.write_text("held", encoding="utf-8")
+    with pytest.raises(FileExistsError, match="already publishing"):
+        evaluate.publish_json(racing, '{"race": true}')
+    lock.unlink()
+    evaluate.publish_json(racing, '{"fresh": true}')
+    assert racing.read_text(encoding="utf-8") == '{"fresh": true}\n'
+
+
+def test_query_variant_summary_keeps_output_directory_components():
+    """CLI summaries must keep directory components of --output."""
+    import inspect
+
+    source = inspect.getsource(variants.main)
+    assert "str(args.output)" in source
+    assert "args.output.name" not in source

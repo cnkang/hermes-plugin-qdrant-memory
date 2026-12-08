@@ -381,6 +381,8 @@ def run(args):
                 "RSS is owner process only, excluding Ollama/Qdrant server, OS caches and children.",
                 "Host application UIs and Cloud authentication are not benchmarked.",
             ]
+            if "production" in result["profiles"] and "diagnostic" in result["profiles"]:
+                result["ranking_comparisons"] = ranking_comparisons(result["profiles"])
             return result
         finally:
             if args.qdrant_url:
@@ -419,7 +421,7 @@ def repeat_load(invoke, query, repeats):
 def measure(dataset, invoke, shared, *, top_k=DIAGNOSTIC_TOP_K):
     """Measure durable writes and cross-agent-equivalent retrieval against labels."""
     validate_dataset(dataset, permit_abstention=False)
-    identifiers, writes, searches, samples = {}, [], [], []
+    identifiers, writes, searches, samples, rankings = {}, [], [], [], []
     for i, memory in enumerate(dataset["memories"]):
         data = {"text": memory["text"]}
         if shared:
@@ -429,7 +431,7 @@ def measure(dataset, invoke, shared, *, top_k=DIAGNOSTIC_TOP_K):
         writes.append((time.perf_counter() - began) * 1000)
         identifiers[memory["id"]] = saved["id"]
     corpus_ids = validate_ids(list(identifiers.values()), "Saved memory IDs")
-    for query in dataset["queries"]:
+    for index, query in enumerate(dataset["queries"], 1):
         began = time.perf_counter()
         rows = checked(invoke("qdrant_memory_search", {"query": query["query"]}))["memories"]
         searches.append((time.perf_counter() - began) * 1000)
@@ -438,7 +440,16 @@ def measure(dataset, invoke, shared, *, top_k=DIAGNOSTIC_TOP_K):
         scores = quality(rows, {identifiers[key] for key in query["relevant_ids"]}, top_k=top_k)
         if any(row["id"] not in corpus_ids for row in rows):
             raise ValueError("Search returned an identity outside the evaluation corpus")
+        retrieved_ids = [row["id"] for row in rows]
         samples.append(scores)
+        rankings.append(
+            {
+                "query_index": index,
+                "query": query["query"],
+                "retrieved_ids": retrieved_ids,
+                "top_8": retrieved_ids[:PRODUCTION_TOP_K],
+            }
+        )
     return {
         "writes": timings(writes),
         "write_records_per_second": len(writes) / (sum(writes) / 1000),
@@ -446,7 +457,38 @@ def measure(dataset, invoke, shared, *, top_k=DIAGNOSTIC_TOP_K):
         "first_search_ms": searches[0],
         "subsequent_searches": timings(searches[1:]),
         "quality": {key: statistics.mean(row[key] for row in samples) for key in samples[0]},
+        "query_rankings": rankings,
     }
+
+
+def ranking_comparisons(profiles):
+    """Compare production and diagnostic top-eight IDs for every Shared Evaluation transport."""
+    production = profiles.get("production", {}).get("modes", {})
+    diagnostic = profiles.get("diagnostic", {}).get("modes", {})
+    comparisons = {}
+    for mode in sorted(set(production) & set(diagnostic)):
+        left = production[mode].get("query_rankings") or []
+        right = diagnostic[mode].get("query_rankings") or []
+        if len(left) != len(right):
+            raise ValueError("Shared Evaluation ranking lengths differ across profiles")
+        cases = []
+        for production_row, diagnostic_row in zip(left, right, strict=True):
+            production_top = list(production_row["top_8"])
+            diagnostic_top = list(diagnostic_row["top_8"])
+            cases.append(
+                {
+                    "query_index": production_row["query_index"],
+                    "query": production_row["query"],
+                    "production_top_8": production_top,
+                    "diagnostic_top_8": diagnostic_top,
+                    "same_top_8": production_top == diagnostic_top,
+                }
+            )
+        comparisons[mode] = {
+            "different_top_8_count": sum(not case["same_top_8"] for case in cases),
+            "cases": cases,
+        }
+    return comparisons
 
 
 def main():
