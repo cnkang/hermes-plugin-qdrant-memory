@@ -639,7 +639,7 @@ def run_hermes_chat(args, profile, prompt, env, work, log_path, gateway):
                 "--reasoning",
                 "none",
                 "--max-turns",
-                "4",
+                str(args.max_turns),
                 "--toolsets",
                 "skills,mcp-qmem",
                 "--in",
@@ -912,6 +912,7 @@ def main(argv=None):
     parser.add_argument("--model", default="audit-qwen3-8b-yarn:64k")
     parser.add_argument("--context", type=int, default=65536)
     parser.add_argument("--budget", type=int, default=95)
+    parser.add_argument("--max-turns", type=int, default=4)
     parser.add_argument("--case")
     parser.add_argument("--repetitions", type=int, default=1)
     parser.add_argument("--eager-tools", action="store_true")
@@ -942,6 +943,8 @@ def main(argv=None):
             parser.error("live evidence requires the POSIX Hermes gateway; rescoring is portable")
         if not args.host or (args.skill_mode != "none" and not args.skill):
             parser.error("live evidence requires --host and the selected --skill")
+        if args.max_turns < 1:
+            parser.error("--max-turns must be positive")
         if len(cases) != len(scenarios) or args.case not in (None, *cases) or args.repetitions < 1:
             parser.error("select a known case and a positive repetition count")
         selected = [cases[args.case]] if args.case else scenarios
@@ -969,6 +972,7 @@ def main(argv=None):
                 "arm": args.skill_mode,
                 "context": args.context,
                 "budget": args.budget,
+                "max_turns": args.max_turns,
                 "transport": "runtime-stdio-mcp",
                 "embedding": "loopback-constant",
                 "mcp_schema_delivery": "eager" if args.eager_tools else "host-default",
