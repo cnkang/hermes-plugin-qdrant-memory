@@ -3,7 +3,6 @@
 import argparse
 import hashlib
 import json
-import math
 import os
 import platform
 import queue
@@ -25,7 +24,16 @@ from qdrant_memory.quality_metrics import latency_summary
 from qdrant_memory.shared_client import call
 from qdrant_memory.shared_service import SharedOwner, load_policy
 from qdrant_memory.standalone import call_tool, open_runtime
-from scripts.evaluate import reciprocal_rank, validate_dataset, validate_ids
+from scripts.evaluate import (
+    CUTOFFS,
+    DIAGNOSTIC_TOP_K,
+    METRIC_SCHEMA_VERSION,
+    PRODUCTION_TOP_K,
+    binary_ndcg,
+    reciprocal_rank,
+    validate_dataset,
+    validate_ids,
+)
 
 
 def quality(rows, relevant, k=5):
@@ -39,18 +47,19 @@ def quality(rows, relevant, k=5):
         raise ValueError("Search results must be a sequence of objects with IDs")
     retrieved = [row.get("id") for row in rows]
     validate_ids(retrieved, "Search results")
-    top = retrieved[:k]
-    count = len(relevant.intersection(top))
-    dcg = sum(1 / math.log2(rank + 1) for rank, key in enumerate(top, 1) if key in relevant)
-    ideal = sum(1 / math.log2(rank + 1) for rank in range(1, min(k, len(relevant)) + 1))
-    return {
-        "recall_at_5": count / len(relevant),
-        "hit_rate_at_5": int(bool(count)),
-        "precision_at_5": count / k,
-        "mrr_at_5": reciprocal_rank(top, relevant),
-        "mrr": reciprocal_rank(retrieved, relevant),
-        "ndcg_at_5": dcg / ideal,
-    }
+    scores = {}
+    for cutoff in CUTOFFS:
+        top = retrieved[:cutoff]
+        count = len(relevant.intersection(top))
+        scores[f"recall_at_{cutoff}"] = count / len(relevant)
+        scores[f"hit_rate_at_{cutoff}"] = int(bool(count))
+        # Shared Evaluation has historically divided by the requested cutoff.
+        scores[f"precision_at_{cutoff}"] = count / cutoff
+        scores[f"mrr_at_{cutoff}"] = reciprocal_rank(top, relevant)
+        scores[f"ndcg_at_{cutoff}"] = binary_ndcg(retrieved, relevant, cutoff)
+    # Historical unqualified MRR is over the complete returned depth-10 ranking.
+    scores["mrr"] = reciprocal_rank(retrieved, relevant)
+    return scores
 
 
 def timings(samples):
@@ -182,6 +191,15 @@ def run(args):
             "dataset": args.dataset.name,
             "dataset_sha256": hashlib.sha256(args.dataset.read_bytes()).hexdigest(),
             "backend": "server" if args.qdrant_url else "embedded",
+            "metric_schema_version": METRIC_SCHEMA_VERSION,
+            "metric_cutoffs": list(CUTOFFS),
+            "search_depth": {
+                "production_default": PRODUCTION_TOP_K,
+                "requested_shared_depth": DIAGNOSTIC_TOP_K,
+                "candidate_depth": max(24, len(dataset["memories"])),
+                "legacy_mrr_semantics": "MRR over the full returned depth-10 ranking",
+                "legacy_precision_at_5_denominator": 5,
+            },
             "modes": {},
         }
         try:
@@ -201,7 +219,10 @@ def run(args):
                         "base_url": args.embedding_url,
                         "timeout_seconds": 120,
                     },
-                    "search": {"top_k": 10, "candidate_k": max(24, len(dataset["memories"]))},
+                    "search": {
+                        "top_k": DIAGNOSTIC_TOP_K,
+                        "candidate_k": max(24, len(dataset["memories"])),
+                    },
                 }
                 (home / "qdrant-memory.json").write_text(json.dumps(cfg))
                 with tempfile.TemporaryFile(mode="w+t") as init_diagnostics:
