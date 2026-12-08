@@ -18,12 +18,14 @@ and MRR@10 are 1/6. With the first match at rank nine, MRR@8 is zero and
 MRR@10 is 1/9. One relevant result from a one-record corpus gives Precision@5
 of 1 using the ordinary evaluator and 0.20 using the shared evaluator.
 
-Ordinary and query-variant reports score Recall, Hit Rate, Precision and MRR
-at K = 1, 3, 5, 8 and 10. The search asks for ten hits so K=10 is a real
-prefix of the candidate list. Production `top_k` is 8. The disposable profile
-sets that value, and the legacy `mrr` field equals `mrr_at_8`. K=10 is
-diagnostic. It is not the production comparison. Precision still uses
-min(K, corpus size) in these evaluators.
+Ordinary and query-variant reports score Recall, Hit Rate, Precision, MRR and
+binary nDCG at K = 1, 3, 5, 8 and 10. Field names are `recall_at_K`,
+`hit_rate_at_K`, `precision_at_K`, `mrr_at_K` and `ndcg_at_K`. The search asks
+for ten hits so K=10 is a real prefix of the candidate list. Production
+`top_k` is 8. The disposable profile sets that value, and the legacy `mrr`
+field equals `mrr_at_8`. `mrr_at_10` is MRR@10. K=10 is diagnostic. It is not
+the production comparison. Precision still uses min(K, corpus size) in these
+evaluators.
 
 Shared evaluation scores Recall, Precision, Hit Rate, binary nDCG and
 explicit MRR at five. Its search profile uses production `top_k` 8, so legacy

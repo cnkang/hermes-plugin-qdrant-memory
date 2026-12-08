@@ -9,12 +9,15 @@ Machine-readable copies live in
 `summary.csv` is the flat table. JSON files are the script output. Exact
 floats below are copied from those files.
 
-Open PR #178 (`cursor/align-retrieval-topk-8-0546`, head
-`7d588e7072f93e87e71abf3e2ce04be6c6d242fd`) also edits `scripts/evaluate.py`
-and `scripts/evaluate_query_variants.py` to score K=1, 3, 5, 8, and 10. That
-change sets legacy `mrr` to MRR@8 and searches at production `top_k` 8. This
-PR keeps the evaluator search depth at 10, keeps legacy `mrr` as MRR@10, and
-adds stage timing. The two diffs overlap and are not combined here.
+This branch includes PR #178's metric contract (head
+`7d588e7072f93e87e71abf3e2ce04be6c6d242fd`). Legacy `mrr` is MRR@8
+(`mrr_at_8`). MRR@10 is the separate field `mrr_at_10`. The search still
+requests ten hits, so K=10 is a prefix of that ranking. The disposable
+profile sets production `top_k` 8 and `candidate_k` 24. Stage timing and the
+warm repeat remain in this PR. The JSON files below were written when legacy
+`mrr` was still MRR@10: their `mrr` value equals `mrr_at_10`, and the cutoff
+list is stored as `metric_windows`. Where `mrr_at_8` and `mrr_at_10` differ,
+the production comparison is `mrr_at_8`. Those files stay historical evidence.
 
 ## Environment
 
@@ -35,17 +38,23 @@ adds stage timing. The two diffs overlap and are not combined here.
 | SQLite | 3.45.1 |
 | httpx | 0.28.1, advisory `SNYK-PYTHON-HTTPX-23352778` still open |
 
-Search settings for the retrieval scripts: evaluator requests `top_k=10`,
-`candidate_k=24`, `hnsw_ef=128`, `exact=false`, `min_score=null`,
-`rerank=false`. Embedded mode does not apply `hnsw_ef`
-(`hnsw_ef_applied=false`). Production `search.top_k` remains 8. Recall@8 is
-the prefix of the depth-10 ranking, not a second search.
+Search settings recorded in these JSON files: the evaluator requested
+`top_k=10`, with `candidate_k=24`, `hnsw_ef=128`, `exact=false`,
+`min_score=null`, and `rerank=false`. Embedded mode did not apply `hnsw_ef`
+(`hnsw_ef_applied=false`). Recall@8 in the tables is the prefix of that
+depth-10 ranking, not a second search. The current scripts still request ten
+hits and still use `candidate_k` 24. They now set the disposable profile's
+`top_k` to production 8. Qdrant is queried at `candidate_k`, then truncated
+to the requested depth, so this profile change does not rewrite the recorded
+rankings.
 
-`scripts/evaluate.py` now also records K=3 and K=8, binary nDCG at the same
-windows, stage wall times, and one warm repeat of the same queries. That is
-measurement wiring. It does not change `qdrant_memory` defaults. Precision in
-`evaluate.py` still divides by `min(K, corpus size)`. The query-variant
-script divides by K. Legacy `mrr` remains MRR@10.
+`scripts/evaluate.py` records K=1, 3, 5, 8 and 10, binary nDCG at those
+cutoffs, stage wall times, and one warm repeat of the same queries. That is
+measurement wiring. It does not change `qdrant_memory` defaults. Precision
+divides by `min(K, corpus size)` in both evaluators. On the 360-memory
+query-variant corpus that equals division by K, which is what the archived
+query-variant file used. Legacy `mrr` in the current scripts is MRR@8. The
+archived JSON `mrr` fields are still the MRR@10 values from the run.
 
 Percentiles are nearest-rank. A stage with `n=1` has p50 = p95 = p99 = max;
 that is the single sample, not a stable tail estimate. Completed retrieval

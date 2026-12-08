@@ -156,7 +156,10 @@ def test_retrieval_evaluation_handles_no_results():
     assert result["recall_at_8"] == 0
     assert result["recall_at_10"] == 0
     assert result["ndcg_at_8"] == 0
-    assert result["mrr"] == 0
+    assert result["mrr_at_8"] == result["mrr"] == 0
+    assert result["mrr_at_10"] == 0
+    assert result["production_top_k"] == 8
+    assert result["metric_cutoffs"] == [1, 3, 5, 8, 10]
 
 
 def test_series_summary_treats_zero_elapsed_time_as_unknown_throughput():
@@ -279,8 +282,10 @@ def test_retrieval_evaluation_reports_cutoffs_and_case_categories():
     assert result["precision_at_3"] == 0.5
     assert result["precision_at_5"] == pytest.approx(0.3)
     assert result["precision_at_8"] == pytest.approx(0.25)
-    assert result["mrr_at_8"] == pytest.approx(2 / 3)
+    assert result["mrr_at_8"] == result["mrr"] == pytest.approx(2 / 3)
+    assert result["mrr_at_10"] == pytest.approx(2 / 3)
     assert result["ndcg_at_8"] == pytest.approx(result["ndcg_at_10"])
-    assert result["mrr"] == pytest.approx(2 / 3)
+    assert result["production_top_k"] == 8
+    paraphrase = result["by_category"]["paraphrase"]
     assert result["by_category"]["multi-relevant"]["recall_at_1"] == 0.5
-    assert result["by_category"]["paraphrase"]["mrr"] == pytest.approx(1 / 3)
+    assert paraphrase["mrr"] == paraphrase["mrr_at_8"] == pytest.approx(1 / 3)

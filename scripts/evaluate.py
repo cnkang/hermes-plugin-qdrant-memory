@@ -14,21 +14,35 @@ from urllib.request import urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from qdrant_memory.config import embedding_config, load_config
+from qdrant_memory.config import DEFAULTS, embedding_config, load_config
 from qdrant_memory.embedding import build_embedder
 from qdrant_memory.models import Scope, normalize, payload, point_id
 from qdrant_memory.percentiles import nearest_rank
 from qdrant_memory.qdrant_store import QdrantStore, build_client
 from qdrant_memory.quality_metrics import latency_summary
 
-# Production search.top_k is 8. The evaluator still requests a depth-10 ranking
-# and scores that ranking at every window below, including the production cutoff.
-CUTOFFS = (1, 3, 5, 8, 10)
-METRIC_FIELDS = tuple(
-    f"{metric}_at_{k}"
-    for k in CUTOFFS
-    for metric in ("recall", "hit_rate", "precision", "mrr", "ndcg")
-) + ("mrr",)
+# Headline comparisons, including legacy mrr, use the production search defaults.
+PRODUCTION_TOP_K = DEFAULTS["search"]["top_k"]
+PRODUCTION_CANDIDATE_K = DEFAULTS["search"]["candidate_k"]
+# K=10 stays reportable from a deeper ranking. It is not the production comparison.
+METRIC_CUTOFFS = (1, 3, 5, 8, 10)
+
+
+def disposable_search_settings():
+    """Return the production search depth and candidate depth."""
+    return {"top_k": PRODUCTION_TOP_K, "candidate_k": PRODUCTION_CANDIDATE_K}
+
+
+def metric_fields():
+    """List aggregate metric names. Legacy mrr is the production cutoff."""
+    fields = [
+        f"{name}_at_{k}"
+        for name in ("recall", "precision", "hit_rate", "mrr")
+        for k in METRIC_CUTOFFS
+    ]
+    fields.extend(f"ndcg_at_{k}" for k in METRIC_CUTOFFS)
+    fields.append("mrr")
+    return fields
 
 
 def dataset_rows(dataset, field):
@@ -112,6 +126,26 @@ def binary_ndcg(retrieved, relevant, k):
     dcg = sum(1 / math.log2(rank + 1) for rank, key in enumerate(top, 1) if key in relevant)
     ideal = sum(1 / math.log2(rank + 1) for rank in range(1, min(k, len(relevant)) + 1))
     return dcg / ideal if ideal else 0.0
+
+
+def score_ranking(retrieved, relevant, corpus_size=None):
+    """Score one labeled ranking. Legacy ``mrr`` is MRR at production ``top_k``."""
+    relevant = set(relevant)
+    if not relevant:
+        raise ValueError("Ranking metrics require nonempty relevance labels")
+    sample = {}
+    for cutoff in METRIC_CUTOFFS:
+        window = retrieved[:cutoff]
+        matched = relevant.intersection(window)
+        sample[f"recall_at_{cutoff}"] = len(matched) / len(relevant)
+        sample[f"hit_rate_at_{cutoff}"] = int(bool(matched))
+        if corpus_size is not None:
+            # min(K, corpus size), not K. Shared evaluation divides by K.
+            sample[f"precision_at_{cutoff}"] = len(matched) / min(cutoff, corpus_size)
+        sample[f"mrr_at_{cutoff}"] = reciprocal_rank(window, relevant)
+        sample[f"ndcg_at_{cutoff}"] = binary_ndcg(retrieved, relevant, cutoff)
+    sample["mrr"] = sample[f"mrr_at_{PRODUCTION_TOP_K}"]
+    return sample
 
 
 def series_summary(values):
@@ -271,7 +305,8 @@ def evaluate(dataset, store, scope):
     samples, abstentions, latencies = [], [], []
     for query in dataset["queries"]:
         started = time.monotonic()
-        hits = store.search(query["query"], scope, top_k=10)
+        # Ask for every documented cutoff. Production comparison still slices at K=8.
+        hits = store.search(query["query"], scope, top_k=max(METRIC_CUTOFFS))
         latencies.append((time.monotonic() - started) * 1000)
         retrieved = ranked_memory_ids(hits, names)
         relevant = set(query["relevant_ids"])
@@ -285,16 +320,10 @@ def evaluate(dataset, store, scope):
                 }
             )
             continue
-        sample = {"category": query.get("category") or "uncategorized"}
-        for k in CUTOFFS:
-            matched = relevant.intersection(retrieved[:k])
-            sample[f"recall_at_{k}"] = len(matched) / len(relevant)
-            sample[f"hit_rate_at_{k}"] = int(bool(matched))
-            # Legacy denominator: min(K, corpus size), not K. Shared eval uses K.
-            sample[f"precision_at_{k}"] = len(matched) / min(k, len(rows))
-            sample[f"mrr_at_{k}"] = reciprocal_rank(retrieved[:k], relevant)
-            sample[f"ndcg_at_{k}"] = binary_ndcg(retrieved, relevant, k)
-        sample["mrr"] = sample["mrr_at_10"]
+        sample = {
+            "category": query.get("category") or "uncategorized",
+            **score_ranking(retrieved, relevant, corpus_size=len(rows)),
+        }
         samples.append(sample)
     latencies.sort()
 
@@ -304,7 +333,7 @@ def evaluate(dataset, store, scope):
             "queries": len(items),
             **{
                 metric: sum(item[metric] for item in items) / len(items) if items else None
-                for metric in METRIC_FIELDS
+                for metric in metric_fields()
             },
         }
 
@@ -351,9 +380,9 @@ def evaluate(dataset, store, scope):
         "upsert_wall_ms": upsert_ms,
         "upsert_docs": len(rows),
         "upsert_docs_per_s": (len(rows) / (upsert_ms / 1000)) if upsert_ms else None,
-        "ranking_depth": 10,
-        "production_top_k": 8,
-        "metric_windows": list(CUTOFFS),
+        "ranking_depth": max(METRIC_CUTOFFS),
+        "production_top_k": PRODUCTION_TOP_K,
+        "metric_cutoffs": list(METRIC_CUTOFFS),
         "latency_method": (
             "nearest-rank p50/p95/p99 over per-query first-pass search wall time; "
             "max is the largest sample; a raised error aborts the run instead of "
@@ -410,7 +439,7 @@ def main(argv=None):
     validate_dataset(dataset)
     with tempfile.TemporaryDirectory(prefix="hermes-qdrant-evaluation-") as home:
         cfg = load_config(
-            home, {"qdrant": {"mode": "embedded"}, "search": {"top_k": 10, "candidate_k": 24}}
+            home, {"qdrant": {"mode": "embedded"}, "search": disposable_search_settings()}
         )
         pipeline = embedding_config(cfg)
         inner = build_embedder(None, cfg)
@@ -433,7 +462,11 @@ def main(argv=None):
             try:
                 for query in dataset["queries"]:
                     started = time.monotonic()
-                    store.search(query["query"], Scope("evaluation", "hermes"), top_k=10)
+                    store.search(
+                        query["query"],
+                        Scope("evaluation", "hermes"),
+                        top_k=max(METRIC_CUTOFFS),
+                    )
                     repeat.append((time.monotonic() - started) * 1000)
                 warm_repeat = series_summary(repeat)
                 warm_repeat["status"] = "complete"
@@ -466,7 +499,7 @@ def main(argv=None):
                 warm_repeat_search=warm_repeat,
                 search_config={
                     "mode": cfg["qdrant"]["mode"],
-                    "requested_top_k": 10,
+                    "requested_top_k": max(METRIC_CUTOFFS),
                     "configured_top_k": cfg["search"]["top_k"],
                     "candidate_k": cfg["search"]["candidate_k"],
                     "hnsw_ef": cfg["search"]["hnsw_ef"],
@@ -482,8 +515,9 @@ def main(argv=None):
                 dataset=str(args.dataset.name),
                 note=(
                     "Synthetic labeled retrieval cases; results are not a production recall "
-                    "guarantee. Recall@8 is the prefix of this evaluator's depth-10 ranking. "
-                    "Production top_k remains 8. Embedded mode does not apply hnsw_ef. "
+                    "guarantee. Legacy mrr is MRR at production top_k. MRR@10 is mrr_at_10. "
+                    "The search requests ten hits so K=10 is a real prefix of that ranking. "
+                    "Embedded mode does not apply hnsw_ef. "
                     "model_resident_before_initialize is a snapshot of /api/ps taken "
                     "immediately before initialize. It is not a lock: another process can "
                     "load or unload the model before the probe runs. Treat a false value as "
