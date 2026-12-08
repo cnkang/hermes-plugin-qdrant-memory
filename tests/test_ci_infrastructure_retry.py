@@ -260,7 +260,7 @@ def capacity_annotations(identifier=12):
 
 
 def test_unacquired_runner_cancel_is_retryable():
-    """macOS capacity cancels with annotation evidence authorize a rerun."""
+    """Capacity-cancelled macOS jobs with annotation evidence authorize a rerun."""
     plan = classify_run(
         REPOSITORY,
         fixture_run(),
