@@ -5,6 +5,8 @@
 - Measure retrieval quality using independent production top-8 and diagnostic
   top-10 requests. Shared Evaluation reports both profiles separately and
   retains its historical depth-10 metrics and precision denominator.
+- Recognize Slack app and SendGrid credential literals. Screen search arguments
+  before sending them from private tools, Shared Owner, or remote clients.
 
 - Invalidate private Hermes recall when a local memory mutation starts. A new
   background retrieval can populate the cache once the current data is readable.

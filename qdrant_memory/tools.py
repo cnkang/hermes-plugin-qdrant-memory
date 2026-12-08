@@ -1,5 +1,6 @@
 """Small memory tool surface; caller scope cannot be overridden by tool arguments."""
 
+from .credential_detector import reject_credential_content
 from .models import payload
 
 MAX_ARGUMENT_BYTES = 65536
@@ -72,6 +73,7 @@ def dispatch(runtime, name, args, scope, session_id):
     validate_arguments(name, args)
     with runtime.lock:
         if name == "qdrant_memory_search":
+            reject_credential_content(args)
             filters = {"category": args["category"]} if args.get("category") else None
             return {
                 "memories": [

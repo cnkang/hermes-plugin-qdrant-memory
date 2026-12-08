@@ -16,6 +16,7 @@ from qdrant_memory.tools import dispatch
 
 from .helpers import LLM, runtime
 from .standalone.test_device_grants import grant
+from .test_credential_detector import SENDGRID_FIXTURE, SLACK_APP_FIXTURE
 from .test_provider import provider
 
 CANARY = "QmemFixture-Only-7351"
@@ -54,13 +55,20 @@ def test_private_and_shared_mutations_are_rejected_before_plans(service, monkeyp
         raise AssertionError("Rejected input reached embedding")
 
     monkeypatch.setattr(service.store.embedder, "embed_documents", unexpected_embedding)
+    monkeypatch.setattr(service.store.embedder, "embed_query", unexpected_embedding)
     for method, args in [
+        ("qdrant_memory_search", {"query": SECRET}),
+        ("qdrant_memory_search", {"query": SLACK_APP_FIXTURE}),
+        ("qdrant_memory_search", {"query": "deployment note", "category": SENDGRID_FIXTURE}),
         ("qdrant_memory_add", {"text": SECRET}),
+        ("qdrant_memory_add", {"text": SENDGRID_FIXTURE}),
         ("qdrant_memory_update", {"id": saved["id"], "text": SECRET}),
     ]:
         with pytest.raises(CredentialContentError, match=CREDENTIAL_REJECTED):
             dispatch(service, method, args, SCOPE, "test")
     for method, args in [
+        ("qdrant_memory_search", {"query": SLACK_APP_FIXTURE}),
+        ("qdrant_memory_add", {"text": SENDGRID_FIXTURE, "request_id": "provider-refused"}),
         ("qdrant_memory_add", {"text": SECRET, "request_id": "refused"}),
         (
             "qdrant_memory_update",
@@ -79,6 +87,9 @@ def test_private_and_shared_mutations_are_rejected_before_plans(service, monkeyp
     assert service.store.get(saved["id"], SCOPE).payload["text"] == "Use cats."
     assert service.store.count() == 2
     assert CANARY not in caplog.text
+    for value in (SLACK_APP_FIXTURE, SENDGRID_FIXTURE):
+        assert value not in caplog.text
+        assert value not in "\n".join(service.ledger.db.iterdump())
     _assert_absent(service.ledger)
 
 
@@ -162,6 +173,15 @@ def test_remote_requests_are_declined_before_http_client_construction(monkeypatc
                 "t" * 40,
                 "qdrant_memory_add",
                 {"text": SECRET, "request_id": "remote-test"},
+            )
+        )
+    with pytest.raises(RemoteRequestNotSent, match=CREDENTIAL_REJECTED):
+        asyncio.run(
+            call_remote(
+                "https://memory.test/mcp",
+                "t" * 40,
+                "qdrant_memory_search",
+                {"query": SLACK_APP_FIXTURE},
             )
         )
     with pytest.raises(RemoteRequestNotSent, match=CREDENTIAL_REJECTED):
