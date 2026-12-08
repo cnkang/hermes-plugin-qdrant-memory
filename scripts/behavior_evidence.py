@@ -597,12 +597,13 @@ def configure_host(args, root, profile, destination):
     if args.credential_guard:
         command = shlex.join([sys.executable, "-m", "qdrant_memory.hermes_credential_guard"])
         config["hooks"] = {
-            "pre_llm_call": [{"command": command}],
+            "pre_llm_call": [{"command": command, "fail_closed": True, "timeout": 3}],
             "pre_tool_call": [
                 {
                     "matcher": r"^(?:tool_call|.*qdrant_memory_\w+)$",
                     "command": command,
                     "fail_closed": True,
+                    "timeout": 3,
                 }
             ],
         }

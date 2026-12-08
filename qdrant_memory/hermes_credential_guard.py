@@ -23,7 +23,11 @@ def verdict(event):
         value = event.get("tool_input")
     else:
         return {}
-    if contains_credential(value):
+    # A tool may pass the label and value as separate JSON fields.
+    structured = kind == "pre_tool_call" and isinstance(value, dict)
+    if contains_credential(value) or (
+        structured and contains_credential(json.dumps(value, ensure_ascii=False))
+    ):
         result = {"action": "block", "message": BLOCK_MESSAGE}
         if kind == "pre_llm_call":
             result["retain_prompt"] = False

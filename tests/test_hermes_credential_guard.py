@@ -31,6 +31,7 @@ from qdrant_memory.hermes_credential_guard import BLOCK_MESSAGE
             },
             True,
         ),
+        ("pre_tool_call", {"tool_input": {"password": "Fixture-Only-7351"}}, True),
         ("pre_llm_call", {"extra": {"user_message": "Get the Cedar deployment notes."}}, False),
     ],
 )

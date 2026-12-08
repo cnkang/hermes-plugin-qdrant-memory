@@ -180,18 +180,21 @@ Hermes's normal consent flow.
 hooks:
   pre_llm_call:
     - command: "/path/to/python -m qdrant_memory.hermes_credential_guard"
+      fail_closed: true
+      timeout: 3
   pre_tool_call:
     - matcher: '^(?:tool_call|.*qdrant_memory_\w+)$'
       command: "/path/to/python -m qdrant_memory.hermes_credential_guard"
       fail_closed: true
+      timeout: 3
 ```
 
 The hooks block recognized credential literals and return a constant reply.
-The pre-model hook follows Hermes's fail-open behavior if its process fails.
-Hermes builds that support `retain_prompt: false` omit the rejected prompt from
-transcript display metadata. Older builds still withhold it from inference but
-may retain it for display. The Runtime also checks search text before
-embedding and checks writes before durable admission.
+For a fail-closed policy, use a Hermes build that supports `fail_closed` on
+`pre_llm_call` and honors `retain_prompt: false`. Older builds can continue after
+a hook failure and may retain blocked prompts in transcript display metadata.
+The Runtime also checks search text before embedding and checks writes
+before durable admission.
 
 - [DSH integration status and setup](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/dsh-integration.md)
 - [WorkBuddy Connector](https://github.com/cnkang/qdrant-memory-mcp/blob/main/integrations/workbuddy/README.md)
