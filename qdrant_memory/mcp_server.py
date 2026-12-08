@@ -4,7 +4,7 @@ import json
 
 from .retry import safe_error
 from .standalone import call_tool, open_runtime
-from .tools import schemas
+from .tools import MemoryNotFoundError, schemas
 
 
 def create_server(runtime, *, tool_schemas=schemas, invoke_tool=None):
@@ -12,8 +12,22 @@ def create_server(runtime, *, tool_schemas=schemas, invoke_tool=None):
     call = invoke_tool or (lambda name, arguments: call_tool(runtime, name, arguments))
 
     def invoke(name, arguments):
-        """Explain an empty exact category match to conversational callers."""
-        result = call(name, arguments)
+        """Return bounded recovery guidance alongside the authoritative result."""
+        try:
+            result = call(name, arguments)
+        except MemoryNotFoundError as exc:
+            return {
+                "error": {**safe_error(exc), "reason": "memory_not_found"},
+                "hint": "No write occurred. Search for the memory and use the exact returned id.",
+            }
+        if name == "qdrant_memory_search" and result.get("memories"):
+            return {
+                **result,
+                "hint": (
+                    "Search only reads memory. If the user requested a change, call update or "
+                    "delete with the exact matching id and wait for its receipt."
+                ),
+            }
         if (
             name == "qdrant_memory_search"
             and arguments.get("category")

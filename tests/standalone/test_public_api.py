@@ -243,9 +243,18 @@ def test_official_inprocess_client_scoped_tools_and_path_denial(profile):
                 assert "retry the same query without category" in filtered["hint"]
                 result = await client.call_tool("qdrant_memory_search", query)
                 assert not result.model_dump(by_alias=True)["isError"]
-                assert [row["id"] for row in json.loads(result.content[0].text)["memories"]] == [
-                    identifier
-                ]
+                search = json.loads(result.content[0].text)
+                assert [row["id"] for row in search["memories"]] == [identifier]
+                assert "wait for its receipt" in search["hint"]
+                for name, arguments in (
+                    ("qdrant_memory_update", {"id": "missing", "text": "SDK update"}),
+                    ("qdrant_memory_delete", {"id": "missing"}),
+                ):
+                    result = await client.call_tool(name, arguments)
+                    assert result.model_dump(by_alias=True)["isError"]
+                    refused = json.loads(result.content[0].text)
+                    assert refused["error"]["reason"] == "memory_not_found"
+                    assert "No write occurred" in refused["hint"]
                 assert not (
                     await client.call_tool(
                         "qdrant_memory_update", {"id": identifier, "text": "SDK update"}

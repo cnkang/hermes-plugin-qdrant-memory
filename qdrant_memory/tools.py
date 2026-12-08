@@ -5,6 +5,10 @@ from .models import payload
 MAX_ARGUMENT_BYTES = 65536
 
 
+class MemoryNotFoundError(ValueError):
+    """The supplied ID does not resolve within the caller's memory scope."""
+
+
 def validate_arguments(name, args, catalogue=None):
     """Bound all tool strings before normalization, hashing, embedding or storage."""
     definition = next((item for item in (catalogue or schemas()) if item["name"] == name), None)
@@ -97,7 +101,7 @@ def dispatch(runtime, name, args, scope, session_id):
         # An ID is not authorization: retrieve and check scope before preparing a mutation.
         old = runtime.store.get(args["id"], scope)
         if old is None:
-            raise ValueError("Memory ID not found in caller scope")
+            raise MemoryNotFoundError("Memory ID not found in caller scope")
         if name == "qdrant_memory_delete":
             key = runtime.operation(
                 str(old.id),

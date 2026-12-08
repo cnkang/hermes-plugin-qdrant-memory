@@ -78,6 +78,13 @@ _ASSIGNMENT = re.compile(
     r"|\"[^\"\r\n]{1,512}\"|'[^'\r\n]{1,512}'|`[^`\r\n]{1,512}`"
     r"|[^\s,;]{1,512})"
 )
+# Agent-written facts also use a credential label followed directly by a quoted value.
+_LABELED_QUOTED_TOKEN = re.compile(
+    r"\b(?:api[_ -]?key|access[_ -]?token|refresh[_ -]?token|"
+    r"client[_ -]?secret|secret[_ -]?key|password|passphrase)\b[ \t]+"
+    r"(?P<value>\"[^\"\s]{8,512}\"|'[^'\s]{8,512}'|`[^`\s]{8,512}`)",
+    re.IGNORECASE,
+)
 # The alphabet and length are specific to the value, but are not unique to AWS.
 _AWS_SECRET_VALUE = re.compile(r"[A-Za-z0-9/+=]{40}")
 _REFERENCE = re.compile(
@@ -182,6 +189,10 @@ def credential_reason(text):
         return "url_credentials"
     if any(_has_authorization_literal(match) for match in _AUTH.finditer(text)):
         return "authorization_header"
+    for match in _LABELED_QUOTED_TOKEN.finditer(assignment_text):
+        value, _ = _literal(match["value"])
+        if any(char.isalpha() for char in value) and any(char.isdigit() for char in value):
+            return "credential_assignment"
     for match in _ASSIGNMENT.finditer(assignment_text):
         value, quoted = _literal(match["value"])
         if len(value) < (4 if quoted else 8):

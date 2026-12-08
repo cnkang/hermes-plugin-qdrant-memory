@@ -56,6 +56,7 @@ def test_private_and_shared_mutations_are_rejected_before_plans(service, monkeyp
     monkeypatch.setattr(service.store.embedder, "embed_documents", unexpected_embedding)
     for method, args in [
         ("qdrant_memory_add", {"text": SECRET}),
+        ("qdrant_memory_add", {"text": f'Synthetic API key "{CANARY}" for staging.'}),
         ("qdrant_memory_update", {"id": saved["id"], "text": SECRET}),
     ]:
         with pytest.raises(CredentialContentError, match=CREDENTIAL_REJECTED):
