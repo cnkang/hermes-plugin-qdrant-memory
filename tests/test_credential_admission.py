@@ -16,6 +16,7 @@ from qdrant_memory.tools import dispatch
 
 from .helpers import LLM, runtime
 from .standalone.test_device_grants import grant
+from .test_credential_detector import SENDGRID_FIXTURE, SLACK_APP_FIXTURE
 from .test_provider import provider
 
 CANARY = "QmemFixture-Only-7351"
@@ -57,7 +58,9 @@ def test_private_and_shared_tools_reject_credentials_before_embedding(service, m
     monkeypatch.setattr(service.store.embedder, "embed_query", unexpected_embedding)
     for method, args in [
         ("qdrant_memory_search", {"query": SECRET}),
+        ("qdrant_memory_search", {"query": SLACK_APP_FIXTURE}),
         ("qdrant_memory_add", {"text": SECRET}),
+        ("qdrant_memory_add", {"text": SENDGRID_FIXTURE}),
         ("qdrant_memory_add", {"text": f'Synthetic API key "{CANARY}" for staging.'}),
         ("qdrant_memory_update", {"id": saved["id"], "text": SECRET}),
     ]:

@@ -7,12 +7,23 @@ import pytest
 from qdrant_memory.credential_detector import credential_reason
 
 PEM_MARKER = "-----" + "BEGIN PRIVATE KEY-----"
+SLACK_APP_FIXTURE = "-".join(("xapp", "1", "A0000000000", "1234567890123", "0123456789abcdef" * 4))
+SENDGRID_FIXTURE = ".".join(("SG", "FixtureOnly" * 2, ("FixtureOnly" * 4)[:43]))
 
 
 @pytest.mark.parametrize(
     ("text", "reason"),
     [
         ("A local fixture has ghp_FixtureNotValid00000000000000001.", "structured_token"),
+        (f"({SLACK_APP_FIXTURE})", "structured_token"),
+        (f"Rotating fixture is xoxe.{SLACK_APP_FIXTURE}.", "structured_token"),
+        (f"Test fixture {SENDGRID_FIXTURE}.", "structured_token"),
+        ("Use the Slack xapp- prefix for this application.", None),
+        ("See SG.docs.api-guide for the deployment note.", None),
+        (SLACK_APP_FIXTURE.rsplit("-", 1)[0] + "-example", None),
+        (SENDGRID_FIXTURE[:-1], None),
+        ("embedded_" + SLACK_APP_FIXTURE, None),
+        (SENDGRID_FIXTURE + "extra", None),
         ("The password is 'fixture-only word pair'.", "credential_assignment"),
         ("测试令牌：‘FixtureOnly#72mX’。", "credential_assignment"),
         ("Use https://fixture-user:Fixture%21Only7@sample.example.invalid.", "url_credentials"),
