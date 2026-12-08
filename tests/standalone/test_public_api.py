@@ -233,9 +233,19 @@ def test_official_inprocess_client_scoped_tools_and_path_denial(profile):
                 result = await client.call_tool("qdrant_memory_add", {"text": "SDK memory fact"})
                 identifier = json.loads(result.content[0].text)["id"]
                 assert not result.model_dump(by_alias=True)["isError"]
-                assert not (
-                    await client.call_tool("qdrant_memory_search", {"query": "SDK memory fact"})
-                ).model_dump(by_alias=True)["isError"]
+                query = {"query": "SDK memory fact"}
+                result = await client.call_tool(
+                    "qdrant_memory_search", {**query, "category": "unknown"}
+                )
+                assert not result.model_dump(by_alias=True)["isError"]
+                filtered = json.loads(result.content[0].text)
+                assert filtered["memories"] == []
+                assert "retry the same query without category" in filtered["hint"]
+                result = await client.call_tool("qdrant_memory_search", query)
+                assert not result.model_dump(by_alias=True)["isError"]
+                assert [row["id"] for row in json.loads(result.content[0].text)["memories"]] == [
+                    identifier
+                ]
                 assert not (
                     await client.call_tool(
                         "qdrant_memory_update", {"id": identifier, "text": "SDK update"}

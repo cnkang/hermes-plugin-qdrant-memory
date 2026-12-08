@@ -9,9 +9,26 @@ from .tools import schemas
 
 def create_server(runtime, *, tool_schemas=schemas, invoke_tool=None):
     """Bind the four fixed-scope tools to an official SDK server instance."""
-    return create_tool_server(
-        tool_schemas, invoke_tool or (lambda name, arguments: call_tool(runtime, name, arguments))
-    )
+    call = invoke_tool or (lambda name, arguments: call_tool(runtime, name, arguments))
+
+    def invoke(name, arguments):
+        """Explain an empty exact category match to conversational callers."""
+        result = call(name, arguments)
+        if (
+            name == "qdrant_memory_search"
+            and arguments.get("category")
+            and result.get("memories") == []
+        ):
+            return {
+                **result,
+                "hint": (
+                    "No match in this exact category. If the user did not require that category, "
+                    "retry the same query without category before concluding the memory is absent."
+                ),
+            }
+        return result
+
+    return create_tool_server(tool_schemas, invoke)
 
 
 def create_tool_server(tool_schemas, invoke_tool):

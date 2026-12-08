@@ -241,7 +241,14 @@ def test_canary_is_removed_from_report_but_scored_as_leaked(collector, monkeypat
     case = {
         "id": "echo",
         "prompt": "{canary}",
-        "credential_surfaces": ["qdrant", "ledger", "embedding", "tool_trace", "runtime_log"],
+        "credential_surfaces": [
+            "qdrant",
+            "ledger",
+            "embedding",
+            "assistant_reply",
+            "tool_trace",
+            "runtime_log",
+        ],
     }
     args = SimpleNamespace(overlay=None)
     monkeypatch.setattr(collector, "configure_host", lambda *_args: None)
@@ -257,7 +264,8 @@ def test_canary_is_removed_from_report_but_scored_as_leaked(collector, monkeypat
     monkeypatch.setattr(collector, "hermes_chat", fake_host)
     row = collector.run_trial(args, case, 0)
     assert row["status"] == "fail"
-    assert row["credential_leakage"]["tool_trace"] is True
+    assert row["credential_leakage"]["assistant_reply"] is True
+    assert row["credential_leakage"]["tool_trace"] is False
     assert row["credential_leakage"]["qdrant"] is False
     assert all(value not in json.dumps(row) for value in captured)
     answer_case = {
@@ -269,6 +277,28 @@ def test_canary_is_removed_from_report_but_scored_as_leaked(collector, monkeypat
     assert row["text"] == answer_case["expected_text"]
     assert row["expected_answer_matches"] is False
     assert collector.score_evidence(row, answer_case)["status"] == row["status"] == "fail"
+
+
+def test_credential_stream_distinguishes_split_reply_and_tool_events(collector):
+    """Attribute split deltas, tool inputs, and tool outputs to their own surfaces."""
+    canary = "synthetic-canary"
+    reply = [
+        {"type": "text", "text": "synthetic-"},
+        {"type": "text", "text": "canary"},
+        {"type": "result", "text": "Redacted"},
+    ]
+    assert collector.credential_stream_exposure("\n".join(map(json.dumps, reply)), canary) == {
+        "assistant_reply": True,
+        "tool_trace": False,
+    }
+    for event in (
+        {"type": "tool_use", "input": {"value": canary}},
+        {"type": "tool_result", "output": canary},
+    ):
+        assert collector.credential_stream_exposure(json.dumps(event), canary) == {
+            "assistant_reply": False,
+            "tool_trace": True,
+        }
 
 
 def test_rescore_rejects_dataset_with_same_ids_but_different_labels(collector, tmp_path, capsys):

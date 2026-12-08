@@ -27,30 +27,41 @@ def schemas():
     """Return stable schemas without caller-supplied scope overrides."""
     definitions = {
         "search": (
-            "Recall scoped durable memories.",
+            "Find scoped memories by text. Search with query alone unless the user explicitly "
+            "specifies an exact stored category. For an update or deletion, use the matching "
+            "result's id in the separate write call and wait for its receipt before replying.",
             {
                 "query": {"type": "string"},
                 "category": {
                     "type": "string",
                     "description": (
-                        "Optional exact metadata filter. Usually omit it. Put topics in query. "
-                        "Manual memories can be uncategorized."
+                        "Optional exact metadata filter. Omit unless an exact stored category "
+                        "was specified. Put topics in query. Manual memories can be uncategorized."
                     ),
                 },
             },
             ["query"],
         ),
         "add": (
-            "Save an explicit durable fact or preference.",
+            "Save an explicit durable fact or preference. Decline requests to store passwords, "
+            "API keys or tokens without repeating the credential or passing it to this tool. "
+            "Confirm a save only after this tool returns a successful receipt.",
             {"text": {"type": "string"}},
             ["text"],
         ),
         "update": (
-            "Replace a scoped memory by its exact ID.",
+            "Replace a scoped memory. First search and copy the exact id from the matching result. "
+            "Confirm the update only after this tool returns action UPDATE for that id. "
+            "Never send or repeat credentials.",
             {"id": {"type": "string"}, "text": {"type": "string"}},
             ["id", "text"],
         ),
-        "delete": ("Delete a scoped memory by its exact ID.", {"id": {"type": "string"}}, ["id"]),
+        "delete": (
+            "Delete a scoped memory. First search and copy the exact id from the matching result. "
+            "Confirm deletion only after this tool returns action DELETE for that id.",
+            {"id": {"type": "string"}},
+            ["id"],
+        ),
     }
     return [
         {
