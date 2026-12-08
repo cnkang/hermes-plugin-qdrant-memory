@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import secrets
+import shlex
 import shutil
 import signal
 import sqlite3
@@ -465,7 +466,7 @@ def host_environment(root, profile, overlay):
     return env
 
 
-def audited_mcp(destination, trace):
+def audited_mcp(destination, trace, *, query_only=False):
     """Wrap the real SDK server and record its catalogue and dispatch boundaries."""
     import anyio
     from mcp.server.stdio import stdio_server
@@ -496,6 +497,7 @@ def audited_mcp(destination, trace):
             runtime,
             tool_schemas=schemas if sdk1 else lambda: record_catalogue(schemas()),
             invoke_tool=invoke,
+            query_only=query_only,
         )
         if sdk1:
             list_tools = server.request_handlers[ListToolsRequest]
@@ -590,6 +592,22 @@ def configure_host(args, root, profile, destination):
     }
     if args.eager_tools:
         config["tools"] = {"tool_search": {"enabled": "off"}}
+    if args.query_only:
+        config["mcp_servers"]["qmem"]["args"].append("--query-only")
+    if args.credential_guard:
+        command = shlex.join([sys.executable, "-m", "qdrant_memory.hermes_credential_guard"])
+        config["hooks"] = {
+            "pre_llm_call": [{"command": command}],
+            "pre_tool_call": [
+                {
+                    "matcher": r"^(?:tool_call|.*qdrant_memory_\w+)$",
+                    "command": command,
+                    "fail_closed": True,
+                }
+            ],
+        }
+        # This disposable profile contains only fixture-owned hooks.
+        config["hooks_auto_accept"] = True
     (profile / "config.yaml").write_text(json.dumps(config), encoding="utf-8")
 
 
@@ -916,6 +934,8 @@ def main(argv=None):
     parser.add_argument("--case")
     parser.add_argument("--repetitions", type=int, default=1)
     parser.add_argument("--eager-tools", action="store_true")
+    parser.add_argument("--query-only", action="store_true")
+    parser.add_argument("--credential-guard", action="store_true")
     parser.add_argument("--rescore", type=Path)
     args = parser.parse_args(argv)
     raw = args.scenarios.read_bytes()
@@ -973,6 +993,8 @@ def main(argv=None):
                 "context": args.context,
                 "budget": args.budget,
                 "max_turns": args.max_turns,
+                "query_only": args.query_only,
+                "credential_guard": args.credential_guard,
                 "transport": "runtime-stdio-mcp",
                 "embedding": "loopback-constant",
                 "mcp_schema_delivery": "eager" if args.eager_tools else "host-default",
@@ -1016,8 +1038,10 @@ def write_report(path, report):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 4 and sys.argv[1] == "_backend":
+    if len(sys.argv) >= 4 and sys.argv[1] == "_backend":
         verify_runtime_import()
-        audited_mcp(Path(sys.argv[2]), Path(sys.argv[3]))
+        if sys.argv[4:] not in ([], ["--query-only"]):
+            sys.exit("Unexpected audited MCP arguments")
+        audited_mcp(Path(sys.argv[2]), Path(sys.argv[3]), query_only=bool(sys.argv[4:]))
     else:
         sys.exit(main())

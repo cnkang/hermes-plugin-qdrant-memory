@@ -3,6 +3,7 @@
 import time
 
 from .config import embedding_config
+from .credential_detector import reject_credential_content
 from .embedding import validate_vectors
 from .models import Scope, point_id
 
@@ -238,6 +239,7 @@ class QdrantStore:
         """Retrieve scoped embedding candidates and record latency metrics."""
         from qdrant_client import models as m
 
+        reject_credential_content(query)
         search = self.cfg["search"]
         started = time.monotonic()
         vector = self.embedder.embed_query(query)

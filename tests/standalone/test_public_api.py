@@ -358,7 +358,10 @@ def test_canonical_path_containment_and_authorized_external_profile_source(
     assert outside.read_text() == "private"
 
 
-def test_public_mcp_main_uses_official_protocol_and_closes_session(profile, monkeypatch, capsys):
+@pytest.mark.parametrize("query_only", [False, True])
+def test_public_mcp_main_uses_official_protocol_and_closes_session(
+    profile, monkeypatch, capsys, query_only
+):
     """Exercise the synchronous stdio entry boundary with an official in-process client."""
     from contextlib import asynccontextmanager
 
@@ -379,17 +382,36 @@ def test_public_mcp_main_uses_official_protocol_and_closes_session(profile, monk
                     """Complete a real initialization and tool call, then signal stream EOF."""
                     async with ClientSession(*client_streams) as session:
                         await session.initialize()
+                        listed = await session.list_tools()
+                        search = next(
+                            tool for tool in listed.tools if tool.name == "qdrant_memory_search"
+                        )
+                        assert ("category" in search.inputSchema["properties"]) is not query_only
                         result = await session.call_tool(
                             "qdrant_memory_add", {"text": "Entry boundary fact"}
                         )
                         assert not result.model_dump(by_alias=True)["isError"]
+                        query = {"query": "Entry boundary fact"}
+                        result = await session.call_tool("qdrant_memory_search", query)
+                        assert len(json.loads(result.content[0].text)["memories"]) == 1
+                        filtered = await session.call_tool(
+                            "qdrant_memory_search", {**query, "category": "unknown"}
+                        )
+                        body = json.loads(filtered.content[0].text)
+                        if query_only:
+                            assert body["error"]["reason"] == "category_filter_unavailable"
+                        else:
+                            assert body["memories"] == []
                     await client_streams[1].aclose()
 
                 tasks.start_soon(client)
                 yield server_streams
 
     monkeypatch.setattr("mcp.server.stdio.stdio_server", transport)
-    assert standalone.main(["--home", str(home), "mcp"]) == 0
+    assert (
+        standalone.main(["--home", str(home), "mcp", *(["--query-only"] if query_only else [])])
+        == 0
+    )
     assert not capsys.readouterr().out
     with open_runtime(home) as runtime:
         assert runtime.store.count(Scope(**runtime.cfg["scope"])) == 1

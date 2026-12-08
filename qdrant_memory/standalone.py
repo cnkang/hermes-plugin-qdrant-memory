@@ -202,7 +202,12 @@ def parser():
         command = commands.add_parser(name, help=definition["description"])
         for key in definition["parameters"]["properties"]:
             command.add_argument("--" + key, required=key in definition["parameters"]["required"])
-    commands.add_parser("mcp", help="Serve fixed-scope memory tools over local stdio MCP")
+    mcp = commands.add_parser("mcp", help="Serve fixed-scope memory tools over local stdio MCP")
+    mcp.add_argument(
+        "--query-only",
+        action="store_true",
+        help="Advertise recall without the category filter for conversational clients",
+    )
     shared = commands.add_parser("shared-serve", help="Own an opt-in local shared memory service")
     shared.add_argument("--policy", type=Path, required=True)
     shared.add_argument("--port", type=int, default=8765)
@@ -310,7 +315,7 @@ def _immediate_command(args):
     if command == "mcp":
         from .mcp_server import serve
 
-        serve(args.home)
+        serve(args.home, query_only=args.query_only)
         return 0
     return None
 

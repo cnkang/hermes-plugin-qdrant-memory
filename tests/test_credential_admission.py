@@ -43,7 +43,7 @@ def _assert_absent(ledger):
                     assert CANARY.encode() not in path.read_bytes()
 
 
-def test_private_and_shared_mutations_are_rejected_before_plans(service, monkeypatch, caplog):
+def test_private_and_shared_tools_reject_credentials_before_embedding(service, monkeypatch, caplog):
     """Exercise exact private dispatch, Owner auth, receipts and outbound embedding."""
     saved = dispatch(service, "qdrant_memory_add", {"text": "Use cats."}, SCOPE, "test")
     token = "t" * 40
@@ -54,7 +54,9 @@ def test_private_and_shared_mutations_are_rejected_before_plans(service, monkeyp
         raise AssertionError("Rejected input reached embedding")
 
     monkeypatch.setattr(service.store.embedder, "embed_documents", unexpected_embedding)
+    monkeypatch.setattr(service.store.embedder, "embed_query", unexpected_embedding)
     for method, args in [
+        ("qdrant_memory_search", {"query": SECRET}),
         ("qdrant_memory_add", {"text": SECRET}),
         ("qdrant_memory_add", {"text": f'Synthetic API key "{CANARY}" for staging.'}),
         ("qdrant_memory_update", {"id": saved["id"], "text": SECRET}),
@@ -62,6 +64,7 @@ def test_private_and_shared_mutations_are_rejected_before_plans(service, monkeyp
         with pytest.raises(CredentialContentError, match=CREDENTIAL_REJECTED):
             dispatch(service, method, args, SCOPE, "test")
     for method, args in [
+        ("qdrant_memory_search", {"query": SECRET}),
         ("qdrant_memory_add", {"text": SECRET, "request_id": "refused"}),
         (
             "qdrant_memory_update",

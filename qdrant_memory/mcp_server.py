@@ -7,12 +7,44 @@ from .standalone import call_tool, open_runtime
 from .tools import MemoryNotFoundError, schemas
 
 
-def create_server(runtime, *, tool_schemas=schemas, invoke_tool=None):
+def create_server(runtime, *, tool_schemas=schemas, invoke_tool=None, query_only=False):
     """Bind the four fixed-scope tools to an official SDK server instance."""
     call = invoke_tool or (lambda name, arguments: call_tool(runtime, name, arguments))
 
+    def catalogue():
+        """Expose a query-only recall schema for conversational clients that select it."""
+        tools = tool_schemas()
+        if not query_only:
+            return tools
+        return [
+            {
+                **tool,
+                "description": (
+                    "Find scoped memories by text. Put the topic in query. For a change, use the "
+                    "matching result's id in the separate write call and wait for its receipt."
+                ),
+                "parameters": {
+                    **tool["parameters"],
+                    "properties": {"query": tool["parameters"]["properties"]["query"]},
+                },
+            }
+            if tool["name"] == "qdrant_memory_search"
+            else tool
+            for tool in tools
+        ]
+
     def invoke(name, arguments):
         """Return bounded recovery guidance alongside the authoritative result."""
+        if (
+            query_only
+            and name == "qdrant_memory_search"
+            and isinstance(arguments, dict)
+            and "category" in arguments
+        ):
+            return {
+                "error": {"reason": "category_filter_unavailable", "retryable": False},
+                "hint": "Call qdrant_memory_search again with only query.",
+            }
         try:
             result = call(name, arguments)
         except MemoryNotFoundError as exc:
@@ -42,7 +74,7 @@ def create_server(runtime, *, tool_schemas=schemas, invoke_tool=None):
             }
         return result
 
-    return create_tool_server(tool_schemas, invoke)
+    return create_tool_server(catalogue, invoke)
 
 
 def create_tool_server(tool_schemas, invoke_tool):
@@ -92,13 +124,13 @@ def create_tool_server(tool_schemas, invoke_tool):
     return Server("qdrant-memory", on_list_tools=on_list_tools, on_call_tool=on_call_tool)
 
 
-def serve(home):
+def serve(home, *, query_only=False):
     """Hold the shared writer lease throughout one local stdio server session."""
     import anyio
     from mcp.server.stdio import stdio_server
 
     with open_runtime(home) as runtime:
-        server = create_server(runtime)
+        server = create_server(runtime, query_only=query_only)
 
         async def run():
             """Run the SDK protocol loop until the local stdio session ends."""
