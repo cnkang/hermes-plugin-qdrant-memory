@@ -57,7 +57,8 @@ def create_server(runtime, *, tool_schemas=schemas, invoke_tool=None, query_only
                 **result,
                 "hint": (
                     "Search only reads memory. If the user requested a change, call update or "
-                    "delete with the exact matching id and wait for its receipt."
+                    "delete with the exact matching id and wait for its receipt. Follow the "
+                    "user's requested answer format."
                 ),
             }
         if (

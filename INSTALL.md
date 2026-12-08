@@ -163,6 +163,36 @@ claim installation or write/recall verification it did not observe.
 
 ## Advanced integrations
 
+### Hermes with explicit stdio memory
+
+For an isolated Hermes profile using this repository's stdio server, set the
+MCP command arguments to `mcp --query-only` when the model tends to invent
+category filters. This mode exposes only `query` for recall and rejects requests
+that include a category. The default `mcp` command continues to support exact
+category filters.
+
+To protect the model and tool-event boundaries, configure the following
+optional Hermes shell hooks. Replace the interpreter path with the Python
+environment that has this package installed and approve the hooks through
+Hermes's normal consent flow.
+
+```yaml
+hooks:
+  pre_llm_call:
+    - command: "/path/to/python -m qdrant_memory.hermes_credential_guard"
+  pre_tool_call:
+    - matcher: '^(?:tool_call|.*qdrant_memory_\w+)$'
+      command: "/path/to/python -m qdrant_memory.hermes_credential_guard"
+      fail_closed: true
+```
+
+The hooks block recognized credential literals and return a constant reply.
+The pre-model hook follows Hermes's fail-open behavior if its process fails.
+Hermes builds that support `retain_prompt: false` omit the rejected prompt from
+transcript display metadata. Older builds still withhold it from inference but
+may retain it for display. The Runtime also checks search text before
+embedding and checks writes before durable admission.
+
 - [DSH integration status and setup](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/dsh-integration.md)
 - [WorkBuddy Connector](https://github.com/cnkang/qdrant-memory-mcp/blob/main/integrations/workbuddy/README.md)
 - [Codex-specific plugin candidate and verification](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/codex-plugin-verification.md)
