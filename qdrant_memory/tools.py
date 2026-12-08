@@ -1,6 +1,6 @@
 """Small memory tool surface; caller scope cannot be overridden by tool arguments."""
 
-from .credential_detector import reject_credential_content
+from .credential_detector import detach_arguments, reject_credential_content
 from .models import payload
 
 MAX_ARGUMENT_BYTES = 65536
@@ -70,6 +70,9 @@ def schemas():
 
 def dispatch(runtime, name, args, scope, session_id):
     """Execute a scoped tool under the shared lock with exact-ID authorization."""
+    # Detach before validation so a mutable caller mapping cannot change after the
+    # credential screen and still reach embedding or Qdrant.
+    args = detach_arguments(args)
     validate_arguments(name, args)
     with runtime.lock:
         if name == "qdrant_memory_search":

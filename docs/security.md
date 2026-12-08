@@ -64,9 +64,14 @@ assignment check requires at least eight characters for an unquoted value.
 A shorter unquoted password can pass admission. Standalone lowercase alphabetic
 values of at least eight characters are rejected unless they match a known
 policy term, reference, or placeholder.
-Ordinary memory search is outside the write-admission guard. Automatic Hermes
-recall skips recognized credential-bearing queries. Explicit approved secrets
-used to authenticate a configured service remain outside this policy.
+Ordinary automatic Hermes recall skips recognized credential-bearing queries.
+Explicit private tools, Shared Owner HTTP and stdio bridges, SharedReader, and
+remote MCP tool searches also reject recognized credential literals in search
+arguments before embedding or transport. Server-side Owner screening remains as
+defense in depth. Rejected requests do not reach embedding providers, remote
+Owners, Qdrant, durable ledgers, or diagnostic logs that would echo the rejected
+literal. Explicit approved secrets used to authenticate a configured service
+remain outside this policy.
 
 Existing memories are not scanned or edited. Recovery refuses suspicious
 legacy input before extraction, embedding or replayed writes. A legacy

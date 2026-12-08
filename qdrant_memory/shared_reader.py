@@ -12,6 +12,7 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import TypeGuard
 
+from .credential_detector import reject_credential_content
 from .shared_protocol import MARKER, VISIBILITIES, validate_loopback_url
 
 MAX_LIMIT = 100
@@ -156,6 +157,9 @@ class SharedReader:
         """Query only allowed spaces and re-validate every returned record."""
         if not isinstance(query, str) or not query.strip():
             raise ValueError("Shared query must be nonempty")
+        # Reject recognized credentials before any Owner request is constructed,
+        # including when a test or host injects a custom call transport.
+        reject_credential_content(query)
         requested = self._requested(spaces)
         cap = self._limit if limit is None else _validate_limit(limit, "Shared result limit")
 
