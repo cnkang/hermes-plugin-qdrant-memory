@@ -1,10 +1,13 @@
 """Reject invalid datasets and ranking observations before they can certify quality."""
 
 import json
+from contextlib import contextmanager
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
+from qdrant_memory.config import DEFAULTS
 from qdrant_memory.models import Scope
 from scripts import evaluate
 from scripts import evaluate_query_variants as variants
@@ -161,6 +164,127 @@ def test_production_top8_and_diagnostic_top10_are_independent_requests():
     assert case["production_top_8"] != case["diagnostic_top_10_prefix_8"]
     assert output["search_latency_ms_p50"] is not None
     assert output["diagnostic_search_latency_ms_p50"] is not None
+
+
+def test_request_order_is_balanced_without_swapping_metric_sources():
+    """Alternate depth order while keeping production and diagnostic results separate."""
+    dataset = {
+        "memories": [{"id": "gold", "text": "fact"}],
+        "queries": [{"query": query, "relevant_ids": ["gold"]} for query in ("odd", "even")],
+    }
+    calls = []
+    store = RankedStore()
+    search = store.search
+
+    def ordered_search(query, scope, *, top_k):
+        calls.append((query, top_k))
+        return search(query, scope, top_k=top_k) if top_k == 8 else []
+
+    store.search = ordered_search
+    report = evaluate.evaluate(dataset, store, Scope("audit", "test"))
+    assert calls == [("odd", 8), ("odd", 10), ("even", 10), ("even", 8)]
+    assert report["mrr_at_8"] == 1
+    assert report["mrr"] == report["mrr_at_10"] == 0
+
+
+def test_shared_production_and_diagnostic_are_distinct_transport_configurations(
+    tmp_path, monkeypatch
+):
+    """Drive the harness through both transports and verify the saved profile settings."""
+    dataset = {
+        "memories": [{"id": str(i), "text": f"fact {i}"} for i in range(26)],
+        "queries": [{"query": "target", "relevant_ids": ["25"]}],
+    }
+    path = tmp_path / "dataset.json"
+    path.write_text(json.dumps(dataset))
+    args = SimpleNamespace(
+        dataset=path,
+        model="fixture",
+        dimensions=2,
+        qdrant_url=None,
+        embedding_url="fixture",
+        repeats=1,
+    )
+    calls = []
+    initialized = []
+    profiles = {}
+    runtime = SimpleNamespace(
+        store=SimpleNamespace(embedder=SimpleNamespace(fingerprint="fixture"))
+    )
+
+    def initialize(command, **_):
+        home = Path(command[4])
+        profiles[home.name] = json.loads((home / "qdrant-memory.json").read_text())["search"]
+        initialized.append(home.name)
+        return SimpleNamespace(returncode=0)
+
+    def tool(lane, name, values):
+        if name == "qdrant_memory_add":
+            return {"id": values["text"]}
+        assert name == "qdrant_memory_search"
+        if values["query"] == "Recovery performance probe":
+            return {"memories": [{"text": "Recovery performance probe"}]}
+        assert values["query"] == "target"
+        cfg = profiles[lane]
+        calls.append((lane, cfg["top_k"], cfg["candidate_k"]))
+        ids = [25, *range(7)] if cfg["top_k"] == 8 else [*range(9), 25]
+        return {"memories": [{"id": f"fact {i}", "user_id": "evaluation"} for i in ids]}
+
+    @contextmanager
+    def open_fixture_runtime(home, **_):
+        runtime.lane = home.name
+        yield runtime
+
+    @contextmanager
+    def service(home, _):
+        yield home.name, 10, 20
+
+    def interrupt(*_):
+        raise InterruptedError
+
+    monkeypatch.setattr(
+        shared, "subprocess", SimpleNamespace(run=initialize, DEVNULL=shared.subprocess.DEVNULL)
+    )
+    monkeypatch.setattr(shared, "open_runtime", open_fixture_runtime)
+    monkeypatch.setattr(
+        shared, "call_tool", lambda runtime, name, values: tool(runtime.lane, name, values)
+    )
+    monkeypatch.setattr(shared, "service", service)
+    monkeypatch.setattr(shared, "call", lambda lane, _, name, values: tool(lane, name, values))
+    monkeypatch.setattr(shared, "load_policy", lambda _: None)
+    monkeypatch.setattr(shared, "SharedOwner", lambda *_: SimpleNamespace(call=interrupt))
+    report = shared.run(args)
+
+    assert initialized == [
+        "production-private",
+        "production-shared",
+        "diagnostic-shared",
+        "diagnostic-private",
+    ]
+    assert set(calls) == {
+        ("production-private", DEFAULTS["search"]["top_k"], DEFAULTS["search"]["candidate_k"]),
+        ("production-shared", DEFAULTS["search"]["top_k"], DEFAULTS["search"]["candidate_k"]),
+        ("diagnostic-private", 10, 26),
+        ("diagnostic-shared", 10, 26),
+    }
+    assert report["modes"] == report["profiles"]["diagnostic"]["modes"]
+    for mode in ("private", "shared"):
+        production = report["profiles"]["production"]["modes"][mode]["quality"]
+        diagnostic = report["modes"][mode]["quality"]
+        assert production["mrr_at_8"] == 1
+        assert production["precision_at_5"] == 0.2
+        assert "mrr_at_10" not in production
+        assert "mrr" not in production
+        assert diagnostic["mrr_at_8"] == 0
+        assert diagnostic["mrr"] == diagnostic["mrr_at_10"] == 0.1
+
+    args.profile = "production"
+    initialized.clear()
+    production_only = shared.run(args)
+    assert initialized == ["production-private", "production-shared"]
+    assert list(production_only["profiles"]) == ["production"]
+    assert "modes" not in production_only
+    assert 10 not in production_only["metric_cutoffs"]
 
 
 @pytest.mark.parametrize("duplicate", ["gold", "irrelevant"])

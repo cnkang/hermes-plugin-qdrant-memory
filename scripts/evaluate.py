@@ -1,6 +1,7 @@
 """Evaluate real embedding retrieval against a labeled synthetic pilot dataset."""
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -24,6 +25,7 @@ from qdrant_memory.quality_metrics import latency_summary
 
 CUTOFFS = (1, 3, 5, 8, 10)
 PRODUCTION_TOP_K = 8
+PRODUCTION_CANDIDATE_K = 24
 DIAGNOSTIC_TOP_K = 10
 METRIC_SCHEMA_VERSION = 2
 METRIC_FIELDS = tuple(
@@ -247,8 +249,8 @@ def process_memory_kb():
     return {"rss_kb": values.get("rss_kb"), "hwm_kb": values.get("hwm_kb")}
 
 
-def model_resident(base_url, model):
-    """Report whether Ollama has a model loaded; return null if status is unknown."""
+def ollama_residency(base_url, model):
+    """Return selected loopback Ollama residency data for the requested model."""
     parsed = urlsplit(base_url)
     if parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
         return None
@@ -258,9 +260,32 @@ def model_resident(base_url, model):
         models = payload_data.get("models") if isinstance(payload_data, dict) else None
         if not isinstance(models, list):
             return None
-        return any(isinstance(row, dict) and row.get("name") == model for row in models)
+        for row in models:
+            if isinstance(row, dict) and row.get("name") == model:
+                return {"loaded": True, "digest": row.get("digest")}
+        return {"loaded": False, "digest": None}
     except (OSError, ValueError, json.JSONDecodeError, AttributeError, TypeError):
         return None
+
+
+def model_resident(base_url, model):
+    """Report whether Ollama has a model loaded; return null if status is unknown."""
+    state = ollama_residency(base_url, model)
+    return state["loaded"] if state is not None else None
+
+
+def search_at_depths(store, scope, query, *, production_first, set_phase=None):
+    """Time two independent requests, following the selected depth order."""
+    order = (("production", PRODUCTION_TOP_K), ("diagnostic", DIAGNOSTIC_TOP_K))
+    results = {}
+    for name, depth in order if production_first else reversed(order):
+        if set_phase is not None:
+            set_phase(name)
+        started = time.monotonic()
+        hits = store.search(query, scope, top_k=depth)
+        elapsed = (time.monotonic() - started) * 1000
+        results[name] = hits, elapsed
+    return results["production"], results["diagnostic"]
 
 
 def publish_json(path, text):
@@ -307,16 +332,16 @@ def evaluate(dataset, store, scope, *, candidate_depth=None):
     samples, diagnostic_samples, abstentions = [], [], []
     production_latencies, diagnostic_latencies, comparison_cases = [], [], []
     for index, query in enumerate(dataset["queries"], 1):
-        set_phase("first_search_production")
-        started = time.monotonic()
-        production_hits = store.search(query["query"], scope, top_k=PRODUCTION_TOP_K)
-        production_latencies.append((time.monotonic() - started) * 1000)
+        (production_hits, production_ms), (diagnostic_hits, diagnostic_ms) = search_at_depths(
+            store,
+            scope,
+            query["query"],
+            production_first=index % 2 == 1,
+            set_phase=lambda name: set_phase(f"first_search_{name}"),
+        )
+        production_latencies.append(production_ms)
         production_retrieved = ranked_memory_ids(production_hits, names)
-
-        set_phase("first_search_diagnostic")
-        started = time.monotonic()
-        diagnostic_hits = store.search(query["query"], scope, top_k=DIAGNOSTIC_TOP_K)
-        diagnostic_latencies.append((time.monotonic() - started) * 1000)
+        diagnostic_latencies.append(diagnostic_ms)
         diagnostic_retrieved = ranked_memory_ids(diagnostic_hits, names)
         diagnostic_prefix = diagnostic_retrieved[:PRODUCTION_TOP_K]
         comparison_cases.append(
@@ -401,6 +426,8 @@ def evaluate(dataset, store, scope, *, candidate_depth=None):
         "mrr": diagnostic_summary["mrr"],
         "metric_schema_version": METRIC_SCHEMA_VERSION,
         "metric_cutoffs": list(CUTOFFS),
+        "precision_denominator": "min(requested cutoff, corpus size)",
+        "search_order": "production first on odd queries, diagnostic first on even queries",
         "production_metrics": production_metrics,
         "diagnostic_metrics": diagnostic_summary,
         "search_depth": {
@@ -461,15 +488,18 @@ def main(argv=None):
         default=Path(__file__).resolve().parents[1] / "tests/fixtures/retrieval.json",
     )
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--embedding-url", help="Override the evaluation-only embedding endpoint")
     args = parser.parse_args(argv)
-    dataset = json.loads(args.dataset.read_text(encoding="utf-8"))
+    dataset_bytes = args.dataset.read_bytes()
+    dataset = json.loads(dataset_bytes.decode("utf-8"))
     validate_dataset(dataset)
     with tempfile.TemporaryDirectory(prefix="hermes-qdrant-evaluation-") as home:
         cfg = load_config(
             home,
             {
                 "qdrant": {"mode": "embedded"},
-                "search": {"top_k": PRODUCTION_TOP_K, "candidate_k": 24},
+                "search": {"top_k": PRODUCTION_TOP_K, "candidate_k": PRODUCTION_CANDIDATE_K},
+                **({"embedding": {"base_url": args.embedding_url}} if args.embedding_url else {}),
             },
         )
         pipeline = embedding_config(cfg)
@@ -493,20 +523,16 @@ def main(argv=None):
             warm_production, warm_diagnostic = [], []
             warm_repeat = {"status": "complete"}
             try:
-                for query in dataset["queries"]:
-                    embedder.phase = client.phase = "warm_repeat_production"
-                    started = time.monotonic()
-                    store.search(
-                        query["query"], Scope("evaluation", "hermes"), top_k=PRODUCTION_TOP_K
-                    )
-                    warm_production.append((time.monotonic() - started) * 1000)
-
-                    embedder.phase = client.phase = "warm_repeat_diagnostic"
-                    started = time.monotonic()
-                    store.search(
-                        query["query"], Scope("evaluation", "hermes"), top_k=DIAGNOSTIC_TOP_K
-                    )
-                    warm_diagnostic.append((time.monotonic() - started) * 1000)
+                repeats = (
+                    ("production", PRODUCTION_TOP_K, warm_production),
+                    ("diagnostic", DIAGNOSTIC_TOP_K, warm_diagnostic),
+                )
+                for index, query in enumerate(dataset["queries"], 1):
+                    for name, depth, times in repeats if index % 2 == 0 else reversed(repeats):
+                        embedder.phase = client.phase = f"warm_repeat_{name}"
+                        started = time.monotonic()
+                        store.search(query["query"], Scope("evaluation", "hermes"), top_k=depth)
+                        times.append((time.monotonic() - started) * 1000)
             except Exception as exc:  # retain the completed first pass if a repeat fails
                 warm_repeat = {
                     "status": "failed",
@@ -535,6 +561,10 @@ def main(argv=None):
                 ),
                 embedding_fingerprint=embedder.fingerprint,
                 model_resident_before_initialize=resident,
+                ollama_residency_after_repeats=ollama_residency(
+                    pipeline["base_url"], pipeline["model"]
+                ),
+                dataset_sha256=hashlib.sha256(dataset_bytes).hexdigest(),
                 initialize_wall_ms=initialize_ms,
                 stages={
                     "initialize_document_embed": stage_summary(

@@ -29,12 +29,39 @@ actual production-depth measurement.
 
 The ordinary and query-variant legacy `mrr` field remains MRR@10. Ordinary
 Precision uses `min(K, corpus size)`; query-variant Precision uses K. Shared
-Evaluation preserves its historical depth-10 request, fixed K denominator,
-Precision@5, and unqualified `mrr` over the full returned ranking. It also
-reports the version-2 cutoffs; those shared results remain depth-10 diagnostic
-measurements, not production top-8 requests. The historical Owner lifecycle
-scorer has one expected fact per query, so its `recall_at_5` equals Hit Rate@5
-and its `mrr` is MRR@5. Production `top_k` defaults to eight.
+Evaluation uses a fixed K denominator across both profiles. The historical
+Owner lifecycle scorer has one expected fact per query, so its `recall_at_5`
+equals Hit Rate@5 and its `mrr` is MRR@5.
+
+## Shared Evaluation profiles
+
+`scripts/evaluate_shared.py` exercises private in-process calls and Shared
+Owner HTTP calls under both profiles. Each profile and transport has a
+disposable store with the same labeled corpus and embedding configuration.
+Use `--profile production` or `--profile diagnostic` to run just one profile.
+
+| Profile | Requested `top_k` | Configured `candidate_k` | Headline |
+| --- | --- | --- | --- |
+| `profiles.production` | 8 | 24 | `quality.mrr_at_8` |
+| `profiles.diagnostic` | 10 | max(24, corpus size) | `quality.mrr_at_10` |
+
+The top-level `modes` field aliases the historical diagnostic profile when
+that profile runs. It retains Precision@5 and the unqualified `mrr` over the
+full ranking returned by the depth-10 request. Each profile records its
+configuration and supported cutoffs. Compare transports within one profile
+to hold retrieval settings fixed. Compare profiles within one transport to
+observe the joint effect of changing result and candidate depth.
+
+The report records lane order, separate initialization and first-search
+times, subsequent label-search latency, and one-reader and four-reader
+repeated-search latency. Shared transport opens a new HTTP client per call
+and adds a local hop. Model residency snapshots are observational. They
+provide a loaded digest when the loopback Ollama endpoint reports it.
+
+Ordinary and query-variant evaluation alternate request order across query
+pairs. Their reports include the fixture hashes and an end-of-run model
+residency snapshot. Use `--embedding-url` to select an isolated evaluation
+endpoint. The embedding pipeline otherwise retains the Runtime defaults.
 
 Ordinary retrieval accepts queries without IDs. Query variants require
 unique query IDs. Ordinary retrieval can explicitly set

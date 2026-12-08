@@ -1,11 +1,11 @@
 """Compare broad and focused queries on one corpus without changing retrieval defaults."""
 
 import argparse
+import hashlib
 import json
 import platform
 import sys
 import tempfile
-import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -18,12 +18,15 @@ from scripts.evaluate import (
     CUTOFFS,
     DIAGNOSTIC_TOP_K,
     METRIC_SCHEMA_VERSION,
+    PRODUCTION_CANDIDATE_K,
     PRODUCTION_TOP_K,
     binary_ndcg,
     dataset_rows,
+    ollama_residency,
     publish_json,
     ranked_memory_ids,
     reciprocal_rank,
+    search_at_depths,
     series_summary,
     validate_corpus,
     validate_ids,
@@ -72,9 +75,12 @@ def main(argv=None):
         "--variants", type=Path, default=ROOT / "tests/fixtures/query-construction-v1.json"
     )
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--embedding-url", help="Override the evaluation-only embedding endpoint")
     args = parser.parse_args(argv)
-    corpus = json.loads(args.corpus.read_text(encoding="utf-8"))
-    variants = json.loads(args.variants.read_text(encoding="utf-8"))
+    corpus_bytes = args.corpus.read_bytes()
+    variants_bytes = args.variants.read_bytes()
+    corpus = json.loads(corpus_bytes.decode("utf-8"))
+    variants = json.loads(variants_bytes.decode("utf-8"))
     validate(corpus, variants)
     scope = Scope("query-construction", "hermes")
     with tempfile.TemporaryDirectory(prefix="hermes-qdrant-query-variants-") as home:
@@ -82,7 +88,8 @@ def main(argv=None):
             home,
             {
                 "qdrant": {"mode": "embedded"},
-                "search": {"top_k": PRODUCTION_TOP_K, "candidate_k": 24},
+                "search": {"top_k": PRODUCTION_TOP_K, "candidate_k": PRODUCTION_CANDIDATE_K},
+                **({"embedding": {"base_url": args.embedding_url}} if args.embedding_url else {}),
             },
         )
         embedder = build_embedder(None, cfg)
@@ -112,18 +119,19 @@ def main(argv=None):
             }
             detail = []
             comparison_cases = {name: [] for name in VARIANTS}
-            for query in variants["queries"]:
+            for index, query in enumerate(variants["queries"], 1):
                 relevant = set(query["relevant_ids"])
                 row = {"id": query["id"]}
-                for name in VARIANTS:
-                    started = time.monotonic()
-                    production_hits = store.search(query[name], scope, top_k=PRODUCTION_TOP_K)
-                    production_elapsed = (time.monotonic() - started) * 1000
+                for name in VARIANTS if index % 2 else reversed(VARIANTS):
+                    (production_hits, production_elapsed), (diagnostic_hits, diagnostic_elapsed) = (
+                        search_at_depths(
+                            store,
+                            scope,
+                            query[name],
+                            production_first=index % 4 in (1, 2),
+                        )
+                    )
                     production_retrieved = ranked_memory_ids(production_hits, names)
-
-                    started = time.monotonic()
-                    diagnostic_hits = store.search(query[name], scope, top_k=DIAGNOSTIC_TOP_K)
-                    diagnostic_elapsed = (time.monotonic() - started) * 1000
                     diagnostic_retrieved = ranked_memory_ids(diagnostic_hits, names)
 
                     production_sample = metrics(production_retrieved, relevant)
@@ -194,11 +202,18 @@ def main(argv=None):
                     "production_search_latency": series_summary(data["production_latencies"]),
                     "diagnostic_search_latency": series_summary(data["diagnostic_latencies"]),
                 }
+            pipeline = embedding_config(cfg)
             report = {
                 "corpus_memories": len(rows),
+                "corpus_sha256": hashlib.sha256(corpus_bytes).hexdigest(),
+                "variants_sha256": hashlib.sha256(variants_bytes).hexdigest(),
                 "queries": len(variants["queries"]),
                 "metric_schema_version": METRIC_SCHEMA_VERSION,
                 "metric_cutoffs": list(CUTOFFS),
+                "precision_denominator": "requested cutoff",
+                "search_order": (
+                    "variant order alternates on every query, depth order on every two queries"
+                ),
                 "search_depth": {
                     "production_default": PRODUCTION_TOP_K,
                     "requested_production_depth": PRODUCTION_TOP_K,
@@ -217,10 +232,11 @@ def main(argv=None):
                 },
                 "variants": summary,
                 "detail": detail,
-                "embedding": {
-                    key: embedding_config(cfg)[key] for key in ("provider", "model", "dimensions")
-                },
+                "embedding": {key: pipeline[key] for key in ("provider", "model", "dimensions")},
                 "embedding_fingerprint": embedder.fingerprint,
+                "ollama_residency_after_queries": ollama_residency(
+                    pipeline["base_url"], pipeline["model"]
+                ),
                 "platform": platform.platform(),
                 "python": platform.python_version(),
                 "retrieval": "unchanged dense pipeline, separate top_k=8 and top_k=10 requests, no reranker",
