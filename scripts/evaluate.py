@@ -12,12 +12,13 @@ import time
 from importlib.metadata import version
 from pathlib import Path
 from urllib.parse import urlsplit
-from urllib.request import urlopen
+
+import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from qdrant_memory.config import embedding_config, load_config
-from qdrant_memory.embedding import build_embedder
+from qdrant_memory.embedding import HTTPEmbeddingProvider, build_embedder
 from qdrant_memory.models import Scope, normalize, payload, point_id
 from qdrant_memory.percentiles import nearest_rank
 from qdrant_memory.qdrant_store import QdrantStore, build_client
@@ -255,8 +256,10 @@ def ollama_residency(base_url, model):
     if parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
         return None
     try:
-        with urlopen(base_url.rstrip("/") + "/api/ps", timeout=5) as response:
-            payload_data = json.load(response)
+        with httpx.Client(timeout=5, trust_env=False, follow_redirects=False) as client:
+            response = client.get(base_url.rstrip("/") + "/api/ps")
+            response.raise_for_status()
+            payload_data = response.json()
         models = payload_data.get("models") if isinstance(payload_data, dict) else None
         if not isinstance(models, list):
             return None
@@ -264,7 +267,7 @@ def ollama_residency(base_url, model):
             if isinstance(row, dict) and row.get("name") == model:
                 return {"loaded": True, "digest": row.get("digest")}
         return {"loaded": False, "digest": None}
-    except (OSError, ValueError, json.JSONDecodeError, AttributeError, TypeError):
+    except (httpx.HTTPError, ValueError, AttributeError, TypeError):
         return None
 
 
@@ -479,6 +482,47 @@ def evaluate(dataset, store, scope, *, candidate_depth=None):
     }
 
 
+def anonymous_loopback_url(value):
+    """Accept only a numeric HTTP loopback origin with an explicit port."""
+    error = argparse.ArgumentTypeError("expected an anonymous loopback HTTP origin with a port")
+    try:
+        url = urlsplit(value)
+        port = url.port
+    except ValueError as exc:
+        raise error from exc
+    if (
+        url.scheme != "http"
+        or not port
+        or url.netloc not in {f"127.0.0.1:{port}", f"[::1]:{port}"}
+        or url.path not in {"", "/"}
+        or "?" in value
+        or "#" in value
+    ):
+        raise error
+    return value.rstrip("/")
+
+
+def evaluation_embedding(home, endpoint):
+    """Open the configured default or an anonymous isolated embedding connection."""
+    cfg = load_config(
+        home,
+        {
+            "qdrant": {"mode": "embedded"},
+            "search": {"top_k": PRODUCTION_TOP_K, "candidate_k": PRODUCTION_CANDIDATE_K},
+            **({"embedding": {"base_url": endpoint}} if endpoint else {}),
+        },
+        resolve_secrets=endpoint is None,
+        json_reader=(lambda _path: {}) if endpoint else None,
+    )
+    if endpoint is None:
+        return cfg, build_embedder(None, cfg)
+    pipeline = embedding_config(cfg)
+    client = httpx.Client(
+        timeout=pipeline["timeout_seconds"], trust_env=False, follow_redirects=False
+    )
+    return cfg, HTTPEmbeddingProvider(pipeline, client=client, secret_reader=lambda _name: None)
+
+
 def main(argv=None):
     """Run a UTF-8 dataset evaluation in a disposable store and print JSON."""
     parser = argparse.ArgumentParser()
@@ -488,22 +532,16 @@ def main(argv=None):
         default=Path(__file__).resolve().parents[1] / "tests/fixtures/retrieval.json",
     )
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--embedding-url", help="Override the evaluation-only embedding endpoint")
+    parser.add_argument(
+        "--embedding-url", type=anonymous_loopback_url, help="Anonymous local Ollama origin"
+    )
     args = parser.parse_args(argv)
     dataset_bytes = args.dataset.read_bytes()
     dataset = json.loads(dataset_bytes.decode("utf-8"))
     validate_dataset(dataset)
     with tempfile.TemporaryDirectory(prefix="hermes-qdrant-evaluation-") as home:
-        cfg = load_config(
-            home,
-            {
-                "qdrant": {"mode": "embedded"},
-                "search": {"top_k": PRODUCTION_TOP_K, "candidate_k": PRODUCTION_CANDIDATE_K},
-                **({"embedding": {"base_url": args.embedding_url}} if args.embedding_url else {}),
-            },
-        )
+        cfg, inner = evaluation_embedding(home, args.embedding_url)
         pipeline = embedding_config(cfg)
-        inner = build_embedder(None, cfg)
         embedder = TimedEmbedder(inner)
         client = TimedClient(build_client(cfg))
         store = QdrantStore(client, cfg, embedder)

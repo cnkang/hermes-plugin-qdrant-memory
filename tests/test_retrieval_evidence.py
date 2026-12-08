@@ -7,11 +7,48 @@ from types import SimpleNamespace
 
 import pytest
 
+from qdrant_memory import config
 from qdrant_memory.config import DEFAULTS
 from qdrant_memory.models import Scope
 from scripts import evaluate
 from scripts import evaluate_query_variants as variants
 from scripts import evaluate_shared as shared
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    (
+        "https://memory.example:443",
+        "http://user@127.0.0.1:19184",
+        "http://127.0.0.1:19184/path",
+        "http://127.0.0.1:19184/?",
+        "http://127.0.0.1:19184/#",
+        "http://127.0.0.1:bad",
+    ),
+)
+def test_embedding_override_rejects_nonlocal_or_nonorigin_values(endpoint):
+    """Keep explicit isolated evaluation on an anonymous loopback origin."""
+    with pytest.raises(evaluate.argparse.ArgumentTypeError, match="anonymous loopback"):
+        evaluate.anonymous_loopback_url(endpoint)
+
+
+def test_isolated_embedding_does_not_resolve_active_profile_secrets(tmp_path, monkeypatch):
+    """Build the explicit pipeline without loading secret scope or ambient proxies."""
+
+    def unexpected_secret(_name):
+        raise AssertionError("The experiment accessed the active secret scope")
+
+    monkeypatch.setattr(config, "secret", unexpected_secret)
+    assert evaluate.anonymous_loopback_url("http://[::1]:19184/") == "http://[::1]:19184"
+    cfg, embedder = evaluate.evaluation_embedding(tmp_path, "http://127.0.0.1:19184")
+    try:
+        assert cfg["qdrant"]["mode"] == "embedded"
+        assert embedder.cfg["model"] == "qwen3-embedding:4b"
+        assert "Authorization" not in embedder.client.headers
+        assert not embedder.client.trust_env
+        assert not embedder.client.follow_redirects
+    finally:
+        embedder.close()
 
 
 @pytest.mark.parametrize(
@@ -44,7 +81,9 @@ def test_invalid_variants_do_not_start_services(tmp_path, monkeypatch, corpus, q
     corpus_file, query_file = tmp_path / "corpus", tmp_path / "queries"
     corpus_file.write_text(json.dumps(corpus))
     query_file.write_text(json.dumps(queries))
-    monkeypatch.setattr(variants, "load_config", lambda *a: pytest.fail("started evaluation"))
+    monkeypatch.setattr(
+        variants, "evaluation_embedding", lambda *a: pytest.fail("started evaluation")
+    )
     with pytest.raises(ValueError):
         variants.main(["--corpus", str(corpus_file), "--variants", str(query_file)])
 
