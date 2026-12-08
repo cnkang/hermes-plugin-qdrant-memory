@@ -112,11 +112,55 @@ def test_distinct_metric_examples():
     result = variants.metrics(ids, {ids[-1]})
     assert result["mrr_at_5"] == 0
     assert result["mrr_at_10"] == result["mrr"] == 1 / 6
+    assert result["recall_at_3"] == 0
+    assert result["recall_at_8"] == 1
+    assert result["precision_at_8"] == 1 / 8
+    assert result["ndcg_at_10"] > result["ndcg_at_5"]
     dataset["memories"] = dataset["memories"][:1]
     dataset["queries"][0]["relevant_ids"] = ["0"]
     result = evaluate.evaluate(dataset, RankedStore(), Scope("audit", "test"))
     assert result["precision_at_5"] == 1
     assert shared.quality([{"id": "0"}], {"0"})["precision_at_5"] == 0.2
+
+
+def test_production_top8_and_diagnostic_top10_are_independent_requests():
+    """Score actual top-8 and diagnostic top-10 rankings separately."""
+    dataset = {
+        "memories": [{"id": f"m{i}", "text": f"fact {i}"} for i in range(12)],
+        "queries": [{"query": "q", "relevant_ids": ["m8", "m9"]}],
+    }
+
+    class DepthStore:
+        def upsert(self, records):
+            self.rows = records
+
+        def search(self, query, scope, *, top_k):
+            self.depths = getattr(self, "depths", []) + [top_k]
+            order = [8, 0, 1, 2, 3, 4, 5, 6, 7, 9]
+            if top_k == 10:
+                order = [0, 8, 1, 2, 3, 4, 5, 6, 7, 9]
+            return [SimpleNamespace(id=self.rows[index][0], score=0.5) for index in order[:top_k]]
+
+    store = DepthStore()
+    output = evaluate.evaluate(dataset, store, Scope("audit", "test"), candidate_depth=24)
+
+    assert store.depths == [8, 10]
+    assert output["search_depth"] == {
+        "production_default": 8,
+        "requested_production_depth": 8,
+        "diagnostic_depth": 10,
+        "candidate_depth": 24,
+        "legacy_mrr_semantics": "MRR@10",
+    }
+    assert output["metric_schema_version"] == 2
+    assert output["production_metrics"]["recall_at_8"] == 0.5
+    assert output["diagnostic_metrics"]["recall_at_10"] == 1
+    assert output["mrr"] == output["mrr_at_10"] == 0.5
+    assert output["depth_comparison"]["different_top_8_count"] == 1
+    case = output["depth_comparison"]["cases"][0]
+    assert case["production_top_8"] != case["diagnostic_top_10_prefix_8"]
+    assert output["search_latency_ms_p50"] is not None
+    assert output["diagnostic_search_latency_ms_p50"] is not None
 
 
 @pytest.mark.parametrize("duplicate", ["gold", "irrelevant"])
@@ -140,6 +184,9 @@ def test_shared_scores_are_bounded(ids):
     assert all(0 <= value <= 1 for value in scores.values())
     assert scores["recall_at_5"] == len(set(ids) & {"a", "b"}) / 2
     assert scores["ndcg_at_5"] == 1 if ids == ["a", "b"] else scores["ndcg_at_5"] < 1
+    assert scores["recall_at_1"] == int(bool(ids and ids[0] in {"a", "b"})) / 2
+    assert scores["precision_at_3"] == len(set(ids[:3]) & {"a", "b"}) / 3
+    assert scores["mrr"] == shared.reciprocal_rank(ids, {"a", "b"})
 
 
 @pytest.mark.parametrize("row", [None, {}, {"id": " "}, {"id": 5}])

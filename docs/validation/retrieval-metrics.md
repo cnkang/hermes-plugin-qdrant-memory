@@ -17,12 +17,24 @@ Rate@1 of 1. With the first match at rank six, MRR@5 is zero and MRR@10 is
 1/6. One relevant result from a one-record corpus gives Precision@5 of 1
 using the ordinary evaluator and 0.20 using the shared evaluator.
 
-The ordinary and query-variant evaluators request ten results. Their legacy
-`mrr` field equals `mrr_at_10`. Shared evaluation scores Recall, Precision,
-Hit Rate, binary nDCG and explicit MRR at five. Its legacy `mrr` uses the
-entire ranking returned by the tool. The historical Owner lifecycle scorer
-has one expected fact per query, so its `recall_at_5` equals Hit Rate@5 and
-its `mrr` is MRR@5. Production `top_k` defaults to eight.
+Metric schema version 2 reports Recall, Hit Rate, Precision, MRR and binary
+nDCG at K=1, 3, 5, 8 and 10 where the ranking depth supports the cutoff. The
+ordinary and query-variant evaluators make two independent requests: the
+production request uses `top_k=8`, and a diagnostic request uses `top_k=10`.
+Metrics through K=8 use the actual production-depth result. K=10 metrics use
+the diagnostic result. Reports include candidate depth, both latency series,
+and a per-query comparison of the production ranking against the diagnostic
+ranking's first eight IDs. A top-8 slice of the diagnostic result is not an
+actual production-depth measurement.
+
+The ordinary and query-variant legacy `mrr` field remains MRR@10. Ordinary
+Precision uses `min(K, corpus size)`; query-variant Precision uses K. Shared
+Evaluation preserves its historical depth-10 request, fixed K denominator,
+Precision@5, and unqualified `mrr` over the full returned ranking. It also
+reports the version-2 cutoffs; those shared results remain depth-10 diagnostic
+measurements, not production top-8 requests. The historical Owner lifecycle
+scorer has one expected fact per query, so its `recall_at_5` equals Hit Rate@5
+and its `mrr` is MRR@5. Production `top_k` defaults to eight.
 
 Ordinary retrieval accepts queries without IDs. Query variants require
 unique query IDs. Ordinary retrieval can explicitly set
