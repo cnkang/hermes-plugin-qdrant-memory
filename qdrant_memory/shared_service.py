@@ -16,7 +16,7 @@ from socketserver import TCPServer
 from threading import BoundedSemaphore, Lock, Thread, Timer
 from typing import cast
 
-from .credential_detector import CredentialContentError
+from .credential_detector import CredentialContentError, reject_credential_content
 from .models import (
     Scope,
     content_hash,
@@ -371,6 +371,7 @@ class SharedOwner:
 
     def _search(self, grant, scope, args):
         """Read only the authenticated space and explicit shared marker."""
+        reject_credential_content(args)
         filters = self.boundary(grant)
         if args.get("category"):
             filters["category"] = args["category"]

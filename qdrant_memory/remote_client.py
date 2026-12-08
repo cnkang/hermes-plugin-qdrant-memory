@@ -368,6 +368,8 @@ async def call_remote(url, token, name, arguments, *, ca_file=None, retry=True):
         validate_arguments(name, arguments, shared_schemas())
         if name in {"qdrant_memory_add", "qdrant_memory_update"}:
             reject_credential_content(arguments["text"])
+        elif name == "qdrant_memory_search":
+            reject_credential_content(arguments)
         if not isinstance(token, str) or not 32 <= len(token) <= 1000 or not token.isascii():
             raise ValueError("A provisioned service credential is required")
     except ValueError as exc:

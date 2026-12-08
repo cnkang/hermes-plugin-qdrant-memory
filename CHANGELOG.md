@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Recognize Slack app and SendGrid credential literals. Screen search arguments
+  before sending them from private tools, Shared Owner, or remote clients.
+
 - Invalidate private Hermes recall when a local memory mutation starts. A new
   background retrieval can populate the cache once the current data is readable.
 - Validate retrieval fixtures and ranked evidence before reporting quality.

@@ -49,6 +49,15 @@ _STRUCTURED_TOKEN = re.compile(
     r"|(?:sk|ghp|gho|xoxb)[-_][A-Za-z0-9_-]{2,}\.{3}[A-Za-z0-9_-]{2,}"
     r")"
 )
+# Narrow Python adaptations of the Slack App and SendGrid rules in Betterleaks v1.10.1.
+# Upstream attribution and source links are in LICENSES/Betterleaks.txt.
+_ADDITIONAL_PROVIDER_PREFIX = re.compile(r"xapp-(?=[0-9]-[A-Z0-9])|SG\.(?=[A-Za-z0-9_-]{22}\.)")
+_ADDITIONAL_PROVIDER_TOKEN = re.compile(
+    r"(?<![\w-])(?:"
+    r"xapp-[0-9]-[A-Z0-9]{6,64}-[0-9]{6,32}-[A-Za-z0-9]{32,128}"
+    r"|SG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}"
+    r")(?![\w-])"
+)
 _URL = re.compile(
     r"(?<![A-Za-z0-9+.-])[A-Za-z][A-Za-z0-9+.-]{0,31}://"
     r"[^/:\s@?#]{1,2048}:(?P<value>[^/\s@?#]{1,2048})@"
@@ -178,6 +187,10 @@ def credential_reason(text):
         return "private_key"
     if _STRUCTURED_TOKEN.search(text):
         return "structured_token"
+    if "xapp-" in text or "SG." in text:
+        for prefix in _ADDITIONAL_PROVIDER_PREFIX.finditer(text):
+            if _ADDITIONAL_PROVIDER_TOKEN.match(text, prefix.start()):
+                return "structured_token"
     if any(_literal(match["value"])[0] for match in _URL.finditer(text)):
         return "url_credentials"
     if any(_has_authorization_literal(match) for match in _AUTH.finditer(text)):
