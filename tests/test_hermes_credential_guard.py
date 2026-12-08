@@ -43,7 +43,8 @@ def test_hook_blocks_recognized_credentials_without_echo(kind, fields, blocked):
         capture_output=True,
         check=True,
     )
-    assert json.loads(result.stdout) == (
-        {"action": "block", "message": BLOCK_MESSAGE} if blocked else {}
-    )
+    expected = {"action": "block", "message": BLOCK_MESSAGE} if blocked else {}
+    if blocked and kind == "pre_llm_call":
+        expected["retain_prompt"] = False
+    assert json.loads(result.stdout) == expected
     assert not result.stderr

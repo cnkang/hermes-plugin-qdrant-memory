@@ -24,7 +24,10 @@ def verdict(event):
     else:
         return {}
     if contains_credential(value):
-        return {"action": "block", "message": BLOCK_MESSAGE}
+        result = {"action": "block", "message": BLOCK_MESSAGE}
+        if kind == "pre_llm_call":
+            result["retain_prompt"] = False
+        return result
     return {}
 
 
