@@ -41,19 +41,26 @@ of scope for this Snyk ID.
 
 ## Dependency paths in this repository
 
-| Path | Current pin | Affected? |
-| --- | --- | --- |
-| `pyproject.toml` / `plugin.yaml` | `httpx>=0.28,<1` | Yes |
-| `requirements.txt` | `httpx==0.29.0` | Yes (CI/Snyk scan input) |
-| `requirements-local.txt` | `httpx==0.29.0` | Yes |
-| `requirements-quality.txt` | `httpx==0.29.0` | Yes |
-| `uv.lock` | resolved **`0.28.1`** | Yes (pin skew vs requirements; still in range) |
-| Transitive | `qdrant-client`, MCP / `httpx-sse` | Yes |
-| Quality / MCP SDK 2.x | `httpx2==2.15.1` | Different package; confirm separately |
+Runtime dependency acceptance for this advisory is governed by the hashed
+requirement snapshots, not by the checked-in project `uv.lock`:
 
-Historical validation docs still mention `httpx==0.28.1`. The requirements files
-moved to `0.29.0`, but that does not leave the advisory range. Lock skew does
-not escape the affected set.
+| Path | Role | Current pin | Affected? |
+| --- | --- | --- | --- |
+| `requirements.txt` | PM-exported Runtime lock snapshot; Snyk Open Source scan input (`docs/ci.md`) | `httpx==0.29.0` | Yes |
+| `requirements-local.txt` | Hashed local/optional Runtime extras snapshot | `httpx==0.29.0` | Yes |
+| `requirements-quality.txt` | Hashed quality/evaluation extras snapshot | `httpx==0.29.0` | Yes |
+| `pyproject.toml` / `plugin.yaml` | Declared lower/upper bounds for installs | `httpx>=0.28,<1` | Yes |
+| `uv.lock` | Separate project lock used by Hermes verify / local `uv` workflows; **not** the Runtime Snyk scan input | resolved **`0.28.1`** | Yes (older resolution; still in range) |
+| Transitive | `qdrant-client`, MCP / `httpx-sse` | pulled with the above | Yes |
+| Quality / MCP SDK 2.x | `httpx2==2.15.1` | Different package; confirm separately | Separate |
+
+Do not read `uv.lock`'s `0.28.1` as evidence that Runtime CI still ships
+`0.28.1`. The authoritative Runtime pins for security scanning and hashed
+installs are `requirements.txt` / `requirements-local.txt` /
+`requirements-quality.txt`, which already name `0.29.0`. That newer pin does
+**not** leave the advisory range. The `uv.lock` skew remains a consistency debt
+to clear when a fixed httpx release is locked; refreshing it to `0.29.0` alone
+would not unblock release.
 
 ## Application exposure
 
@@ -101,9 +108,11 @@ application-level encoding pins.
 
 1. A fixed `httpx` release is published on PyPI and confirmed against
    GHSA-f8mw-528c-5fc8 / SNYK-PYTHON-HTTPX-23352778.
-2. Pins are updated in `requirements.txt`, `requirements-local.txt`,
-   `requirements-quality.txt`, `pyproject.toml` / `plugin.yaml`, and `uv.lock`
-   is refreshed so the skew to `0.28.1` is gone.
+2. Pins are updated in the Runtime governing snapshots
+   (`requirements.txt`, `requirements-local.txt`, `requirements-quality.txt`)
+   and in `pyproject.toml` / `plugin.yaml`. Refresh the separate project
+   `uv.lock` to the same fixed httpx so local `uv` / Hermes verify paths do not
+   keep resolving the older affected `0.28.1`.
 3. Required Snyk Open Source checks clear High findings for the scanned
    requirement files, and `scripts/check_release_gate.py` is green for the
    release SHA.
@@ -127,8 +136,9 @@ Recommended interim engineering (does **not** by itself clear the blocker):
 - Sibling CVE-2026-142229 remains until the same upstream fix lands.
 - MCP SDK 2.x `httpx2` needs a separate fixed-version confirmation.
 - Local model downloads with redirects remain the weakest httpx path.
-- Lock skew (`uv.lock` `0.28.1` vs requirements `0.29.0`) confuses provenance
-  but does not escape the affected range.
+- Project `uv.lock` still resolves `0.28.1` while Runtime requirement snapshots
+  name `0.29.0`. That skew confuses provenance if `uv.lock` is mistaken for the
+  Runtime Snyk input, but neither pin escapes the affected range.
 
 ## Release impact
 
