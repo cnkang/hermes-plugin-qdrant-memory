@@ -57,10 +57,13 @@ scan remains required even when Snyk's snapshot service is unavailable.
 
 The validation workflows have a separate, bounded retry controller. It permits
 at most two additional run attempts (three attempts total). It classifies every
-failed job before it requests a rerun. It requests `rerun-failed-jobs`, so a
-successful matrix job never runs again.
+failed or capacity-cancelled job before it requests a rerun. Transient failures
+use `rerun-failed-jobs`; unacquired capacity cancels use per-job `rerun`, because
+`rerun-failed-jobs` does not restart cancelled jobs. Successful matrix jobs are
+not replayed.
 
-A failed job qualifies only under one of these evidence classes:
+A failed or capacity-cancelled job qualifies only under one of these evidence
+classes:
 
 - `TRANSIENT_BOOTSTRAP`: the job stopped in `Set up job`, and its log shows a
   failed Action archive download plus a strict DNS, timeout or service error.
@@ -68,6 +71,11 @@ A failed job qualifies only under one of these evidence classes:
   (`checkout`, `setup-python`, `upload-artifact` or `download-artifact`) failed,
   every earlier step succeeded, and the log shows a strict transient network or
   service error.
+- `UNACQUIRED_RUNNER`: a job concluded `cancelled` with no runner and no steps,
+  and its check-run annotation shows GitHub's hosted-runner capacity message.
+  The controller restarts those jobs by job id; `rerun-failed-jobs` alone does
+  not restart cancelled jobs. Whole-run concurrency cancels (no successful
+  sibling job) are rejected.
 - `DEPENDENT_GATE`: the aggregate gate failed only to restate a prerequisite.
   It is rerun only with at least one eligible root-cause job.
 

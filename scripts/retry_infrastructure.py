@@ -64,6 +64,12 @@ TRANSIENT = re.compile(
 
 DOWNLOAD = re.compile(r"failed to download (?:action|archive)", re.IGNORECASE)
 
+# Hosted macOS capacity cancels leave this annotation and never acquire a runner.
+CAPACITY_CANCEL = re.compile(
+    r"not acquired by Runner of type hosted|capacity constraints.*macOS arm64",
+    re.IGNORECASE,
+)
+
 DETERMINISTIC = re.compile(
     r"AssertionError|sqlite3\.(?:Database|Operational|Integrity)|SchemaError|"
     r"TypeError|AttributeError|WriterLease|deadlock",
@@ -135,13 +141,13 @@ def _test_failures(log):
     return FAILED_TEST.findall(log)
 
 
-def _is_unacquired_runner_cancel(job):
+def _is_unacquired_runner_cancel(job, evidence=""):
     """Detect hosted-runner capacity cancels that never started any step.
 
-    GitHub annotates these with "The job was not acquired by Runner of type
-    hosted even after multiple attempts". They leave conclusion=cancelled,
-    an empty runner name, and zero steps. Whole-run concurrency cancels are
-    excluded upstream because those runs conclude as cancelled, not failure.
+    Require the capacity annotation text. Empty runner name and zero steps alone
+    also match unrelated pre-assignment cancels, so annotation evidence is
+    mandatory. Whole-run concurrency cancels are rejected in classify_run when
+    no sibling job succeeded.
     """
     if job.get("conclusion") != "cancelled":
         return False
@@ -149,18 +155,18 @@ def _is_unacquired_runner_cancel(job):
         return False
     if job.get("steps"):
         return False
-    return True
+    return bool(CAPACITY_CANCEL.search(evidence or ""))
 
 
-def classify_job(job, log):
+def classify_job(job, log, evidence=""):
     """Classify one failed job and state the evidence behind the decision."""
     name = job.get("name") or ""
-    if _is_unacquired_runner_cancel(job):
+    if _is_unacquired_runner_cancel(job, evidence):
         return {
             "category": "UNACQUIRED_RUNNER",
             "retryable": True,
             "gate": False,
-            "basis": "Hosted runner never acquired; job cancelled with no steps",
+            "basis": "Hosted runner never acquired; capacity annotation present",
         }
     if name in GATE_JOBS:
         return {
@@ -270,7 +276,7 @@ def run_problem(run, repository, *, enforce_attempt=True):
     """Return the run-level rejection reason, or None when the run is eligible."""
     if run.get("name") not in ALLOWED_WORKFLOWS:
         return "unexpected_workflow"
-    if run.get("status") != "completed" or run.get("conclusion") != "failure":
+    if run.get("status") != "completed" or run.get("conclusion") not in {"failure", "cancelled"}:
         return "ineligible_run"
     if run.get("event") not in {"push", "pull_request"}:
         return "ineligible_run"
@@ -286,7 +292,7 @@ def run_problem(run, repository, *, enforce_attempt=True):
     return None
 
 
-def classify_run(repository, run, jobs, logs, *, enforce_attempt=True):
+def classify_run(repository, run, jobs, logs, *, annotations=None, enforce_attempt=True):
     """Return the complete retry decision and per-job evidence for one run."""
     problem = run_problem(run, repository, enforce_attempt=enforce_attempt)
     record = {
@@ -300,8 +306,18 @@ def classify_run(repository, run, jobs, logs, *, enforce_attempt=True):
     }
     if problem:
         return {**record, "decision": problem}
+    annotations = annotations or {}
+    if run.get("conclusion") == "cancelled" and not any(
+        job.get("conclusion") == "success" for job in jobs
+    ):
+        # Whole-run cancel-in-progress leaves every job cancelled and no success.
+        return {**record, "decision": "concurrency_cancelled"}
     failed = [job for job in jobs if job.get("conclusion") == "failure"]
-    unacquired = [job for job in jobs if _is_unacquired_runner_cancel(job)]
+    unacquired = [
+        job
+        for job in jobs
+        if _is_unacquired_runner_cancel(job, annotations.get(job.get("id"), ""))
+    ]
     candidates = failed + unacquired
     if not candidates:
         return {**record, "decision": "no_failed_jobs"}
@@ -309,7 +325,11 @@ def classify_run(repository, run, jobs, logs, *, enforce_attempt=True):
         {
             "id": job.get("id"),
             "name": job.get("name"),
-            **classify_job(job, logs.get(job.get("id"), "")),
+            **classify_job(
+                job,
+                logs.get(job.get("id"), ""),
+                annotations.get(job.get("id"), ""),
+            ),
         }
         for job in candidates
     ]
@@ -368,6 +388,45 @@ def _fetch_logs(repository, jobs):
     }
 
 
+def _fetch_capacity_annotations(repository, jobs):
+    """Read check-run annotations for cancelled jobs that never acquired a runner."""
+    evidence = {}
+    for job in jobs:
+        if job.get("conclusion") != "cancelled":
+            continue
+        if job.get("runner_name") or job.get("steps"):
+            continue
+        payload = _request(f"repos/{repository}/check-runs/{job['id']}/annotations")
+        rows = json.loads(payload) if payload else []
+        if not isinstance(rows, list):
+            evidence[job["id"]] = ""
+            continue
+        evidence[job["id"]] = "\n".join(
+            f"{row.get('title') or ''}\n{row.get('message') or ''}" for row in rows
+        )
+    return evidence
+
+
+def _request_retries(repository, run_id, record):
+    """Rerun cancelled capacity jobs by id; use rerun-failed-jobs for failures."""
+    prefix = f"repos/{repository}/actions"
+    unacquired = [
+        entry["id"]
+        for entry in record.get("jobs", [])
+        if entry.get("category") == "UNACQUIRED_RUNNER" and entry.get("id") is not None
+    ]
+    has_failure_retry = any(
+        entry.get("retryable")
+        and not entry.get("gate")
+        and entry.get("category") != "UNACQUIRED_RUNNER"
+        for entry in record.get("jobs", [])
+    )
+    for job_id in unacquired:
+        _request(f"{prefix}/jobs/{job_id}/rerun", method="POST")
+    if has_failure_retry or not unacquired:
+        _request(f"{prefix}/runs/{run_id}/rerun-failed-jobs", method="POST")
+
+
 def _await_attempt(repository, run_id, attempt, timeout=20):
     """Wait, bounded, for the rerun to be observable before reporting success."""
     deadline = time.monotonic() + timeout
@@ -402,7 +461,8 @@ def process_run(repository, run_id, event_attempt=None, event_sha=None):
         return record
     jobs = _fetch_jobs(repository, run_id, run["run_attempt"])
     logs = _fetch_logs(repository, jobs)
-    record = classify_run(repository, run, jobs, logs)
+    annotations = _fetch_capacity_annotations(repository, jobs)
+    record = classify_run(repository, run, jobs, logs, annotations=annotations)
     record["run_id"] = run_id
     if record["decision"] != "retry":
         return record
@@ -412,7 +472,7 @@ def process_run(repository, run_id, event_attempt=None, event_sha=None):
     expected = run["run_attempt"] if event_attempt is None else event_attempt
     if current.get("run_attempt") != expected or current.get("status") != "completed":
         return {**record, "decision": "stale_event"}
-    _request(f"{prefix}/runs/{run_id}/rerun-failed-jobs", method="POST")
+    _request_retries(repository, run_id, record)
     if not _await_attempt(repository, run_id, run["run_attempt"]):
         return {**record, "decision": "retry_unconfirmed"}
     return {**record, "decision": "retry_requested"}
@@ -493,21 +553,29 @@ def audit_run(repository, run_id):
         }
         jobs = _fetch_jobs(repository, run_id, attempt - 1)
         logs = _fetch_logs(repository, jobs)
-        first = classify_run(repository, previous, jobs, logs)
+        annotations = _fetch_capacity_annotations(repository, jobs)
+        first = classify_run(repository, previous, jobs, logs, annotations=annotations)
         record["first_failure"] = first
         categories = {entry["category"] for entry in first.get("jobs", []) if not entry["gate"]}
         if "TRANSIENT_PERFORMANCE" in categories:
             record["final_status"] = "PASS_AFTER_PERFORMANCE_RETRY"
-        elif categories and categories <= {"TRANSIENT_BOOTSTRAP", "TRANSIENT_NETWORK"}:
+        elif categories and categories <= {
+            "TRANSIENT_BOOTSTRAP",
+            "TRANSIENT_NETWORK",
+            "UNACQUIRED_RUNNER",
+        }:
             record["final_status"] = "PASS_AFTER_INFRA_RETRY"
         else:
             record["final_status"] = "PASS_AFTER_UNVERIFIED_RETRY"
         return record
-    if run.get("conclusion") != "failure":
+    if run.get("conclusion") not in {"failure", "cancelled"}:
         return record
     jobs = _fetch_jobs(repository, run_id, attempt)
     logs = _fetch_logs(repository, jobs)
-    current = classify_run(repository, run, jobs, logs, enforce_attempt=False)
+    annotations = _fetch_capacity_annotations(repository, jobs)
+    current = classify_run(
+        repository, run, jobs, logs, annotations=annotations, enforce_attempt=False
+    )
     record["first_failure"] = current
     if current["decision"] == "retry":
         if attempt >= MAX_ATTEMPTS:

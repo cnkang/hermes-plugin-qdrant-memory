@@ -85,11 +85,12 @@ def performance_log(*, completed=57, pending=43, progress=True, alive=True, busy
 class FakeAPI:
     """Deterministic GitHub API double; it records every request and rerun."""
 
-    def __init__(self, run, jobs_by_attempt, logs, attempt_metadata=None):
+    def __init__(self, run, jobs_by_attempt, logs, attempt_metadata=None, annotations=None):
         """Store canned metadata and fail the test on unexpected endpoints."""
         self.run = run
         self.jobs_by_attempt = jobs_by_attempt
         self.logs = logs
+        self.annotations = annotations or {}
         self.attempt_metadata = attempt_metadata or {}
         self.calls = []
         self.posts = []
@@ -117,6 +118,10 @@ class FakeAPI:
             identifier = int(match.group(1))
             self.log_ids.append(identifier)
             return self.logs[identifier]
+        match = re.fullmatch(r".*/check-runs/(\d+)/annotations", endpoint)
+        if match:
+            identifier = int(match.group(1))
+            return json.dumps(self.annotations.get(identifier, []))
         raise AssertionError(f"unexpected endpoint: {endpoint}")
 
 
@@ -231,6 +236,12 @@ def test_mixed_retryable_and_non_retryable_jobs_stop_the_retry():
     assert plan["decision"] == "mixed_failure"
 
 
+CAPACITY_ANNOTATION = (
+    "The job was not acquired by Runner of type hosted even after multiple attempts. "
+    "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+)
+
+
 def unacquired_job(identifier=12, name="Standalone CLI and MCP (macos-latest, Python 3.14, SDK 2.x)"):
     """Return a capacity-cancelled job that never acquired a hosted runner."""
     return {
@@ -243,11 +254,64 @@ def unacquired_job(identifier=12, name="Standalone CLI and MCP (macos-latest, Py
     }
 
 
+def capacity_annotations(identifier=12):
+    """Return joined capacity annotation text keyed by cancelled job id."""
+    return {identifier: f"Notice\n{CAPACITY_ANNOTATION}"}
+
+
 def test_unacquired_runner_cancel_is_retryable():
-    """macOS capacity cancels with no runner and no steps authorize a rerun."""
-    plan = classify_run(REPOSITORY, fixture_run(), [unacquired_job()], {})
+    """macOS capacity cancels with annotation evidence authorize a rerun."""
+    plan = classify_run(
+        REPOSITORY,
+        fixture_run(),
+        [unacquired_job()],
+        {},
+        annotations=capacity_annotations(),
+    )
     assert plan["decision"] == "retry"
     assert plan["jobs"][0]["category"] == "UNACQUIRED_RUNNER"
+
+
+def test_cancelled_job_without_capacity_annotation_is_ignored():
+    """Empty runner metadata alone must not authorize a capacity retry."""
+    sibling = {
+        "id": 99,
+        "name": "Local contracts (ubuntu-24.04, Python 3.11)",
+        "conclusion": "success",
+        "steps": [{"name": "Run", "conclusion": "success"}],
+    }
+    plan = classify_run(REPOSITORY, fixture_run(), [unacquired_job(), sibling], {})
+    assert plan["decision"] == "no_failed_jobs"
+
+
+def test_whole_run_cancel_without_success_is_not_retried():
+    """Concurrency cancel-in-progress leaves every job cancelled and is rejected."""
+    plan = classify_run(
+        REPOSITORY,
+        fixture_run(conclusion="cancelled"),
+        [unacquired_job()],
+        {},
+        annotations=capacity_annotations(),
+    )
+    assert plan["decision"] == "concurrency_cancelled"
+
+
+def test_cancelled_run_with_success_sibling_can_retry_unacquired():
+    """Partial capacity cancels may conclude cancelled when a sibling already passed."""
+    sibling = {
+        "id": 99,
+        "name": "Local contracts (ubuntu-24.04, Python 3.11)",
+        "conclusion": "success",
+        "steps": [{"name": "Run", "conclusion": "success"}],
+    }
+    plan = classify_run(
+        REPOSITORY,
+        fixture_run(conclusion="cancelled"),
+        [unacquired_job(), sibling],
+        {},
+        annotations=capacity_annotations(),
+    )
+    assert plan["decision"] == "retry"
 
 
 def test_unacquired_cancel_mixed_with_test_failure_is_not_retried():
@@ -261,7 +325,11 @@ def test_unacquired_cancel_mixed_with_test_failure_is_not_retried():
         ),
     ]
     plan = classify_run(
-        REPOSITORY, fixture_run(), jobs, {13: "FAILED tests/x.py::test_y - AssertionError"}
+        REPOSITORY,
+        fixture_run(),
+        jobs,
+        {13: "FAILED tests/x.py::test_y - AssertionError"},
+        annotations=capacity_annotations(),
     )
     assert plan["decision"] == "mixed_failure"
 
@@ -275,6 +343,7 @@ def test_optional_local_embedding_unacquired_cancel_is_eligible():
         run,
         [unacquired_job(name="CPU model (macos-latest)")],
         {},
+        annotations=capacity_annotations(),
     )
     assert plan["decision"] == "retry"
 
@@ -336,6 +405,27 @@ def test_retry_request_targets_only_failed_jobs_and_rechecks_attempt(monkeypatch
     assert record["decision"] == "retry_requested"
     assert api.posts == ["repos/example/memory-runtime/actions/runs/34/rerun-failed-jobs"]
     assert api.log_ids == [12]
+
+
+def test_unacquired_retry_requests_job_rerun_not_failed_jobs(monkeypatch):
+    """Cancelled capacity jobs must be restarted by job id; rerun-failed-jobs skips them."""
+    run = fixture_run()
+    sibling = {
+        "id": 99,
+        "name": "Local contracts (ubuntu-24.04, Python 3.11)",
+        "conclusion": "success",
+        "steps": [{"name": "Run", "conclusion": "success"}],
+    }
+    api = FakeAPI(
+        run,
+        {1: [unacquired_job(), sibling]},
+        {},
+        annotations={12: [{"title": "Notice", "message": CAPACITY_ANNOTATION}]},
+    )
+    monkeypatch.setattr(retry_infrastructure, "_request", api)
+    record = process_run(REPOSITORY, 34, event_attempt=1)
+    assert record["decision"] == "retry_requested"
+    assert api.posts == ["repos/example/memory-runtime/actions/jobs/12/rerun"]
 
 
 def test_stale_event_does_not_request_a_second_rerun(monkeypatch):
