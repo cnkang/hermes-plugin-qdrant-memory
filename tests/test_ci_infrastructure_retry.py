@@ -242,7 +242,9 @@ CAPACITY_ANNOTATION = (
 )
 
 
-def unacquired_job(identifier=12, name="Standalone CLI and MCP (macos-latest, Python 3.14, SDK 2.x)"):
+def unacquired_job(
+    identifier=12, name="Standalone CLI and MCP (macos-latest, Python 3.14, SDK 2.x)"
+):
     """Return a capacity-cancelled job that never acquired a hosted runner."""
     return {
         "id": identifier,

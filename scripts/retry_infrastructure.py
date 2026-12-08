@@ -314,9 +314,7 @@ def classify_run(repository, run, jobs, logs, *, annotations=None, enforce_attem
         return {**record, "decision": "concurrency_cancelled"}
     failed = [job for job in jobs if job.get("conclusion") == "failure"]
     unacquired = [
-        job
-        for job in jobs
-        if _is_unacquired_runner_cancel(job, annotations.get(job.get("id"), ""))
+        job for job in jobs if _is_unacquired_runner_cancel(job, annotations.get(job.get("id"), ""))
     ]
     candidates = failed + unacquired
     if not candidates:
