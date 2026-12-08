@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Measure retrieval quality using independent production top-8 and diagnostic
+  top-10 requests. Shared Evaluation reports both profiles separately and
+  retains its historical depth-10 metrics and precision denominator.
+
 - Invalidate private Hermes recall when a local memory mutation starts. A new
   background retrieval can populate the cache once the current data is readable.
 - Validate retrieval fixtures and ranked evidence before reporting quality.

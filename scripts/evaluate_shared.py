@@ -20,6 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from qdrant_memory.config import DEFAULTS
 from qdrant_memory.quality_metrics import latency_summary
 from qdrant_memory.shared_client import call
 from qdrant_memory.shared_service import SharedOwner, load_policy
@@ -28,15 +29,17 @@ from scripts.evaluate import (
     CUTOFFS,
     DIAGNOSTIC_TOP_K,
     METRIC_SCHEMA_VERSION,
+    PRODUCTION_CANDIDATE_K,
     PRODUCTION_TOP_K,
     binary_ndcg,
+    ollama_residency,
     reciprocal_rank,
     validate_dataset,
     validate_ids,
 )
 
 
-def quality(rows, relevant, k=5):
+def quality(rows, relevant, k=5, *, top_k=DIAGNOSTIC_TOP_K):
     """Score distinct ranked identities at the fixed shared-evaluation cutoff."""
     if type(k) is not int or k != 5:
         raise ValueError("Shared retrieval metrics require cutoff k=5")
@@ -48,7 +51,7 @@ def quality(rows, relevant, k=5):
     retrieved = [row.get("id") for row in rows]
     validate_ids(retrieved, "Search results")
     scores = {}
-    for cutoff in CUTOFFS:
+    for cutoff in (cutoff for cutoff in CUTOFFS if cutoff <= top_k):
         top = retrieved[:cutoff]
         count = len(relevant.intersection(top))
         scores[f"recall_at_{cutoff}"] = count / len(relevant)
@@ -58,7 +61,8 @@ def quality(rows, relevant, k=5):
         scores[f"mrr_at_{cutoff}"] = reciprocal_rank(top, relevant)
         scores[f"ndcg_at_{cutoff}"] = binary_ndcg(retrieved, relevant, cutoff)
     # Historical unqualified MRR is over the complete returned depth-10 ranking.
-    scores["mrr"] = reciprocal_rank(retrieved, relevant)
+    if top_k == DIAGNOSTIC_TOP_K:
+        scores["mrr"] = reciprocal_rank(retrieved, relevant)
     return scores
 
 
@@ -152,7 +156,8 @@ def service(home, policy):
 
 def run(args):
     """Use the same labeled corpus/pipeline for both modes; never open user profiles."""
-    dataset = json.loads(args.dataset.read_text(encoding="utf-8"))
+    dataset_bytes = args.dataset.read_bytes()
+    dataset = json.loads(dataset_bytes.decode("utf-8"))
     validate_dataset(dataset, permit_abstention=False)
     token = uuid.uuid4().hex + uuid.uuid4().hex
     other = uuid.uuid4().hex + uuid.uuid4().hex
@@ -189,22 +194,40 @@ def run(args):
             "model": args.model,
             "dimensions": args.dimensions,
             "dataset": args.dataset.name,
-            "dataset_sha256": hashlib.sha256(args.dataset.read_bytes()).hexdigest(),
+            "dataset_sha256": hashlib.sha256(dataset_bytes).hexdigest(),
             "backend": "server" if args.qdrant_url else "embedded",
             "metric_schema_version": METRIC_SCHEMA_VERSION,
-            "metric_cutoffs": list(CUTOFFS),
-            "search_depth": {
-                "production_default": PRODUCTION_TOP_K,
-                "requested_shared_depth": DIAGNOSTIC_TOP_K,
-                "candidate_depth": max(24, len(dataset["memories"])),
-                "legacy_mrr_semantics": "MRR over the full returned depth-10 ranking",
-                "legacy_precision_at_5_denominator": 5,
-            },
-            "modes": {},
+            "profiles": {},
         }
+        production = {"top_k": PRODUCTION_TOP_K, "candidate_k": PRODUCTION_CANDIDATE_K}
+        diagnostic = {"top_k": DIAGNOSTIC_TOP_K, "candidate_k": max(24, len(dataset["memories"]))}
+        lanes = {
+            "production": (production, ("private", "shared")),
+            "diagnostic": (diagnostic, ("shared", "private")),
+        }
+        selection = getattr(args, "profile", "both")
+        schedule = [
+            (profile, mode)
+            for profile, (_, modes) in lanes.items()
+            if selection in ("both", profile)
+            for mode in modes
+        ]
+        result["lane_order"] = [list(lane) for lane in schedule]
+        max_depth = PRODUCTION_TOP_K if selection == "production" else DIAGNOSTIC_TOP_K
+        result["metric_cutoffs"] = [cutoff for cutoff in CUTOFFS if cutoff <= max_depth]
         try:
-            for mode in ("private", "shared"):
-                home = root / mode
+            for profile, mode in schedule:
+                search, _ = lanes[profile]
+                profile_result = result["profiles"].setdefault(
+                    profile,
+                    {
+                        "search_config": {**DEFAULTS["search"], **search},
+                        "metric_cutoffs": [k for k in CUTOFFS if k <= search["top_k"]],
+                        "precision_denominator": "requested cutoff",
+                        "modes": {},
+                    },
+                )
+                home = root / f"{profile}-{mode}"
                 home.mkdir()
                 qdrant = {"collection": "shared_eval_" + uuid.uuid4().hex}
                 if args.qdrant_url:
@@ -219,12 +242,11 @@ def run(args):
                         "base_url": args.embedding_url,
                         "timeout_seconds": 120,
                     },
-                    "search": {
-                        "top_k": DIAGNOSTIC_TOP_K,
-                        "candidate_k": max(24, len(dataset["memories"])),
-                    },
+                    "search": search,
                 }
                 (home / "qdrant-memory.json").write_text(json.dumps(cfg))
+                residency_before = ollama_residency(args.embedding_url, args.model)
+                init_started = time.perf_counter()
                 with tempfile.TemporaryFile(mode="w+t") as init_diagnostics:
                     try:
                         completed = subprocess.run(
@@ -249,6 +271,7 @@ def run(args):
                         raise RuntimeError(
                             "Shared owner initialization failed: " + _diagnostics(init_diagnostics)
                         )
+                initialize_ms = (time.perf_counter() - init_started) * 1000
                 if mode == "private":
                     with open_runtime(home) as runtime:
 
@@ -256,9 +279,9 @@ def run(args):
                             """Call the existing scoped tools on the open private Runtime."""
                             return call_tool(runtime, name, data)
 
-                        result["embedding_fingerprint"] = runtime.store.embedder.fingerprint
-                        result["modes"][mode] = measure(dataset, private_invoke, False)
-                        result["modes"][mode].update(
+                        profile_result["embedding_fingerprint"] = runtime.store.embedder.fingerprint
+                        measured = measure(dataset, private_invoke, False, top_k=search["top_k"])
+                        measured.update(
                             repeat_load(
                                 private_invoke, dataset["queries"][0]["query"], args.repeats
                             )
@@ -282,7 +305,7 @@ def run(args):
                                 },
                             )
                         )
-                        measured = measure(dataset, invoke, True)
+                        measured = measure(dataset, invoke, True, top_k=search["top_k"])
                         measured.update(startup_ms=startup_ms, owner_ready_rss_kib=rss)
                         # Scope check uses text, not relevance labels; every returned row must be authorized.
                         measured["scope_leakage_count"] = sum(
@@ -295,7 +318,6 @@ def run(args):
                         measured.update(
                             repeat_load(invoke, dataset["queries"][0]["query"], args.repeats)
                         )
-                        result["modes"][mode] = measured
                     with service(home, policy) as (_, recovery_ms, _):
                         measured["restart_ready_ms_no_pending_backlog"] = recovery_ms
                     # Test-only interruption after durable plan admission, before any Qdrant call.
@@ -334,6 +356,23 @@ def run(args):
                         ):
                             raise RuntimeError("Prepared request was not recovered")
                         measured["restart_ready_ms_one_pending_request"] = recovery_ms
+                measured["initialize_ms"] = initialize_ms
+                measured["ollama_residency_before_initialize"] = residency_before
+                measured["ollama_residency_after_lane"] = ollama_residency(
+                    args.embedding_url, args.model
+                )
+                profile_result["modes"][mode] = measured
+            # Preserve the published diagnostic report keys for existing readers.
+            if historical := result["profiles"].get("diagnostic"):
+                result["modes"] = historical["modes"]
+                result["embedding_fingerprint"] = historical["embedding_fingerprint"]
+                result["search_depth"] = {
+                    "production_default": PRODUCTION_TOP_K,
+                    "requested_shared_depth": diagnostic["top_k"],
+                    "candidate_depth": diagnostic["candidate_k"],
+                    "legacy_mrr_semantics": "MRR over the full returned depth-10 ranking",
+                    "legacy_precision_at_5_denominator": 5,
+                }
             result["limitations"] = [
                 "Synthetic pilot corpus, one local machine; not production performance or recall claims.",
                 "Private mode calls an open Runtime; shared mode includes a fresh HTTP client and local hop per call.",
@@ -377,7 +416,7 @@ def repeat_load(invoke, query, repeats):
     return result
 
 
-def measure(dataset, invoke, shared):
+def measure(dataset, invoke, shared, *, top_k=DIAGNOSTIC_TOP_K):
     """Measure durable writes and cross-agent-equivalent retrieval against labels."""
     validate_dataset(dataset, permit_abstention=False)
     identifiers, writes, searches, samples = {}, [], [], []
@@ -394,7 +433,9 @@ def measure(dataset, invoke, shared):
         began = time.perf_counter()
         rows = checked(invoke("qdrant_memory_search", {"query": query["query"]}))["memories"]
         searches.append((time.perf_counter() - began) * 1000)
-        scores = quality(rows, {identifiers[key] for key in query["relevant_ids"]})
+        if isinstance(rows, (list, tuple)) and len(rows) > top_k:
+            raise ValueError("Search returned more records than requested")
+        scores = quality(rows, {identifiers[key] for key in query["relevant_ids"]}, top_k=top_k)
         if any(row["id"] not in corpus_ids for row in rows):
             raise ValueError("Search returned an identity outside the evaluation corpus")
         samples.append(scores)
@@ -402,6 +443,8 @@ def measure(dataset, invoke, shared):
         "writes": timings(writes),
         "write_records_per_second": len(writes) / (sum(writes) / 1000),
         "searches": timings(searches),
+        "first_search_ms": searches[0],
+        "subsequent_searches": timings(searches[1:]),
         "quality": {key: statistics.mean(row[key] for row in samples) for key in samples[0]},
     }
 
@@ -419,6 +462,7 @@ def main():
     parser.add_argument("--embedding-url", default="http://127.0.0.1:11434")
     parser.add_argument("--qdrant-url")
     parser.add_argument("--repeats", type=int, default=24)
+    parser.add_argument("--profile", choices=("both", "production", "diagnostic"), default="both")
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("repeats must be positive")
