@@ -524,6 +524,33 @@ def test_recovery_replays_only_invalidate_touched_scopes(memory):
     assert "alice recovered" in warm_session(memory, "first")
 
 
+def test_superseded_upsert_drops_operation_scope_hint(memory):
+    """A delete-fenced upsert must not retain its in-process scope hint."""
+    bind_user(memory, "first", "alice")
+    alice = remember(memory, "first", "cats prefer alice silver tags")
+    scope = memory._scope("first")
+    stored = memory.store.get(alice["id"], scope)
+    delete_key = memory.runtime.operation(
+        alice["id"],
+        "DELETE",
+        {"content_hash": stored.payload["content_hash"]},
+        source_id=memory.ledger.delete_fence_source(scope),
+        scope=scope,
+    )
+    memory.runtime.commit([delete_key])
+    assert memory.runtime._operation_scopes == {}
+    value = payload("cats prefer alice gold tags", scope, "manual_tool")
+    value["updated_at"] = "2020-01-01T00:00:00Z"
+    value["created_at"] = "2020-01-01T00:00:00Z"
+    key = memory.runtime.operation(alice["id"], "UPSERT", value, scope=scope)
+    assert key in memory.runtime._operation_scopes
+    memory.runtime.commit([key])
+    assert memory.ledger.row("operations", key)["status"] == "SUPERSEDED"
+    assert key not in memory.runtime._operation_scopes
+    assert memory.runtime._operation_scopes == {}
+    assert memory.runtime._unscoped_operations == set()
+
+
 def test_delete_without_hint_uses_the_stored_point_scope(memory, monkeypatch):
     """A delete ledger row with no scope hint follows the stored payload."""
     bind_user(memory, "first", "alice")
