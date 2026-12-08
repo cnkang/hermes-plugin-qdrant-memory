@@ -231,6 +231,54 @@ def test_mixed_retryable_and_non_retryable_jobs_stop_the_retry():
     assert plan["decision"] == "mixed_failure"
 
 
+def unacquired_job(identifier=12, name="Standalone CLI and MCP (macos-latest, Python 3.14, SDK 2.x)"):
+    """Return a capacity-cancelled job that never acquired a hosted runner."""
+    return {
+        "id": identifier,
+        "name": name,
+        "conclusion": "cancelled",
+        "runner_name": "",
+        "steps": [],
+        "labels": ["macos-latest"],
+    }
+
+
+def test_unacquired_runner_cancel_is_retryable():
+    """macOS capacity cancels with no runner and no steps authorize a rerun."""
+    plan = classify_run(REPOSITORY, fixture_run(), [unacquired_job()], {})
+    assert plan["decision"] == "retry"
+    assert plan["jobs"][0]["category"] == "UNACQUIRED_RUNNER"
+
+
+def test_unacquired_cancel_mixed_with_test_failure_is_not_retried():
+    """A real test failure still blocks retry even when a sibling job was unacquired."""
+    jobs = [
+        unacquired_job(),
+        fixture_job(
+            name="Behavior contracts (minimum, Python 3.11)",
+            steps=[{"name": "Run canonical host test runner", "conclusion": "failure"}],
+            identifier=13,
+        ),
+    ]
+    plan = classify_run(
+        REPOSITORY, fixture_run(), jobs, {13: "FAILED tests/x.py::test_y - AssertionError"}
+    )
+    assert plan["decision"] == "mixed_failure"
+
+
+def test_optional_local_embedding_unacquired_cancel_is_eligible():
+    """Optional local embedding is watched so stranded CPU-model macOS jobs retry."""
+    run = fixture_run()
+    run["name"] = "Optional local embedding"
+    plan = classify_run(
+        REPOSITORY,
+        run,
+        [unacquired_job(name="CPU model (macos-latest)")],
+        {},
+    )
+    assert plan["decision"] == "retry"
+
+
 def test_gate_cannot_be_retried_on_its_own():
     """An aggregate gate restates prerequisites and never justifies a rerun."""
     gate = fixture_job(

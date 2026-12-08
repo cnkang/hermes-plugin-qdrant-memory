@@ -10,7 +10,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: local-embedding-${{ github.ref }}
+  # head_ref || ref_name collapses same-repo push + pull_request dual lanes onto
+  # one branch key so cancel-in-progress drops the duplicate macOS matrix.
+  group: local-embedding-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:

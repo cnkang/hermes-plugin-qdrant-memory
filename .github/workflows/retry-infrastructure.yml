@@ -2,7 +2,14 @@ name: Retry transient infrastructure failures
 
 on:
   workflow_run:
-    workflows: [CI, Standalone compatibility, Platform compatibility, Shared destination security]
+    workflows:
+      [
+        CI,
+        Standalone compatibility,
+        Platform compatibility,
+        Shared destination security,
+        Optional local embedding,
+      ]
     types: [completed]
 
 permissions:
