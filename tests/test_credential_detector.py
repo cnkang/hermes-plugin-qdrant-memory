@@ -16,6 +16,8 @@ SENDGRID_FIXTURE = ".".join(("SG", "FixtureOnly" * 2, ("FixtureOnly" * 4)[:43]))
     [
         ("A local fixture has ghp_FixtureNotValid00000000000000001.", "structured_token"),
         (f"({SLACK_APP_FIXTURE})", "structured_token"),
+        (SLACK_APP_FIXTURE.replace("xapp-1-", "xapp-١-"), None),
+        (SLACK_APP_FIXTURE.replace("1234567890123", "١٢٣٤٥٦٧٨٩٠١٢٣"), None),
         (f"Rotating fixture is xoxe.{SLACK_APP_FIXTURE}.", "structured_token"),
         (f"Test fixture {SENDGRID_FIXTURE}.", "structured_token"),
         ("Use the Slack xapp- prefix for this application.", None),

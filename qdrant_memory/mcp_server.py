@@ -7,6 +7,29 @@ from .standalone import call_tool, open_runtime
 from .tools import MemoryNotFoundError, schemas
 
 
+def _with_search_hint(result, arguments):
+    """Explain the next step without modifying any search matches."""
+    if result.get("memories"):
+        return {
+            **result,
+            "hint": (
+                "Search only reads memory. If the user requested a change, call update or "
+                "delete with the exact matching id and wait for its receipt. When the "
+                "user asks for only a value, output the value alone. Omit surrounding "
+                "words, labels, quotes, punctuation, and Markdown."
+            ),
+        }
+    if arguments.get("category") and result.get("memories") == []:
+        return {
+            **result,
+            "hint": (
+                "No match in this exact category. If the user did not require that category, "
+                "retry the same query without category before concluding the memory is absent."
+            ),
+        }
+    return result
+
+
 def create_server(runtime, *, tool_schemas=schemas, invoke_tool=None, query_only=False):
     """Bind the four fixed-scope tools to an official SDK server instance."""
     call = invoke_tool or (lambda name, arguments: call_tool(runtime, name, arguments))
@@ -52,29 +75,7 @@ def create_server(runtime, *, tool_schemas=schemas, invoke_tool=None, query_only
                 "error": {**safe_error(exc), "reason": "memory_not_found"},
                 "hint": "No write occurred. Search for the memory and use the exact returned id.",
             }
-        if name == "qdrant_memory_search" and result.get("memories"):
-            return {
-                **result,
-                "hint": (
-                    "Search only reads memory. If the user requested a change, call update or "
-                    "delete with the exact matching id and wait for its receipt. When the "
-                    "user asks for only a value, output the value alone. Omit surrounding "
-                    "words, labels, quotes, punctuation, and Markdown."
-                ),
-            }
-        if (
-            name == "qdrant_memory_search"
-            and arguments.get("category")
-            and result.get("memories") == []
-        ):
-            return {
-                **result,
-                "hint": (
-                    "No match in this exact category. If the user did not require that category, "
-                    "retry the same query without category before concluding the memory is absent."
-                ),
-            }
-        return result
+        return _with_search_hint(result, arguments) if name == "qdrant_memory_search" else result
 
     return create_tool_server(catalogue, invoke)
 
