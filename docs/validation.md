@@ -13,6 +13,8 @@ The [2026-12-07 Grok Build VM baseline](validation/p0-real-model-baseline-2026-1
 covers the full set of VM measurements. The
 [2026-12-08 Mac mini follow-up](validation/p0-real-model-baseline-2026-12-08-mac/README.md)
 covers the six synthetic Hermes 64k tools-without-skill scenarios.
+The [hardened Hermes and recall follow-up](validation/p0-hermes-hardened-2026-12-08/README.md)
+records the later six-scenario run and a focused-query comparison on the same Mac.
 
 ## Memory policy evaluation (2026-11-26)
 

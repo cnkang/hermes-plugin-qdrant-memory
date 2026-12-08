@@ -1,5 +1,8 @@
 # P0 Hermes 64k behavior on Mac mini
 
+The [hardened configuration follow-up](../p0-hermes-hardened-2026-12-08/README.md)
+records the later six-scenario run and the focused-query comparison.
+
 On 2026-12-08 SGT, the Mac mini completed all six synthetic scenarios in the Hermes tools-without-skill arm. One scenario passed and five failed. Five made a successful MCP search, two received the expected seeded memory, and one returned the exact expected answer. The collector exited 0 in 211.14 seconds and wrote a complete report.
 
 This run follows the Mac experiment in [PR #180](https://github.com/cnkang/hermes-plugin-qdrant-memory/pull/180). It used the locally installed `audit-qwen3-8b-yarn:64k`, the collector’s default generation model. The VM used a public Unsloth Q4_K_M model with a different digest. The public download stalled on the Mac, so there is no same-model comparison between the two machines. The admission benchmark was outside this follow-up.

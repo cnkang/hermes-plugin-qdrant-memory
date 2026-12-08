@@ -358,6 +358,19 @@ Both binaries are downloaded from a GitHub release over HTTPS and verified
 against a committed SHA-256 before use. The zizmor action is pinned to a full
 commit SHA and to an exact zizmor version.
 
+Gitleaks checks incoming Git commits for accidentally committed credentials.
+The Hermes guard and Runtime admission checks cover credentials in prompts,
+tool arguments, search queries, and memory writes. The guard runs before
+inference or tool execution on a compatible Hermes host. The Runtime checks
+search text before embedding and checks writes before durable admission.
+
+Betterleaks v1.10.1 served as an offline rule comparison. Both scanners
+recognized Slack App tokens and standard-length SendGrid API keys that escaped
+the previous Runtime detector. The Runtime applies two narrow Python
+adaptations of those patterns with its existing local detector. Gitleaks
+remains the CI scanner. Copyright, source revisions, and the full MIT terms
+are in [the bundled notice](../LICENSES/Betterleaks.txt).
+
 `scheduled-security.yml` repeats the Snyk Code scan weekly and on maintainer
 dispatch. That is the only credentialed scan outside a `main` push, and no pull
 request can trigger it.
