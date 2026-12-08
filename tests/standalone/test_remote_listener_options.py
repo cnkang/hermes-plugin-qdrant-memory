@@ -69,9 +69,13 @@ def test_listener_bounds_headers_without_timing_out_active_requests(case):
                 await writer.drain()
             assert await asyncio.wait_for(reader.read(1), 0.5) == b""
         finally:
-            if writer:
+            if writer is not None:
                 writer.close()
-                await writer.wait_closed()
+                try:
+                    # Header-timeout closes leave a reset; cleanup must not fail the case.
+                    await writer.wait_closed()
+                except (BrokenPipeError, ConnectionResetError, OSError):
+                    pass
             server.should_exit = True
             await asyncio.wait_for(task, 3)
             sock.close()
