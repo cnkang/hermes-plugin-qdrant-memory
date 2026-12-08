@@ -8,93 +8,127 @@ Status: **Runtime release BLOCKED** (as of 2026-12-08, Asia/Singapore)
 | --- | --- |
 | Snyk ID | SNYK-PYTHON-HTTPX-23352778 |
 | CVE | CVE-2026-142228 |
+| GHSA | GHSA-f8mw-528c-5fc8 |
 | Title | Data Amplification in httpx content-encoding decoders |
-| Severity | High (Snyk CVSS 8.2; NVD secondary 5.9) |
+| Severity | High (Snyk CVSS 8.2; NVD secondary ~5.9) |
 | CWE | CWE-409 |
 | Introduced | 2026-12-02 |
 | Source | https://security.snyk.io/vuln/SNYK-PYTHON-HTTPX-23352778 |
+| GitHub Advisory | https://github.com/advisories/GHSA-f8mw-528c-5fc8 |
 
-Affected versions are reported as `[0,]` (all published releases, including
-`httpx==0.29.0`). Remediation text: a fix was pushed to upstream `master` but
-**not yet published** as a release.
+Affected published versions include **through `httpx==0.29.0`** (Snyk reports
+`[0,]`; VulnCheck/cve.now report `<= 0.29.0`). The latest published tag remains
+`0.29.0` (2026-11-26) and is still affected.
 
-Upstream commits (not in a tagged release yet):
+Snyk remediation text says a fix was pushed to upstream `master` but is **not
+yet published**. Independent review found the decoder work still tracked as open
+upstream pull requests as of this record:
 
-- https://github.com/encode/httpx/commit/0fc84c9883c9131176dcdfde68f6e473d818fb73
-  (reject more than five stacked content encodings)
-- https://github.com/encode/httpx/commit/f203941f4b43039de99a09f7c84bb5bce787dfc5
+- https://github.com/encode/httpx/pull/3889 (bounded decode / encoding-count limit)
+- https://github.com/encode/httpx/pull/3907 (related zstd bound)
 
-Latest published tag remains `0.29.0` (2026-11-26).
+Do **not** treat “fix on master” or unreleased commits as a shippable upgrade
+target. Related commits observed during investigation include
+`0fc84c9883c9131176dcdfde68f6e473d818fb73` and
+`f203941f4b43039de99a09f7c84bb5bce787dfc5`; they are evidence of upstream work,
+not a published fixed release.
+
+**Sibling finding (same package/range, not this Snyk ID):** CVE-2026-142229 /
+GHSA-43xr-r7wq-4q5v — unlimited `Content-Encoding` decoder chain. Expect the
+same fixed release to clear both. Redirect/`Proxy-Authorization` issues for
+**`httpx2`** (for example CVE-2026-140868) are a different package and are out
+of scope for this Snyk ID.
 
 ## Dependency paths in this repository
 
-| Path | Current pin |
-| --- | --- |
-| `pyproject.toml` | `httpx>=0.28,<1` |
-| `requirements.txt` | `httpx==0.29.0` |
-| `requirements-local.txt` | `httpx==0.29.0` |
-| MCP SDK 2.x remote path | `httpx2` (separate package; same class of decoder risk until verified fixed) |
+| Path | Current pin | Affected? |
+| --- | --- | --- |
+| `pyproject.toml` / `plugin.yaml` | `httpx>=0.28,<1` | Yes |
+| `requirements.txt` | `httpx==0.29.0` | Yes (CI/Snyk scan input) |
+| `requirements-local.txt` | `httpx==0.29.0` | Yes |
+| `requirements-quality.txt` | `httpx==0.29.0` | Yes |
+| `uv.lock` | resolved **`0.28.1`** | Yes (pin skew vs requirements; still in range) |
+| Transitive | `qdrant-client`, MCP / `httpx-sse` | Yes |
+| Quality / MCP SDK 2.x | `httpx2==2.15.1` | Different package; confirm separately |
 
-Historical validation docs still mention `httpx==0.28.1`; the locked Runtime
-inputs already moved to `0.29.0`, which remains in the advisory's affected range.
+Historical validation docs still mention `httpx==0.28.1`. The requirements files
+moved to `0.29.0`, but that does not leave the advisory range. Lock skew does
+not escape the affected set.
 
 ## Application exposure
 
-The vulnerability requires an HTTP peer that returns compressed (optionally
-stacked) `Content-Encoding` bodies which expand far beyond the compressed size.
-httpx decompresses a network read fully before applying stream chunk bounds.
-
-Relevant call sites:
+Threat model: client-side **availability** DoS when an HTTP peer returns a
+decompression bomb. Not credential disclosure and not server RCE. Attack
+complexity is high; the peer must control (or MITM) a response this process
+decompresses. `Response.iter_bytes(chunk_size=…)` does **not** bound
+decompression before materialization.
 
 | Component | File | Exposure notes |
 | --- | --- | --- |
-| Shared Client | `qdrant_memory/shared_client.py` | Requests `Accept-Encoding: identity` and reads with `iter_raw()` under a hard byte cap. **Mitigated** for the loopback Owner hop. |
-| Remote MCP / events | `qdrant_memory/remote_client.py` | Uses `trust_env=False`, `follow_redirects=False`, TLS to operator-provisioned Owners. Still accepts default content encodings from that Owner. **Residual risk** if the Owner or a compromised TLS peer returns hostile compression. |
-| Embedding HTTP | `qdrant_memory/embedding.py` | Client talks to configured embedding endpoints. Loopback Ollama is typical; non-loopback requires TLS. **Residual risk** against a hostile embedding peer. |
-| Owner LLM HTTP | `qdrant_memory/owner_llm.py` | `trust_env=False`, `follow_redirects=False`. **Residual risk** against a hostile model endpoint. |
-| Local model download | `qdrant_memory/local_model.py` | Uses `follow_redirects=True` and `aiter_bytes`. **Higher residual risk** for untrusted download hosts. |
+| Shared Client | `qdrant_memory/shared_client.py` | `trust_env=False`, `follow_redirects=False`, loopback only, `Accept-Encoding: identity`, body via bounded `iter_raw()`. **Mitigated** for this CVE on the Owner hop. |
+| Remote MCP / events | `qdrant_memory/remote_client.py` | `trust_env=False`, `follow_redirects=False`, TLS + operator CA. Still uses decoded JSON/MCP bodies. **Residual** if the Owner is malicious or compromised. |
+| Embedding HTTP | `qdrant_memory/embedding.py` | Default client construction does not pin `Accept-Encoding`; default `trust_env` remains True unless a caller supplies a hardened client. Non-loopback requires TLS. **Residual** vs embedding provider / env proxies. |
+| Owner LLM HTTP | `qdrant_memory/owner_llm.py` | `trust_env=False`, `follow_redirects=False`, TLS-validated URL. Uses `response.json()`. **Residual** vs configured LLM endpoint. |
+| Local model download | `qdrant_memory/local_model.py` | `follow_redirects=True`, HTTPS hook, `aiter_bytes`. Size caps apply to decoded length and do not prevent pre-yield RSS spikes described in the advisory. **Highest practical network surface** among Runtime paths. |
 
 Shared Client's identity encoding + raw body cap is an upstream-supported style
 of mitigation for that one boundary. It does not clear the advisory for the
-package as a whole.
+package as a whole, and `qdrant-client`'s own httpx usage may not inherit
+application-level encoding pins.
 
 ## Resolution options
 
 1. **Upgrade to a verified fixed release** — preferred. **Not available yet.**
 2. **Upstream-supported mitigation** — keep `Accept-Encoding: identity` and
    bounded raw reads on trusted boundaries; extend the same pattern to remote
-   Owner, embedding, and Owner LLM clients where functionally acceptable.
+   Owner, embedding, and Owner LLM clients where functionally acceptable; set
+   `trust_env=False` on embedding clients for consistency.
 3. **Implementation change** — replace or wrap httpx only if a fixed release
    remains unavailable past a maintainer deadline; high churn, not chosen now.
-4. **Time-bounded security exception** — only with explicit maintainer approval,
-   naming the advisory, residual paths, expiry, and required mitigations.
+4. **Time-bounded security exception** — **not recommended now**. An exception
+   becomes discussable only after a published fix **or** universal
+   identity/`iter_raw` mitigations **and** an explicit expiry tied to the
+   upstream release, with maintainer approval naming residual paths.
 
 ## Decision
 
 - Do **not** suppress the Snyk finding or weaken dependency gates to obtain green CI.
 - Do **not** claim the Runtime is clear of SNYK-PYTHON-HTTPX-23352778 while
-  published httpx remains in `[0,]`.
-- Retain **Runtime release BLOCKED** until either:
-  - a fixed httpx (and, if used, httpx2) release is published, locked, and
-    regression-tested; or
-  - the maintainer approves a dated exception that lists residual paths and
-    mandatory mitigations.
+  published httpx remains through `0.29.0`.
+- Retain **Runtime release BLOCKED**.
 
-Recommended interim engineering (does not by itself clear the blocker):
+### Unblock criteria
 
-1. Watch encode/httpx for the first release containing the decoder commits.
-2. Pin that release in `requirements.txt` / `requirements-local.txt` / lockfiles.
-3. Add regressions that Shared Client still forces identity encoding and that
+1. A fixed `httpx` release is published on PyPI and confirmed against
+   GHSA-f8mw-528c-5fc8 / SNYK-PYTHON-HTTPX-23352778.
+2. Pins are updated in `requirements.txt`, `requirements-local.txt`,
+   `requirements-quality.txt`, `pyproject.toml` / `plugin.yaml`, and `uv.lock`
+   is refreshed so the skew to `0.28.1` is gone.
+3. Required Snyk Open Source checks clear High findings for the scanned
+   requirement files, and `scripts/check_release_gate.py` is green for the
+   release SHA.
+4. If MCP SDK 2.x `httpx2` remains in the quality/remote matrix, confirm its
+   advisory status separately before claiming full release readiness.
+
+Recommended interim engineering (does **not** by itself clear the blocker):
+
+1. Watch encode/httpx for the first release that merges the decoder bounds.
+2. Add regressions that Shared Client still forces identity encoding and that
    remote clients keep `trust_env=False` and `follow_redirects=False`.
-4. Reassess whether remote/embedding clients should also send
+3. Reassess whether remote/embedding/Owner LLM clients should also send
    `Accept-Encoding: identity` without breaking MCP or provider behavior.
+4. Prefer raw/identity download for `local_model.py` or verify wire size before
+   decode; keep HTTPS and hash checks (hashes alone do not stop OOM during decode).
 
 ## Residual risks
 
-- Any httpx client that still negotiates compression can be memory-exhausted by
-  a hostile or compromised HTTPS peer.
+- Any httpx client that still auto-decodes `Content-Encoding` can be
+  memory-exhausted by a hostile or compromised HTTPS peer.
+- Sibling CVE-2026-142229 remains until the same upstream fix lands.
 - MCP SDK 2.x `httpx2` needs a separate fixed-version confirmation.
 - Local model downloads with redirects remain the weakest httpx path.
+- Lock skew (`uv.lock` `0.28.1` vs requirements `0.29.0`) confuses provenance
+  but does not escape the affected range.
 
 ## Release impact
 
