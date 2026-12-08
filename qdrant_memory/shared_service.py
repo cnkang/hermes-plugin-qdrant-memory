@@ -16,7 +16,11 @@ from socketserver import TCPServer
 from threading import BoundedSemaphore, Lock, Thread, Timer
 from typing import cast
 
-from .credential_detector import CredentialContentError, reject_credential_content
+from .credential_detector import (
+    CredentialContentError,
+    detach_arguments,
+    reject_credential_content,
+)
 from .models import (
     Scope,
     content_hash,
@@ -339,6 +343,9 @@ class SharedOwner:
 
     def call(self, token, name, args):
         """Audit allow/deny without credentials, text, query, IDs or exception messages."""
+        # Detach at the Owner boundary so a mutable HTTP or bridge payload cannot
+        # change after authentication while the shared lock is held.
+        args = detach_arguments(args)
         if self.execution_context is not None:
             return self.execution_context.copy().run(self._authorized_call, token, name, args)
         return self._authorized_call(token, name, args)
@@ -368,9 +375,14 @@ class SharedOwner:
         validate_arguments(name, args, shared_schemas())
         if any(not value for value in args.values()):
             raise ValueError("Invalid shared tool values")
+        if name in {"qdrant_memory_add", "qdrant_memory_update"}:
+            reject_credential_content(args.get("text"))
+        elif name in {"qdrant_memory_search", "qdrant_memory_delete"}:
+            reject_credential_content(args)
 
     def _search(self, grant, scope, args):
         """Read only the authenticated space and explicit shared marker."""
+        # Defense in depth: client transports already screen search arguments.
         reject_credential_content(args)
         filters = self.boundary(grant)
         if args.get("category"):
