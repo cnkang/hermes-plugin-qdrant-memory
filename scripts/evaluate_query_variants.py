@@ -10,18 +10,18 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from qdrant_memory.config import embedding_config, load_config
-from qdrant_memory.embedding import build_embedder
+from qdrant_memory.config import embedding_config
 from qdrant_memory.models import Scope, payload, point_id
 from qdrant_memory.qdrant_store import QdrantStore, build_client
 from scripts.evaluate import (
     CUTOFFS,
     DIAGNOSTIC_TOP_K,
     METRIC_SCHEMA_VERSION,
-    PRODUCTION_CANDIDATE_K,
     PRODUCTION_TOP_K,
+    anonymous_loopback_url,
     binary_ndcg,
     dataset_rows,
+    evaluation_embedding,
     ollama_residency,
     publish_json,
     ranked_memory_ids,
@@ -75,7 +75,9 @@ def main(argv=None):
         "--variants", type=Path, default=ROOT / "tests/fixtures/query-construction-v1.json"
     )
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--embedding-url", help="Override the evaluation-only embedding endpoint")
+    parser.add_argument(
+        "--embedding-url", type=anonymous_loopback_url, help="Anonymous local Ollama origin"
+    )
     args = parser.parse_args(argv)
     corpus_bytes = args.corpus.read_bytes()
     variants_bytes = args.variants.read_bytes()
@@ -84,15 +86,7 @@ def main(argv=None):
     validate(corpus, variants)
     scope = Scope("query-construction", "hermes")
     with tempfile.TemporaryDirectory(prefix="hermes-qdrant-query-variants-") as home:
-        cfg = load_config(
-            home,
-            {
-                "qdrant": {"mode": "embedded"},
-                "search": {"top_k": PRODUCTION_TOP_K, "candidate_k": PRODUCTION_CANDIDATE_K},
-                **({"embedding": {"base_url": args.embedding_url}} if args.embedding_url else {}),
-            },
-        )
-        embedder = build_embedder(None, cfg)
+        cfg, embedder = evaluation_embedding(home, args.embedding_url)
         store = QdrantStore(build_client(cfg), cfg, embedder)
         try:
             store.initialize()
