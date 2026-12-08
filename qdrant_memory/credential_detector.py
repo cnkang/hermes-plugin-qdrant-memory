@@ -35,6 +35,23 @@ def reject_credential_content(value):
         raise CredentialContentError()
 
 
+def detach_arguments(value):
+    """Return a detached copy so later caller mutation cannot bypass screening.
+
+    Tool arguments and Owner events are JSON-shaped trees of dicts, lists and
+    scalar leaves. Callers may retain the original mapping and mutate it while an
+    asynchronous client awaits connection setup or retry delay. Screening and the
+    transmitted payload must therefore share one detached snapshot.
+    """
+    if isinstance(value, dict):
+        return {key: detach_arguments(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [detach_arguments(item) for item in value]
+    if isinstance(value, tuple):
+        return tuple(detach_arguments(item) for item in value)
+    return value
+
+
 _PRIVATE_KEY = re.compile(
     r"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY(?: BLOCK)?-----"
     r"\s+[A-Za-z0-9+/]{16,}={0,2}(?=\s|$)"

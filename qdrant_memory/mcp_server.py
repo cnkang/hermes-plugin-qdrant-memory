@@ -2,6 +2,7 @@
 
 import json
 
+from .credential_detector import detach_arguments
 from .retry import safe_error
 from .standalone import call_tool, open_runtime
 from .tools import schemas
@@ -31,6 +32,9 @@ def create_tool_server(tool_schemas, invoke_tool):
 
     async def invoke(name, arguments):
         """Validate and dispatch without echoing sensitive invalid arguments."""
+        # Detach before handing work to a worker thread so a mutable protocol
+        # payload cannot change after the tool boundary begins screening.
+        arguments = detach_arguments(arguments)
         try:
             result = await anyio.to_thread.run_sync(lambda: invoke_tool(name, arguments))
             return CallToolResult(

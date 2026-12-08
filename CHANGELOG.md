@@ -6,7 +6,10 @@
   top-10 requests. Shared Evaluation reports both profiles separately and
   retains its historical depth-10 metrics and precision denominator.
 - Recognize Slack app and SendGrid credential literals. Screen search arguments
-  before sending them from private tools, Shared Owner, or remote clients.
+  before sending them from private tools, Shared Client, SharedReader, Shared
+  Owner, stdio bridges, or remote clients. Detach caller-owned argument snapshots
+  before validation so later mutation cannot bypass screening during connection
+  setup or retries.
 
 - Invalidate private Hermes recall when a local memory mutation starts. A new
   background retrieval can populate the cache once the current data is readable.

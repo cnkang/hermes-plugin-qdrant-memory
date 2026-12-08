@@ -188,6 +188,22 @@ def test_remote_requests_are_declined_before_http_client_construction(monkeypatc
         asyncio.run(send_event("https://memory.test/mcp", "t" * 40, {"user": SECRET}))
 
 
+def test_shared_client_search_screening_matches_private_tools(monkeypatch):
+    """Shared Client search refusal must precede HTTP and avoid credential logs."""
+    from qdrant_memory import shared_client
+    from qdrant_memory.shared_client import call as shared_call
+
+    def unexpected_client(*_args, **_kwargs):
+        raise AssertionError("Rejected Shared Client search reached HTTP")
+
+    monkeypatch.setattr(shared_client.httpx, "Client", unexpected_client)
+    for query in (SECRET, SLACK_APP_FIXTURE, SENDGRID_FIXTURE):
+        with pytest.raises(CredentialContentError, match=CREDENTIAL_REJECTED) as raised:
+            shared_call("http://127.0.0.1:8765", "t" * 40, "qdrant_memory_search", {"query": query})
+        assert query not in str(raised.value)
+        assert CANARY not in str(raised.value)
+
+
 @pytest.mark.parametrize("fenced", [False, True])
 def test_legacy_recovery_does_not_embed_or_rewrite_pending_payloads(service, monkeypatch, fenced):
     """Simulate admission by the previous implementation without changing a real profile."""

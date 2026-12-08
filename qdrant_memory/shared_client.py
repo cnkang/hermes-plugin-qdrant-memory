@@ -6,7 +6,7 @@ import re
 
 import httpx
 
-from .credential_detector import reject_credential_content
+from .credential_detector import detach_arguments, reject_credential_content
 from .shared_protocol import validate_loopback_url
 from .shared_service import shared_schemas
 
@@ -25,6 +25,16 @@ def _collect_bounded(response):
     return bytes(body)
 
 
+def _screen_tool_arguments(name, arguments):
+    """Reject recognized credentials before any Owner or embedding request leaves."""
+    if name in {"qdrant_memory_add", "qdrant_memory_update"}:
+        reject_credential_content(arguments.get("text"))
+    elif name == "qdrant_memory_search":
+        reject_credential_content(arguments)
+    elif name == "qdrant_memory_delete":
+        reject_credential_content(arguments)
+
+
 def call(url, token, name, arguments, *, timeout=120):
     """Call only a literal loopback address with no redirects or environment proxies."""
     # Convert at the trust boundary: only a bounded numeric port can vary;
@@ -33,8 +43,10 @@ def call(url, token, name, arguments, *, timeout=120):
     endpoint = httpx.URL("http://127.0.0.1/v1/tool", port=port)
     if not isinstance(token, str) or len(token) < 32:
         raise ValueError("A high-entropy shared credential is required")
-    if name in {"qdrant_memory_add", "qdrant_memory_update"}:
-        reject_credential_content(arguments.get("text"))
+    # Detach before screening so a caller-owned mapping cannot change after the
+    # check and still ride the same request body to the Owner.
+    arguments = detach_arguments(arguments)
+    _screen_tool_arguments(name, arguments)
     with (
         httpx.Client(trust_env=False, follow_redirects=False, timeout=timeout) as client,
         client.stream(
