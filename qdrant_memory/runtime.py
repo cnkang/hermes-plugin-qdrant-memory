@@ -251,6 +251,9 @@ class Runtime:
                 row.get("content_hash") or value.get("content_hash"),
             ):
                 self.ledger.finish("operations", row["idempotency_key"], "SUPERSEDED")
+                # SUPERSEDED ends the in-process hint lifetime. Leaving it would
+                # retain one entry per fenced upsert for the process lifetime.
+                self._drop_operation_scope(row["idempotency_key"])
             else:
                 active_group.append(row)
         return active_group
