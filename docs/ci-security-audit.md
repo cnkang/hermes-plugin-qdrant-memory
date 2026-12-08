@@ -27,11 +27,11 @@ A control that cannot state all three is treated as a finding.
 | --- | --- | --- | --- | --- |
 | `ci.yml` | push `main`/`codex/**`, PR, dispatch | `SONAR_TOKEN`, `SNYK_TOKEN` in named jobs only | Tier 1 plus Tier 2 | `Required security scan gate` |
 | `codeql.yml` | push `main`, PR, weekly, dispatch | `security-events: write` | Tier 1 | Independent; required by the release gate |
-| `platform-compat.yml` | push `main`/`codex/**`, PR, dispatch | none | Tier 1 | Job is a required check candidate |
-| `standalone.yml` | push `main`/`codex/**`, PR, dispatch | none | Tier 1 | Job is a required check candidate |
+| `platform-compat.yml` | push `main`, PR, dispatch | none | Tier 1 | Job is a required check candidate |
+| `standalone.yml` | push `main`, PR, dispatch | none | Tier 1 | Job is a required check candidate |
 | `packaging.yml` | push `main`/`codex/**`, PR | none | Tier 1 | Independent |
 | `shared-security.yml` | push `main`/`codex/**`, PR, dispatch | none | Tier 1 | Required by the release gate |
-| `local-embedding.yml` | push `main`/`codex/**`, PR, dispatch | none | Tier 2 (CPU model download) | Independent |
+| `local-embedding.yml` | push `main`, PR, dispatch | none | Tier 2 (CPU model download) | Independent |
 | `pi-quality-driver.yml` | push `main` on selected paths | none | Tier 2 | Independent |
 | `publish.yml` | tag `v*`, dispatch | OIDC `id-token`, `attestations` | Tier 4 | `check_release_gate.py` |
 | `cloud-smoke.yml` | push `main`, dispatch | `qdrant-cloud` environment | Tier 3 | Manual |
@@ -133,15 +133,16 @@ and p95 of completed runs.
 | Publish Runtime | 12 | 100% | 0% | 0% | 11 min | 14 min |
 | Latest Hermes compatibility | 12 | 92% | 8% | 0% | 1 min | 3 min |
 
-Matrix workflows (`standalone`, `platform-compat`, `local-embedding`) now key
-concurrency by `github.head_ref || github.ref_name` so same-repo `codex/**`
-push and pull_request lanes share one group and `cancel-in-progress` drops the
-duplicate macOS matrix. Remaining red macOS checks are usually hosted arm64
-capacity cancels (`not acquired by Runner`), which the retry controller now
-treats as retryable when the run concludes as failure.
+Matrix workflows (`standalone`, `platform-compat`, `local-embedding`) no longer
+run on `codex/**` push events. Feature branches rely on the `pull_request` lane
+so push+PR dual matrices do not compete for scarce macOS runners or cancel each
+other. Concurrency keys use `github.event.pull_request.number || github.ref`.
+Remaining red macOS checks are usually hosted arm64 capacity cancels
+(`not acquired by Runner`); the retry controller classifies those annotations as
+`UNACQUIRED_RUNNER` and restarts the cancelled jobs by id.
 
-The retry controller creates about 90 skipped runs per 30 days, one per
-completed run of the four watched workflows. A skipped job does not allocate a
+The retry controller creates about one skipped run per completed run of the five
+watched workflows. A skipped job does not allocate a
 runner, so the cost is run-list noise, not minutes.
 
 ## Verification

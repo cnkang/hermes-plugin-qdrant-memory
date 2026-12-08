@@ -172,12 +172,18 @@ def test_ci_wheel_verifiers_target_their_distributions():
     assert "--require-distribution" in install_call
 
 
-def test_macos_matrix_workflows_share_branch_concurrency_keys():
-    """Same-repo push and pull_request must share one concurrency group per branch."""
+def test_macos_matrix_workflows_drop_codex_push_dual_lane():
+    """Feature-branch matrices run on pull_request only; push is limited to main."""
     parser = YAML(typ="safe")
-    expected = "${{ github.head_ref || github.ref_name }}"
-    for workflow_name in ("standalone.yml", "platform-compat.yml", "local-embedding.yml"):
+    expected_group = "${{ github.event.pull_request.number || github.ref }}"
+    prefixes = {
+        "standalone.yml": "standalone",
+        "platform-compat.yml": "platform-compat",
+        "local-embedding.yml": "local-embedding",
+    }
+    for workflow_name, prefix in prefixes.items():
         document = parser.load((WORKFLOWS / workflow_name).read_text(encoding="utf-8"))
+        assert document["on"]["push"]["branches"] == ["main"], workflow_name
         concurrency = document["concurrency"]
-        assert expected in concurrency["group"], workflow_name
+        assert concurrency["group"] == f"{prefix}-{expected_group}", workflow_name
         assert concurrency["cancel-in-progress"] is True, workflow_name

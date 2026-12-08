@@ -2,7 +2,7 @@ name: Optional local embedding
 
 on:
   push:
-    branches: [main, 'codex/**']
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -10,9 +10,9 @@ permissions:
   contents: read
 
 concurrency:
-  # head_ref || ref_name collapses same-repo push + pull_request dual lanes onto
-  # one branch key so cancel-in-progress drops the duplicate macOS matrix.
-  group: local-embedding-${{ github.head_ref || github.ref_name }}
+  # PR number isolates forks and same-name branches; push uses ref (main only).
+  # Feature branches no longer use the push+PR dual lane that doubled macOS demand.
+  group: local-embedding-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
