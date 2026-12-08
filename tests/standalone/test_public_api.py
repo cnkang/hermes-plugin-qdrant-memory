@@ -386,7 +386,8 @@ def test_public_mcp_main_uses_official_protocol_and_closes_session(
                         search = next(
                             tool for tool in listed.tools if tool.name == "qdrant_memory_search"
                         )
-                        assert ("category" in search.inputSchema["properties"]) is not query_only
+                        properties = search.model_dump(by_alias=True)["inputSchema"]["properties"]
+                        assert ("category" in properties) is not query_only
                         result = await session.call_tool(
                             "qdrant_memory_add", {"text": "Entry boundary fact"}
                         )
