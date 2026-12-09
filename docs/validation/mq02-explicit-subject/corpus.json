@@ -1,0 +1,100 @@
+{
+  "memories": [
+    {
+      "id": "Quartz-release",
+      "text": "Quartz release checklist requires two reviewers."
+    },
+    {
+      "id": "Quartz-retention",
+      "text": "Quartz trace retention lasts seven days."
+    },
+    {
+      "id": "QuartzKit-release",
+      "text": "QuartzKit release checklist requires two reviewers."
+    },
+    {
+      "id": "QuartzKit-retention",
+      "text": "QuartzKit trace retention lasts seven days."
+    },
+    {
+      "id": "QuartzUI-release",
+      "text": "QuartzUI release checklist requires two reviewers."
+    },
+    {
+      "id": "QuartzUI-retention",
+      "text": "QuartzUI trace retention lasts seven days."
+    },
+    {
+      "id": "QuartzDB-release",
+      "text": "QuartzDB release checklist requires two reviewers."
+    },
+    {
+      "id": "QuartzDB-retention",
+      "text": "QuartzDB trace retention lasts seven days."
+    },
+    {
+      "id": "Cobalt-release",
+      "text": "Cobalt release checklist requires two reviewers."
+    },
+    {
+      "id": "Cobalt-retention",
+      "text": "Cobalt trace retention lasts seven days."
+    },
+    {
+      "id": "CobaltKit-release",
+      "text": "CobaltKit release checklist requires two reviewers."
+    },
+    {
+      "id": "CobaltKit-retention",
+      "text": "CobaltKit trace retention lasts seven days."
+    },
+    {
+      "id": "CobaltUI-release",
+      "text": "CobaltUI release checklist requires two reviewers."
+    },
+    {
+      "id": "CobaltUI-retention",
+      "text": "CobaltUI trace retention lasts seven days."
+    },
+    {
+      "id": "CobaltDB-release",
+      "text": "CobaltDB release checklist requires two reviewers."
+    },
+    {
+      "id": "CobaltDB-retention",
+      "text": "CobaltDB trace retention lasts seven days."
+    },
+    {
+      "id": "Willow-release",
+      "text": "Willow release checklist requires two reviewers."
+    },
+    {
+      "id": "Willow-retention",
+      "text": "Willow trace retention lasts seven days."
+    },
+    {
+      "id": "WillowKit-release",
+      "text": "WillowKit release checklist requires two reviewers."
+    },
+    {
+      "id": "WillowKit-retention",
+      "text": "WillowKit trace retention lasts seven days."
+    },
+    {
+      "id": "WillowUI-release",
+      "text": "WillowUI release checklist requires two reviewers."
+    },
+    {
+      "id": "WillowUI-retention",
+      "text": "WillowUI trace retention lasts seven days."
+    },
+    {
+      "id": "WillowDB-release",
+      "text": "WillowDB release checklist requires two reviewers."
+    },
+    {
+      "id": "WillowDB-retention",
+      "text": "WillowDB trace retention lasts seven days."
+    }
+  ]
+}

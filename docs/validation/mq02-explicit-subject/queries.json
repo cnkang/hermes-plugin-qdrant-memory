@@ -1,0 +1,112 @@
+{
+  "queries": [
+    {
+      "id": "q0",
+      "subject": "Quartz",
+      "broad": "发布前要怎么检查？",
+      "focused": "Quartz: 发布前要怎么检查？",
+      "relevant_ids": [
+        "Quartz-release"
+      ]
+    },
+    {
+      "id": "q1",
+      "subject": "QuartzKit",
+      "broad": "What is its trace retention?",
+      "focused": "QuartzKit: What is its trace retention?",
+      "relevant_ids": [
+        "QuartzKit-retention"
+      ]
+    },
+    {
+      "id": "q2",
+      "subject": "QuartzUI",
+      "broad": "What is the release checklist?",
+      "focused": "QuartzUI: What is the release checklist?",
+      "relevant_ids": [
+        "QuartzUI-release"
+      ]
+    },
+    {
+      "id": "q3",
+      "subject": "QuartzDB",
+      "broad": "trace 保留多久？",
+      "focused": "QuartzDB: trace 保留多久？",
+      "relevant_ids": [
+        "QuartzDB-retention"
+      ]
+    },
+    {
+      "id": "q4",
+      "subject": "Cobalt",
+      "broad": "发布前要怎么检查？",
+      "focused": "Cobalt: 发布前要怎么检查？",
+      "relevant_ids": [
+        "Cobalt-release"
+      ]
+    },
+    {
+      "id": "q5",
+      "subject": "CobaltKit",
+      "broad": "What is its trace retention?",
+      "focused": "CobaltKit: What is its trace retention?",
+      "relevant_ids": [
+        "CobaltKit-retention"
+      ]
+    },
+    {
+      "id": "q6",
+      "subject": "CobaltUI",
+      "broad": "What is the release checklist?",
+      "focused": "CobaltUI: What is the release checklist?",
+      "relevant_ids": [
+        "CobaltUI-release"
+      ]
+    },
+    {
+      "id": "q7",
+      "subject": "CobaltDB",
+      "broad": "trace 保留多久？",
+      "focused": "CobaltDB: trace 保留多久？",
+      "relevant_ids": [
+        "CobaltDB-retention"
+      ]
+    },
+    {
+      "id": "q8",
+      "subject": "Willow",
+      "broad": "发布前要怎么检查？",
+      "focused": "Willow: 发布前要怎么检查？",
+      "relevant_ids": [
+        "Willow-release"
+      ]
+    },
+    {
+      "id": "q9",
+      "subject": "WillowKit",
+      "broad": "What is its trace retention?",
+      "focused": "WillowKit: What is its trace retention?",
+      "relevant_ids": [
+        "WillowKit-retention"
+      ]
+    },
+    {
+      "id": "q10",
+      "subject": "WillowUI",
+      "broad": "What is the release checklist?",
+      "focused": "WillowUI: What is the release checklist?",
+      "relevant_ids": [
+        "WillowUI-release"
+      ]
+    },
+    {
+      "id": "q11",
+      "subject": "WillowDB",
+      "broad": "trace 保留多久？",
+      "focused": "WillowDB: trace 保留多久？",
+      "relevant_ids": [
+        "WillowDB-retention"
+      ]
+    }
+  ]
+}
