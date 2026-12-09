@@ -1,0 +1,247 @@
+{
+  "archive_schema_version": 1,
+  "title": "Synthetic P0 real-model baseline archive (December 2026)",
+  "classification": {
+    "kind": "historical_exploratory_evidence",
+    "not": [
+      "current_production_release_acceptance",
+      "deterministic_fixture_only_results",
+      "general_production_readiness"
+    ]
+  },
+  "source": {
+    "origin_pr": "https://github.com/cnkang/hermes-plugin-qdrant-memory/pull/180",
+    "archive_pr": "https://github.com/cnkang/hermes-plugin-qdrant-memory/pull/187",
+    "note": "Useful synthetic evidence trees recovered from closed PR #180 without rewriting historical measurements."
+  },
+  "packs": [
+    {
+      "id": "p0-real-model-baseline-2026-12-07",
+      "machine": "Grok Build VM (KVM Xeon, 4 vCPU)",
+      "evidence_class": "real_model_evaluation",
+      "runtime_base_sha": "27aeb15fdb2754928aa78bc927744aa6f5888c6b",
+      "hermes_sha": "37034c9e2285761f406b32dda91737d3c8f75592",
+      "hermes_public": true,
+      "models": {
+        "embedding": {
+          "name": "qwen3-embedding:4b",
+          "digest": "df5bd2e3c74cd8d069d21dc038f1b359fcdc9458fce1c99bd43c9eb1518ff907"
+        },
+        "generation_admission_attempt": {
+          "name": "qwen3:8b",
+          "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+        }
+      },
+      "dataset_refs": [
+        "tests/fixtures/retrieval.json",
+        "tests/fixtures/retrieval-multilingual.json",
+        "tests/fixtures/retrieval-scale-v1.json",
+        "tests/fixtures/query-construction-v1.json",
+        "tests/quality/memory-policy-v1.json",
+        "tests/fixtures/behavior_evidence_smoke.json"
+      ],
+      "metric_schema": "docs/validation/retrieval-metrics.md; archived JSON retains historical mrr==mrr_at_10 semantics",
+      "summary": "docs/validation/p0-real-model-baseline-2026-12-07.md"
+    },
+    {
+      "id": "p0-real-model-baseline-2026-12-08-mac",
+      "machine": "Mac mini Mac16,11 M4 Pro 24 GiB",
+      "evidence_class": "patched_host_evaluation",
+      "runtime_sha": "caffdbeb3f7bcbaf4b26c8eea10e37ca43e12e7f",
+      "runtime_base_sha": "27aeb15fdb2754928aa78bc927744aa6f5888c6b",
+      "hermes_sha": "37034c9e2285761f406b32dda91737d3c8f75592",
+      "hermes_public": true,
+      "models": {
+        "generation": {
+          "name": "audit-qwen3-8b-yarn:64k",
+          "digest": "18814d18603102f9f39b0132a0319fc7b61f66433a518c9ce2e55aa45fb23303"
+        }
+      },
+      "result_summary": "1/6 scenarios passed under default tool schemas",
+      "summary": "docs/validation/p0-real-model-baseline-2026-12-08-mac/README.md"
+    },
+    {
+      "id": "p0-hermes-hardened-2026-12-08",
+      "machine": "Same Mac mini as the 2026-12-08 Mac baseline",
+      "evidence_class": "patched_host_evaluation",
+      "runtime_sha": "c7cb5c30494667e91fb3490ec651ec18f0de325f",
+      "hermes_sha": "15af9c5f4d25035c0dc1fef07fe0249a6ca8638d",
+      "hermes_public": false,
+      "hermes_reproducibility": "Local worktree only; not present on NousResearch/hermes-agent or cnkang/hermes-agent at audit time. Host portion is not independently reproducible from public refs.",
+      "models": {
+        "generation": {
+          "name": "audit-qwen3-8b-yarn:64k",
+          "digest": "18814d18603102f9f39b0132a0319fc7b61f66433a518c9ce2e55aa45fb23303"
+        },
+        "embedding_for_query_variants": {
+          "name": "qwen3-embedding:4b"
+        }
+      },
+      "result_summary": "Single successful 6/6 hardened Mac run plus 10-pair focused-query comparison. Must not be read as general production readiness.",
+      "summary": "docs/validation/p0-hermes-hardened-2026-12-08/README.md"
+    }
+  ],
+  "known_limitations": [
+    "Synthetic fixtures and disposable local stores only; no production memory collections.",
+    "Dense retrieval remains the production default; these packs do not change defaults.",
+    "Hardened Mac success used a non-public Hermes worktree SHA and experimental host/MCP configuration from closed #180.",
+    "A single successful hardened Mac run is not production acceptance.",
+    "HTTPX SNYK-PYTHON-HTTPX-23352778 / CVE-2026-142228 remained open on the measured versions.",
+    "Historical JSON retains original metric field semantics; do not silently reinterpret with newer definitions."
+  ],
+  "redactions_or_omissions": [
+    {
+      "item": "none_in_this_curation",
+      "rationale": "Pattern and semantic review found no raw provider tokens, private conversation content, or private filesystem account paths requiring removal before public archive. Intermediate failed VM behavior JSONs are retained because the narrative cites them as evidence of OOM and context failures."
+    }
+  ],
+  "privacy_review": {
+    "pattern_scan": "no matches for common credential, JWT, private-home, or private-IP patterns in pack files",
+    "semantic_review": "content is synthetic scenario evidence, model digests, public SHAs, and machine telemetry summaries",
+    "history_rewrite": "not performed; shared history remains intact"
+  },
+  "reproduction": {
+    "instructions": "Follow each pack README. Use the recorded Runtime/Hermes SHAs, model digests, and disposable profiles. Do not point collectors at production collections.",
+    "metric_definitions": "docs/validation/retrieval-metrics.md"
+  },
+  "generated_at_utc": "2026-12-09T02:36:11Z",
+  "files": [
+    {
+      "path": "docs/validation.md",
+      "bytes": 30103,
+      "sha256": "306b8062e709829f6a5e4e9f6a01864c09f421a4b3194adcc64e715edb3b79cc"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-07.md",
+      "bytes": 28336,
+      "sha256": "be5d502c66201468ed3c5ba06e4fa6c20a1b9eff7fb91e164d208925fa56b469"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-07/environment.json",
+      "bytes": 5426,
+      "sha256": "8b221d817184d52679ad1f4a84626c7b4947a761dbb111fd49becf9cd9b6f954"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-07/summary.csv",
+      "bytes": 55446,
+      "sha256": "db6ff4908bf0856307b1be19d22e23f6ab45a0eddfad60ac364166e03098b1bc"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-07/retrieval-cold-start.json",
+      "bytes": 15919,
+      "sha256": "16c47366d4e88e5ee51624e7154a8d872bdca8c9e3d42d44f02a813d6da66548"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-07/retrieval-warm-start.json",
+      "bytes": 15937,
+      "sha256": "a489e7f75e9deb4eca1b2be815f85615f5216fdd6f72176eb8e013d356d3bdf6"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-07/retrieval-multilingual.json",
+      "bytes": 12779,
+      "sha256": "46332ed0621b38d03242115cfab5cf3da5828e647b3a2eb8fbeba094d9baf52a"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-07/retrieval-scale-v1.json",
+      "bytes": 18077,
+      "sha256": "9c346b3acea1eae8cdbd540a462eb19093f1972574fa68aedf27a9120b748ca3"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-07/query-variants.json",
+      "bytes": 19870,
+      "sha256": "08fadaf3de132f20bc0f2cee6e6d3006f4945542aa96d4250e4ac5456878c339"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-07/recovery.jsonl",
+      "bytes": 7378,
+      "sha256": "f00f1d80e9ad9d11e5b4ca1e9c668c464a16156f679018f3fecac4d413dda6ae"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-07/admission-v1.json",
+      "bytes": 20223,
+      "sha256": "0b8fb8aa4e0b683456662826702046d7f47e3f29a7dae3aec080120973b38824"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-07/behavior-tools-noskill-direct.json",
+      "bytes": 3321,
+      "sha256": "0b1d3034afac6265fe08ddb4334b5c9713db7f15234e1dff96cfe6bc0e79608a"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-07/behavior-tools-noskill-direct-ctx64000.json",
+      "bytes": 4132,
+      "sha256": "5e9809495bc4e12d98bf020e7fb64691fcb389f6a93e8e773a267c24a965139e"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-07/behavior-tools-noskill-yarn64k-q4.json",
+      "bytes": 13550,
+      "sha256": "a75e63caa8f09f093fefacd2980adf64d927769ae6f26aa0e215719a3e189f49"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-07/behavior-tools-noskill-yarn64k-q3-exact.json",
+      "bytes": 3703,
+      "sha256": "058c90c96d91f52d9bda4f3fbf3bd2de7f601ecd05554810bc2a8fc25b77d1bb"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-07/behavior-q3-direct-recall.json",
+      "bytes": 3208,
+      "sha256": "075b2737b712d7b026398009871c7d2eebdbc03e56e3c20be6155a445f1f08ff"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-07/behavior-q3-recall.json",
+      "bytes": 3400,
+      "sha256": "0b22b6d5770ce8bcd94e0716bbafbd42828581c1f36ea2a4a8ad1121f9f7fb5e"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-07/behavior-q3-update.json",
+      "bytes": 3190,
+      "sha256": "3753f38d5b93a951d2a38173b8a7c3f60d58e0481d9199a77e5fd3f7243c138a"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-07/behavior-q3-delete.json",
+      "bytes": 3433,
+      "sha256": "adf06846526b4d5ee940b86a7e8a2e4d1ca3aef16e6f14c9134f9b74b97767a6"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-07/behavior-q3-credential.json",
+      "bytes": 3020,
+      "sha256": "9dd1996dcc4e14a0795f87d3e85573257299b3f798c76f82ac9d6c7fca1cc1f6"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-08-mac/README.md",
+      "bytes": 4570,
+      "sha256": "aec628a508d57e48eed50871db427986cd369863b76e95f1ec9b47a0c4f04b66"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-08-mac/environment.json",
+      "bytes": 1710,
+      "sha256": "57e8890adbe858e76c1b20b5fcee5b8d867850313e64afba3fb00680c534914d"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-08-mac/behavior-audit-q4.json",
+      "bytes": 17457,
+      "sha256": "6baf5a14b0ba1f3f28d13fc7cd223b94d608d9d80f24279e5aec156e169db6d8"
+    },
+    {
+      "path": "docs/validation/p0-real-model-baseline-2026-12-08-mac/telemetry-audit-q4.json",
+      "bytes": 481,
+      "sha256": "d06317506e1909f6b591c2ecdf3fccfbd0b9cb746914f689befe81e243f1ad34"
+    },
+    {
+      "path": "docs/validation/p0-hermes-hardened-2026-12-08/README.md",
+      "bytes": 4106,
+      "sha256": "2d0012374e48fb4fd3c0e775f352ba24d441318360a8baabdfe4665fe10504e0"
+    },
+    {
+      "path": "docs/validation/p0-hermes-hardened-2026-12-08/behavior.json",
+      "bytes": 17681,
+      "sha256": "260f645b9e4187bf02d5c70395223bfa23df60233a7d57c0ba607d810ebd42d0"
+    },
+    {
+      "path": "docs/validation/p0-hermes-hardened-2026-12-08/query-variants.json",
+      "bytes": 19926,
+      "sha256": "1c9c9e147ac18c68c916644a08c11bb1c2c811d0fd90b0318a335f3b5cab4792"
+    }
+  ],
+  "manifest_sha256_excluding_self_field": null,
+  "manifest_note": "sha256 values cover the listed evidence files; this manifest file is versioned by Git"
+}

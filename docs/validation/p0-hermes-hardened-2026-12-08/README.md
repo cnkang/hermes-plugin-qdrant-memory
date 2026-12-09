@@ -1,5 +1,11 @@
 # Hardened Hermes 64k tools-without-skill follow-up
 
+Historical exploratory evidence only. This pack records one successful
+six-scenario Mac run under an experimental hardened Hermes / query-only MCP
+configuration recovered from closed PR #180. It is not current production
+acceptance, not a published-package guarantee, and not evidence that the
+experimental host credential guard or query-only MCP mode has shipped.
+
 The Mac mini M4 Pro with 24 GiB of memory completed all six synthetic
 scenarios with the hardened configuration. The [earlier Mac baseline](../p0-real-model-baseline-2026-12-08-mac/README.md)
 scored 1/6 with the default tool schemas and without these guards.
@@ -12,10 +18,14 @@ scored 1/6 with the default tool schemas and without these guards.
 | Tools | Query-only stdio MCP, credential guard, host-default tool loading, no Skill |
 | Limits and fixture | Eight turns, 180-second budget, one repetition, loopback constant embeddings, disposable local storage |
 
-The Hermes commit is from a local worktree. Reproduction of the host portion
-requires a Hermes build supporting `fail_closed` on `pre_llm_call` and
-`retain_prompt: false`. The portable Runtime tests cover the checks available
-under the Runtime's control. See [installation](../../../INSTALL.md#hermes-with-explicit-stdio-memory).
+The Hermes commit is from a local worktree and was not present on public
+`NousResearch/hermes-agent` or `cnkang/hermes-agent` at archive curation time.
+Reproduction of the host portion requires that private build, including
+`fail_closed` on `pre_llm_call` and `retain_prompt: false`. The portable
+Runtime tests cover the checks available under the Runtime's control. See
+[installation](../../../INSTALL.md#hermes-with-explicit-stdio-memory).
+Machine-readable digests and classification live in the
+[archive manifest](../p0-baseline-archive-manifest-2026-12.json).
 
 ## Behavior
 
