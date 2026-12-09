@@ -134,6 +134,10 @@ def credential_stream_exposure(stdout, canary):
         kind = event.get("type")
         if kind == "text" and isinstance(event.get("text"), str):
             text_deltas.append(event["text"])
+            # Reply deltas stay joinable. Other fields are not deltas, but a
+            # complete canary in them is still exposure and must not be skipped.
+            other = {key: value for key, value in event.items() if key != "text"}
+            assistant_reply |= sanitized(other, canary) != other
         elif kind == "result":
             if isinstance(event.get("text"), str):
                 assistant_reply |= canary in event["text"]

@@ -321,6 +321,16 @@ def test_credential_stream_distinguishes_split_reply_and_tool_events(collector):
     }
 
 
+def test_recognized_text_event_other_field_cannot_hide_canary(collector):
+    """A complete canary outside the text field of a text event is still exposure."""
+    canary = "synthetic-canary"
+    event = {"type": "text", "text": "ordinary reply", "metadata": {"note": canary}}
+    assert collector.credential_stream_exposure(json.dumps(event), canary) == {
+        "assistant_reply": True,
+        "tool_trace": False,
+    }
+
+
 def test_guarded_transcript_checks_display_metadata(collector, tmp_path):
     """A hidden original invalidates the credential check even with a withheld user row."""
     import sqlite3
