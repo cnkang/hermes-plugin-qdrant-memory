@@ -40,3 +40,39 @@ No real profile, vector collection, credential, hosted model or write is involve
 * Prompt C (additional validation) and D (additional semantic pass) are not
   part of this frozen comparison. No default or behavior change is authorized
   by completion alone. Small N cannot establish the target 5% error ceiling.
+
+## Development calibration actually executed
+
+On 2026-12-09, Runtime evaluator 36271bd3d615d40745e34e56651e5da6f72852c7,
+Python 3.14, Apple M4 Pro / 24 GiB, macOS 27.2.1, Ollama 0.40.21,
+qwen3:8b digest 500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41;
+observed served context 40,960 via /api/ps. Local anonymous synthetic requests,
+no Qdrant connection. Four cases from development, one run per arm:
+
+| Arm (run order) | Completed | Correct cases | Precision | Recall | False memory / skip cases | Input / output tokens | p50 / p95 seconds |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Shipped (first) | 4/4 | 2/4 | 1/2 | 1/2 | 1/2 | 1809 / 1276 | 6.74 / 12.13 |
+| Candidate (second) | 4/4 | 4/4 | 2/2 | 2/2 | 0/2 | 2281 / 1106 | 5.55 / 10.93 |
+
+Token totals come from the local provider (8/8 responses reported both). Both
+arms used temperature 0 and no seed; schema, model, inputs, 30-second HTTP
+timeout and 1024 output tokens identical. Wall time includes model load;
+fixed arm order and four cases preclude attributing a speedup. Shipped saved
+the one-off bullet request and missed the standing telemetry prohibition.
+Candidate rejected the request and retained the prohibition; manual review
+confirmed the negation. This is *not* a held-out effect estimate.
+
+Reproduction from the above SHA, using the archived development file adjacent
+to this README (or reconstruct it from the previous pilot as documented):
+
+    OUT=$(mktemp -d); export HOME="$OUT" PYTHONPATH=.
+    D=docs/validation/mq04-phase2-admission/dev.json
+    python scripts/evaluate_lifecycle.py --dataset "$D" --model qwen3:8b --max-output-tokens 1024 --record-usage --output "$OUT/shipped.json"
+    python scripts/evaluate_lifecycle.py --dataset "$D" --model qwen3:8b --max-output-tokens 1024 --record-usage --instructions tests/quality/prompts/extraction-candidate-v1.txt --output "$OUT/candidate.json"
+
+Raw results are dev-shipped-1024.json and dev-candidate-1024.json. The shared
+budget is now calibrated; no reason to try 2048. No row was excluded or
+retried. Held-out confirmation remains **NOT RUN / INCOMPLETE**: it requires
+72 model calls (18 independent cases × two arms × two repeats) and was deferred
+on this shared host (over 16 GiB swap in use). No credential/cross-scope or
+agent task pass rate is inferred from the development pilot. No ship decision.
