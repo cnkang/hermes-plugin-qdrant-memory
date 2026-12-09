@@ -105,12 +105,13 @@
     "metric_definitions": "docs/validation/retrieval-metrics.md"
   },
   "generated_at_utc": "2026-12-09T02:36:11Z",
+  "living_index": {
+    "path": "docs/validation.md",
+    "bytes_at_archive_commit": 30103,
+    "sha256_at_archive_commit": "306b8062e709829f6a5e4e9f6a01864c09f421a4b3194adcc64e715edb3b79cc",
+    "contract": "Digest of the living validation index at the commit that introduced this manifest. Later documentation edits are expected and do not invalidate the evidence digests in files. Compare this digest to that commit, not to a future working tree."
+  },
   "files": [
-    {
-      "path": "docs/validation.md",
-      "bytes": 30103,
-      "sha256": "306b8062e709829f6a5e4e9f6a01864c09f421a4b3194adcc64e715edb3b79cc"
-    },
     {
       "path": "docs/validation/p0-real-model-baseline-2026-12-07.md",
       "bytes": 28336,
@@ -243,5 +244,5 @@
     }
   ],
   "manifest_sha256_excluding_self_field": null,
-  "manifest_note": "sha256 values cover the listed evidence files; this manifest file is versioned by Git"
+  "manifest_note": "sha256 values in files cover immutable evidence bytes. docs/validation.md is a living index recorded in living_index; later edits to that index do not invalidate evidence digests. manifest_sha256_excluding_self_field stays null because Git versions this manifest."
 }
