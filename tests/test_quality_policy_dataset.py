@@ -371,3 +371,19 @@ def test_runner_exposes_the_dataset_option():
     )
     assert "--dataset" in result.stdout
     assert "--model" in result.stdout
+
+
+@pytest.mark.parametrize("location", ["top_level", "execution"])
+def test_rescore_rejects_lost_provider_failure_marker(tmp_path, dataset, location):
+    """An aggregate failure cannot become a successful skip after its per-case marker is lost."""
+    stored = [{"id": case["id"], "rows": []} for case in dataset["cases"]]
+    report = {"case_results": stored}
+    if location == "top_level":
+        report["provider_failures"] = 1
+    else:
+        report["execution"] = {"provider_failures": 1}
+    source, output = tmp_path / "stored.json", tmp_path / "rescored.json"
+    source.write_text(json.dumps(report))
+    with pytest.raises(ValueError, match="provider failure count"):
+        runner()["rescore"](DATASET, source, output)
+    assert not output.exists()
