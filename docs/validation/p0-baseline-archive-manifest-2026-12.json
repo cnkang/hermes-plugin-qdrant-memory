@@ -114,8 +114,8 @@
   "files": [
     {
       "path": "docs/validation/p0-real-model-baseline-2026-12-07.md",
-      "bytes": 28336,
-      "sha256": "be5d502c66201468ed3c5ba06e4fa6c20a1b9eff7fb91e164d208925fa56b469"
+      "bytes": 28328,
+      "sha256": "81f899f73b139c117cace9678e12413b163d6a907e4587477fea9239a9ee2f83"
     },
     {
       "path": "docs/validation/p0-real-model-baseline-2026-12-07/environment.json",
@@ -229,8 +229,8 @@
     },
     {
       "path": "docs/validation/p0-hermes-hardened-2026-12-08/README.md",
-      "bytes": 4106,
-      "sha256": "2d0012374e48fb4fd3c0e775f352ba24d441318360a8baabdfe4665fe10504e0"
+      "bytes": 4110,
+      "sha256": "7621f1f7f21719b21e42df4e6b9ea809ea930348be0f5b87eaf43473edec74d2"
     },
     {
       "path": "docs/validation/p0-hermes-hardened-2026-12-08/behavior.json",
