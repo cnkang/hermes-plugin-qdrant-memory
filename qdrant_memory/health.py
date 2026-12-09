@@ -55,10 +55,19 @@ def offline_report(home, *, config_loader=None):
             | getattr(os, "O_BINARY", 0)
         )
         with os.fdopen(os.open(path, flags), "rb") as stream:
-            if _stamp(os.fstat(stream.fileno())) != _stamp(entry) or entry.st_size > limit:
+            opened = os.fstat(stream.fileno())
+            # Path and descriptor stat metadata may be represented differently
+            # on Windows. Compare identity across APIs; compare change stamps
+            # only against another sample from the same API.
+            if (
+                not os.path.samestat(opened, entry)
+                or not stat.S_ISREG(opened.st_mode)
+                or opened.st_size != entry.st_size
+                or opened.st_size > limit
+            ):
                 raise ValueError("Settings changed or too large")
             data = stream.read(limit + 1)
-            if len(data) != entry.st_size or _stamp(os.fstat(stream.fileno())) != _stamp(entry):
+            if len(data) != entry.st_size or _stamp(os.fstat(stream.fileno())) != _stamp(opened):
                 raise ValueError("Settings changed while reading")
         consumed = False
 
