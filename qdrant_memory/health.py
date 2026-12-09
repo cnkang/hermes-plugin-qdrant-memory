@@ -1,18 +1,21 @@
 """Local-only setup evidence. Never construct a service client, ledger, or probe."""
 
 import json
+import os
 import stat
 
 from .config import load_config
 from .version import VERSION
 
 
-def _native_config(home, *, resolve_secrets):
-    """Do not let Hermes's intentional malformed-JSON fallback certify a profile."""
-    return load_config(
-        home,
-        resolve_secrets=resolve_secrets,
-        json_reader=lambda path: json.loads(path.read_text(encoding="utf-8-sig")),
+def _stamp(entry):
+    return (
+        entry.st_dev,
+        entry.st_ino,
+        entry.st_mode,
+        entry.st_size,
+        entry.st_mtime_ns,
+        entry.st_ctime_ns,
     )
 
 
@@ -44,13 +47,28 @@ def offline_report(home, *, config_loader=None):
             return result
         if not stat.S_ISREG(entry.st_mode):
             raise ValueError("Not a regular settings file")
-        (config_loader or _native_config)(home, resolve_secrets=False)
-        current = path.lstat()
-        if (entry.st_ino, entry.st_size, entry.st_mtime_ns) != (
-            current.st_ino,
-            current.st_size,
-            current.st_mtime_ns,
-        ):
+        limit = 1024 * 1024
+        flags = (
+            os.O_RDONLY
+            | getattr(os, "O_NOFOLLOW", 0)
+            | getattr(os, "O_NONBLOCK", 0)
+            | getattr(os, "O_BINARY", 0)
+        )
+        with os.fdopen(os.open(path, flags), "rb") as stream:
+            if _stamp(os.fstat(stream.fileno())) != _stamp(entry) or entry.st_size > limit:
+                raise ValueError("Settings changed or too large")
+            data = stream.read(limit + 1)
+            if len(data) != entry.st_size or _stamp(os.fstat(stream.fileno())) != _stamp(entry):
+                raise ValueError("Settings changed while reading")
+        consumed = False
+
+        def read_snapshot(_path):
+            nonlocal consumed
+            consumed = True
+            return json.loads(data.decode("utf-8" if config_loader else "utf-8-sig"))
+
+        (config_loader or load_config)(home, resolve_secrets=False, json_reader=read_snapshot)
+        if not consumed or _stamp(entry) != _stamp(path.lstat()):
             raise ValueError("Settings changed during inspection")
     except (
         ValueError,
