@@ -2,6 +2,8 @@
 
 import argparse
 import json
+import os
+from types import SimpleNamespace
 
 import pytest
 
@@ -115,3 +117,24 @@ def test_health_missing_snapshot_cannot_validate_defaults(tmp_path):
         config_loader=lambda *a, **kw: {},
     )
     assert result["status"] == "blocked"
+
+
+def test_health_compares_timestamps_within_same_stat_surface(tmp_path, monkeypatch):
+    """Identical file identity need not mean identical path/handle change timestamps."""
+    (tmp_path / "qdrant-memory.json").write_text("{}")
+    original = os.fstat
+
+    def handle_stat(fd):
+        entry = original(fd)
+        fields = {
+            name: getattr(entry, name)
+            for name in ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")
+        }
+        fields["st_ctime_ns"] += 100
+        return SimpleNamespace(**fields)
+
+    monkeypatch.setattr(os, "fstat", handle_stat)
+    assert (
+        cli.run(argparse.Namespace(qdrant_command="health"), home=tmp_path)["status"]
+        == "configured"
+    )
