@@ -1,0 +1,78 @@
+"""Exercise the standalone CLI and the shared native registration without a live profile."""
+
+import argparse
+import json
+
+import pytest
+
+from qdrant_memory import cli, standalone
+
+
+@pytest.mark.parametrize("native", [False, True])
+@pytest.mark.parametrize(
+    ("contents", "status", "configured", "code"),
+    [
+        (None, "degraded", "not_run", 0),
+        ("{}", "configured", "pass", 0),
+        ('{"qdrant":{"mode":"cloud","api_key_env":"SYNTH_PRIVATE_NAME"}}', "configured", "pass", 0),
+        ('{"schema_version":28374}', "blocked", "fail", 1),
+        ('{"SYNTH_PRIVATE_NAME":', "blocked", "fail", 1),
+        ('{"embedding":[]}', "blocked", "fail", 1),
+    ],
+)
+def test_health_cli(tmp_path, capsys, monkeypatch, native, contents, status, configured, code):
+    """Offline means no destination I/O, and no higher-level readiness claim."""
+    home = tmp_path / "profile"
+    if contents is not None:
+        home.mkdir()
+        (home / "qdrant-memory.json").write_text(contents)
+    monkeypatch.setenv("SYNTH_PRIVATE_NAME", "SYNTH_SECRET_VALUE")
+    monkeypatch.setattr(cli, "_check_recovery", lambda *_: pytest.fail("opened recovery"))
+    monkeypatch.setattr(cli, "_open_embedder", lambda *_: pytest.fail("opened embedding service"))
+    if native:
+        parser = argparse.ArgumentParser()
+        cli.register_cli(parser)
+        args = parser.parse_args(["health"])
+        monkeypatch.setattr(cli, "active_home", lambda: home)
+        assert args.func(args) == code
+    else:
+        assert standalone.main(["--home", str(home), "health"]) == code
+    out, err = capsys.readouterr()
+    assert "SYNTH" not in out + err
+    report = json.loads(out)
+    assert report["ok"] == (code == 0)
+    assert report["status"] == status
+    assert report["checks"] == {
+        "installed": "pass",
+        "configured": configured,
+        "connected": "not_run",
+        "verified": "not_run",
+    }
+    assert report["reason"] and report["next_step"]
+    if contents is None:
+        assert not home.exists()
+    else:
+        assert list(home.iterdir()) == [home / "qdrant-memory.json"]
+        assert (home / "qdrant-memory.json").read_text() == contents
+
+
+def test_health_rejects_nonregular_sidecar(tmp_path):
+    """An operator must inspect special config paths separately; never open them."""
+    (tmp_path / "qdrant-memory.json").mkdir()
+    result = cli.run(argparse.Namespace(qdrant_command="health"), home=tmp_path)
+    assert result["status"] == "blocked"
+
+
+def test_health_explicitly_disables_secret_resolution(tmp_path):
+    """Never read scoped credentials to provide an offline assessment."""
+    (tmp_path / "qdrant-memory.json").write_text("{}")
+    calls = []
+
+    def probe(home, *, resolve_secrets):
+        calls.append((home, resolve_secrets))
+
+    result = cli.run(
+        argparse.Namespace(qdrant_command="health"), home=tmp_path, config_loader=probe
+    )
+    assert calls == [(tmp_path, False)]
+    assert result["status"] == "configured"

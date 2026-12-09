@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add an offline `health` JSON report for local Runtime setup. It distinguishes
+  explicit configuration from implicit defaults and does not claim connectivity
+  or cross-session verification without separate evidence.
+
 - Measure retrieval quality using independent production top-8 and diagnostic
   top-10 requests. Shared Evaluation reports both profiles separately and
   retains its historical depth-10 metrics and precision denominator.
