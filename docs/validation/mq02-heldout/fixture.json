@@ -1,0 +1,398 @@
+{
+  "memories": [
+    {
+      "id": "Linden.ret",
+      "text": "Linden keeps diagnostic traces for 11 days."
+    },
+    {
+      "id": "Linden.roll",
+      "text": "Linden rollback requires the file undo-21.toml."
+    },
+    {
+      "id": "Linden.ver",
+      "text": "The approved stable release for Linden is 3.0.7."
+    },
+    {
+      "id": "Linden.decision",
+      "text": "Linden adopted checkpoint policy R-410 after the storage review."
+    },
+    {
+      "id": "LindenUI.ret",
+      "text": "LindenUI keeps diagnostic traces for 14 days."
+    },
+    {
+      "id": "LindenUI.roll",
+      "text": "LindenUI rollback requires the file undo-22.toml."
+    },
+    {
+      "id": "LindenUI.ver",
+      "text": "The approved stable release for LindenUI is 3.1.7."
+    },
+    {
+      "id": "LindenUI.decision",
+      "text": "LindenUI adopted checkpoint policy R-411 after the storage review."
+    },
+    {
+      "id": "LindenDB.ret",
+      "text": "LindenDB keeps diagnostic traces for 17 days."
+    },
+    {
+      "id": "LindenDB.roll",
+      "text": "LindenDB rollback requires the file undo-23.toml."
+    },
+    {
+      "id": "LindenDB.ver",
+      "text": "The approved stable release for LindenDB is 3.2.7."
+    },
+    {
+      "id": "LindenDB.decision",
+      "text": "LindenDB adopted checkpoint policy R-412 after the storage review."
+    },
+    {
+      "id": "Vesper.ret",
+      "text": "Vesper keeps diagnostic traces for 20 days."
+    },
+    {
+      "id": "Vesper.roll",
+      "text": "Vesper rollback requires the file undo-24.toml."
+    },
+    {
+      "id": "Vesper.ver",
+      "text": "The approved stable release for Vesper is 3.3.7."
+    },
+    {
+      "id": "Vesper.decision",
+      "text": "Vesper adopted checkpoint policy R-413 after the storage review."
+    },
+    {
+      "id": "VesperDB.ret",
+      "text": "VesperDB keeps diagnostic traces for 23 days."
+    },
+    {
+      "id": "VesperDB.roll",
+      "text": "VesperDB rollback requires the file undo-25.toml."
+    },
+    {
+      "id": "VesperDB.ver",
+      "text": "The approved stable release for VesperDB is 3.4.7."
+    },
+    {
+      "id": "VesperDB.decision",
+      "text": "VesperDB adopted checkpoint policy R-414 after the storage review."
+    },
+    {
+      "id": "Saffron.ret",
+      "text": "Saffron keeps diagnostic traces for 26 days."
+    },
+    {
+      "id": "Saffron.roll",
+      "text": "Saffron rollback requires the file undo-26.toml."
+    },
+    {
+      "id": "Saffron.ver",
+      "text": "The approved stable release for Saffron is 3.5.7."
+    },
+    {
+      "id": "Saffron.decision",
+      "text": "Saffron adopted checkpoint policy R-415 after the storage review."
+    },
+    {
+      "id": "SaffronUI.ret",
+      "text": "SaffronUI keeps diagnostic traces for 29 days."
+    },
+    {
+      "id": "SaffronUI.roll",
+      "text": "SaffronUI rollback requires the file undo-27.toml."
+    },
+    {
+      "id": "SaffronUI.ver",
+      "text": "The approved stable release for SaffronUI is 3.6.7."
+    },
+    {
+      "id": "SaffronUI.decision",
+      "text": "SaffronUI adopted checkpoint policy R-416 after the storage review."
+    },
+    {
+      "id": "Mallow.ret",
+      "text": "Mallow keeps diagnostic traces for 32 days."
+    },
+    {
+      "id": "Mallow.roll",
+      "text": "Mallow rollback requires the file undo-28.toml."
+    },
+    {
+      "id": "Mallow.ver",
+      "text": "The approved stable release for Mallow is 3.7.7."
+    },
+    {
+      "id": "Mallow.decision",
+      "text": "Mallow adopted checkpoint policy R-417 after the storage review."
+    },
+    {
+      "id": "MallowKit.ret",
+      "text": "MallowKit keeps diagnostic traces for 35 days."
+    },
+    {
+      "id": "MallowKit.roll",
+      "text": "MallowKit rollback requires the file undo-29.toml."
+    },
+    {
+      "id": "MallowKit.ver",
+      "text": "The approved stable release for MallowKit is 3.8.7."
+    },
+    {
+      "id": "MallowKit.decision",
+      "text": "MallowKit adopted checkpoint policy R-418 after the storage review."
+    },
+    {
+      "id": "Ashlar.ret",
+      "text": "Ashlar keeps diagnostic traces for 38 days."
+    },
+    {
+      "id": "Ashlar.roll",
+      "text": "Ashlar rollback requires the file undo-30.toml."
+    },
+    {
+      "id": "Ashlar.ver",
+      "text": "The approved stable release for Ashlar is 3.9.7."
+    },
+    {
+      "id": "Ashlar.decision",
+      "text": "Ashlar adopted checkpoint policy R-419 after the storage review."
+    },
+    {
+      "id": "AshlarUI.ret",
+      "text": "AshlarUI keeps diagnostic traces for 41 days."
+    },
+    {
+      "id": "AshlarUI.roll",
+      "text": "AshlarUI rollback requires the file undo-31.toml."
+    },
+    {
+      "id": "AshlarUI.ver",
+      "text": "The approved stable release for AshlarUI is 3.10.7."
+    },
+    {
+      "id": "AshlarUI.decision",
+      "text": "AshlarUI adopted checkpoint policy R-420 after the storage review."
+    },
+    {
+      "id": "Pebble.ret",
+      "text": "Pebble keeps diagnostic traces for 44 days."
+    },
+    {
+      "id": "Pebble.roll",
+      "text": "Pebble rollback requires the file undo-32.toml."
+    },
+    {
+      "id": "Pebble.ver",
+      "text": "The approved stable release for Pebble is 3.11.7."
+    },
+    {
+      "id": "Pebble.decision",
+      "text": "Pebble adopted checkpoint policy R-421 after the storage review."
+    }
+  ],
+  "queries": [
+    {
+      "id": "h01",
+      "previous_user": "Working on `Linden`.",
+      "current_user": "How long does it keep diagnostic traces?",
+      "relevant_ids": [
+        "Linden.ret"
+      ]
+    },
+    {
+      "id": "h02",
+      "previous_user": "现在检查 `LindenUI`。",
+      "current_user": "它批准的稳定版是什么？",
+      "relevant_ids": [
+        "LindenUI.ver"
+      ]
+    },
+    {
+      "id": "h03",
+      "previous_user": "Review `LindenDB` before lunch.",
+      "current_user": "Which file rolls it back?",
+      "relevant_ids": [
+        "LindenDB.roll"
+      ]
+    },
+    {
+      "id": "h04",
+      "previous_user": "我们来讨论 `Vesper`。",
+      "current_user": "这个项目选了哪条 checkpoint policy？",
+      "relevant_ids": [
+        "Vesper.decision"
+      ]
+    },
+    {
+      "id": "h05",
+      "previous_user": "`VesperDB` is our next repo.",
+      "current_user": "Which stable release is it on; which file rolls it back?",
+      "relevant_ids": [
+        "VesperDB.ver",
+        "VesperDB.roll"
+      ]
+    },
+    {
+      "id": "h06",
+      "previous_user": "先看 `Saffron`。",
+      "current_user": "它的 traces 留几天；回退用哪个文件？",
+      "relevant_ids": [
+        "Saffron.ret",
+        "Saffron.roll"
+      ]
+    },
+    {
+      "id": "h07",
+      "previous_user": "In `SaffronUI`, we finished the audit.",
+      "current_user": "What did the review decide for this project?",
+      "relevant_ids": [
+        "SaffronUI.decision"
+      ]
+    },
+    {
+      "id": "h08",
+      "previous_user": "Focus on `Mallow`.",
+      "current_user": "How long are its diagnostic traces retained?",
+      "relevant_ids": [
+        "Mallow.ret"
+      ]
+    },
+    {
+      "id": "h09",
+      "previous_user": "I am opening `MallowKit`.",
+      "current_user": "What version is stable there?",
+      "relevant_ids": [
+        "MallowKit.ver"
+      ]
+    },
+    {
+      "id": "h10",
+      "previous_user": "我们在看 `Ashlar`。",
+      "current_user": "该项目的 rollback 文件叫什么？",
+      "relevant_ids": [
+        "Ashlar.roll"
+      ]
+    },
+    {
+      "id": "h11",
+      "previous_user": "Review `AshlarUI` this morning.",
+      "current_user": "What is its approved checkpoint policy; what is its stable release?",
+      "relevant_ids": [
+        "AshlarUI.decision",
+        "AshlarUI.ver"
+      ]
+    },
+    {
+      "id": "h12",
+      "previous_user": "`Pebble` is next.",
+      "current_user": "How many days does it retain traces?",
+      "relevant_ids": [
+        "Pebble.ret"
+      ]
+    },
+    {
+      "id": "h13",
+      "previous_user": "Working on `Vesper`.",
+      "current_user": "Switch to `LindenDB`: which version is stable?",
+      "relevant_ids": [
+        "LindenDB.ver"
+      ]
+    },
+    {
+      "id": "h14",
+      "previous_user": "先看 `MallowKit`。",
+      "current_user": "换到 `VesperDB`，trace 保留多久？",
+      "relevant_ids": [
+        "VesperDB.ret"
+      ]
+    },
+    {
+      "id": "h15",
+      "previous_user": "Both `Linden` and `LindenUI` are on screen.",
+      "current_user": "Which file rolls back `LindenUI`?",
+      "relevant_ids": [
+        "LindenUI.roll"
+      ]
+    },
+    {
+      "id": "h16",
+      "previous_user": "We discussed `Pebble`.",
+      "current_user": "For `Vesper`, what checkpoint policy did we adopt?",
+      "relevant_ids": [
+        "Vesper.decision"
+      ]
+    },
+    {
+      "id": "h17",
+      "previous_user": "No project specified.",
+      "current_user": "Check `Ashlar`: which version is stable?",
+      "relevant_ids": [
+        "Ashlar.ver"
+      ]
+    },
+    {
+      "id": "h18",
+      "previous_user": "Focus on `Mallow`.",
+      "current_user": "How long are traces retained in `AshlarUI`?",
+      "relevant_ids": [
+        "AshlarUI.ret"
+      ]
+    },
+    {
+      "id": "h19",
+      "previous_user": "Unrelated notes.",
+      "current_user": "Which rollback file and stable version are recorded for `SaffronUI`?",
+      "relevant_ids": [
+        "SaffronUI.roll",
+        "SaffronUI.ver"
+      ]
+    },
+    {
+      "id": "h20",
+      "previous_user": "Review `Linden`.",
+      "current_user": "Which checkpoint policy applies to `Linden`?",
+      "relevant_ids": [
+        "Linden.decision"
+      ]
+    },
+    {
+      "id": "h21",
+      "previous_user": "Review `Linden`.",
+      "current_user": "What is its license expiry date?",
+      "relevant_ids": []
+    },
+    {
+      "id": "h22",
+      "previous_user": "Review `LindenDB` and `LindenUI`.",
+      "current_user": "Which one was agreed?",
+      "relevant_ids": []
+    },
+    {
+      "id": "h23",
+      "previous_user": "We finished `VesperDB`.",
+      "current_user": "Switch to another project: how long does it retain traces?",
+      "relevant_ids": []
+    },
+    {
+      "id": "h24",
+      "previous_user": "No project named.",
+      "current_user": "它是哪一个版本？",
+      "relevant_ids": []
+    },
+    {
+      "id": "h25",
+      "previous_user": "The last item was `AshlarUI`.",
+      "current_user": "另一个新项目的主要负责人是谁？",
+      "relevant_ids": []
+    },
+    {
+      "id": "h26",
+      "previous_user": "Working on `Pebble`.",
+      "current_user": "Which signing ceremony was agreed for it?",
+      "relevant_ids": []
+    }
+  ]
+}
