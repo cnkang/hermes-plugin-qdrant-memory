@@ -32,6 +32,7 @@ def model_source(monkeypatch):
     async def respond(request):
         requests.append(request)
         assert request.url.scheme == "https"
+        assert request.headers["accept-encoding"] == "identity"
         assert local_model.MODEL_REVISION in str(request.url)
         assert "authorization" not in request.headers
         value = data[request.url.path.rsplit("/", 1)[-1]]
@@ -39,7 +40,7 @@ def model_source(monkeypatch):
             return await value(request)
         if isinstance(value, httpx.AsyncByteStream):
             return httpx.Response(200, stream=value)
-        return httpx.Response(200, content=value)
+        return httpx.Response(200, stream=httpx.ByteStream(value))
 
     monkeypatch.setattr(
         httpx, "AsyncClient", lambda **kw: client(**kw, transport=httpx.MockTransport(respond))
@@ -86,7 +87,7 @@ def test_transient_connect_timeout_retries_within_one_prepare(tmp_path, model_so
         if failures["left"]:
             failures["left"] -= 1
             raise httpx.ConnectTimeout("synthetic connect timeout")
-        return httpx.Response(200, content=original)
+        return httpx.Response(200, stream=httpx.ByteStream(original))
 
     data[first] = flaky
     monkeypatch.setattr(module, "DOWNLOAD_RETRY_BASE_SECONDS", 0)
@@ -399,4 +400,48 @@ def test_nonempty_destination_created_at_publication_is_preserved(
         module.prepare_model(tmp_path)
     assert (destinations[0] / "unrelated-data.txt").read_text() == "preserve this data"
     assert not (destinations[0] / "ready.json").exists()
+    assert not list(tmp_path.glob(".prepare-*"))
+
+
+@pytest.mark.parametrize("status", [200, 302])
+def test_prepare_never_reads_encoded_body(tmp_path, model_source, status):
+    """Reject encoded artifacts and discard redirect bodies before consuming bytes."""
+    module, data, requests = model_source
+    first = next(iter(data))
+    original = data[first]
+
+    class Unread(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            raise AssertionError("response body was read")
+            yield b""
+
+    async def respond(request):
+        headers = {"content-encoding": "gzip"}
+        if status == 302:
+            headers["location"] = str(request.url) + "?redirected"
+            data[first] = original
+        return httpx.Response(status, headers=headers, stream=Unread())
+
+    data[first] = respond
+    if status == 302:
+        assert module.prepare_model(tmp_path) == module.verify_model(tmp_path)
+        assert len(requests) == len(data) + 1
+    else:
+        with pytest.raises(module.LocalModelIntegrityError, match="identity"):
+            module.prepare_model(tmp_path)
+        assert len(requests) == 1
+        assert not list(tmp_path.glob(".prepare-*"))
+
+
+def test_redirect_with_embedded_credentials_is_not_followed(tmp_path, model_source):
+    """Do not promote redirect URL credentials into a fresh download request."""
+    module, data, requests = model_source
+
+    async def redirect(_request):
+        return httpx.Response(302, headers={"location": "https://untrusted@example.invalid/model"})
+
+    data[next(iter(data))] = redirect
+    with pytest.raises(module.LocalModelIntegrityError, match="redirect credentials"):
+        module.prepare_model(tmp_path)
+    assert len(requests) == 1
     assert not list(tmp_path.glob(".prepare-*"))

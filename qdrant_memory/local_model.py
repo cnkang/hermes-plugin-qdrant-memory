@@ -156,19 +156,32 @@ async def _download(client, path, name, expected):
     url = f"https://huggingface.co/{MODEL_REPOSITORY}/resolve/{MODEL_REVISION}/{name}"
     received = 0
     try:
-        async with (
-            asyncio.timeout(ARTIFACT_DOWNLOAD_SECONDS),
-            client.stream("GET", url) as response,
-        ):
-            response.raise_for_status()
-            with path.open("xb") as stream:
-                async for block in response.aiter_bytes(1024 * 1024):
-                    received += len(block)
-                    if received > expected[1]:
-                        raise LocalModelIntegrityError("Model download exceeded its size limit")
-                    stream.write(block)
-                stream.flush()
-                os.fsync(stream.fileno())
+        async with asyncio.timeout(ARTIFACT_DOWNLOAD_SECONDS):
+            # Follow only the redirect target. Automatic redirects consume the
+            # intermediate body, which is unnecessary for a pinned artifact.
+            for hop in range(client.max_redirects + 1):
+                async with client.stream("GET", url, follow_redirects=False) as response:
+                    if response.next_request is not None:
+                        if hop == client.max_redirects:
+                            raise LocalModelIntegrityError("Too many model download redirects")
+                        url = response.next_request.url
+                        if url.userinfo:
+                            raise LocalModelIntegrityError("Unexpected model redirect credentials")
+                        continue
+                    response.raise_for_status()
+                    if response.headers.get("content-encoding", "identity").lower() != "identity":
+                        raise LocalModelIntegrityError("Model download requires identity encoding")
+                    with path.open("xb") as stream:
+                        async for block in response.aiter_raw():
+                            received += len(block)
+                            if received > expected[1]:
+                                raise LocalModelIntegrityError(
+                                    "Model download exceeded its size limit"
+                                )
+                            stream.write(block)
+                        stream.flush()
+                        os.fsync(stream.fileno())
+                    break
     except TimeoutError as exc:
         raise LocalModelIntegrityError("Model download exceeded its time limit") from exc
     _check_artifact(path, expected)
@@ -206,7 +219,8 @@ async def _download_artifacts(staging):
 
     async with httpx.AsyncClient(
         timeout=httpx.Timeout(30, connect=30),
-        follow_redirects=True,
+        headers={"Accept-Encoding": "identity"},
+        follow_redirects=False,
         event_hooks={"request": [_require_https]},
     ) as client:
         try:

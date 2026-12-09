@@ -76,7 +76,7 @@ decompression before materialization.
 | Remote MCP / events | `qdrant_memory/remote_client.py` | `trust_env=False`, `follow_redirects=False`, TLS + operator CA. Still uses decoded JSON/MCP bodies. **Residual** if the Owner is malicious or compromised. |
 | Embedding HTTP | `qdrant_memory/embedding.py` | Default client construction does not pin `Accept-Encoding`; default `trust_env` remains True unless a caller supplies a hardened client. Non-loopback requires TLS. **Residual** vs embedding provider / env proxies. |
 | Owner LLM HTTP | `qdrant_memory/owner_llm.py` | `trust_env=False`, `follow_redirects=False`, TLS-validated URL. Uses `response.json()`. **Residual** vs configured LLM endpoint. |
-| Local model download | `qdrant_memory/local_model.py` | `follow_redirects=True`, HTTPS hook, `aiter_bytes`. Size caps apply to decoded length and do not prevent pre-yield RSS spikes described in the advisory. **Highest practical network surface** among Runtime paths. |
+| Local model download | `qdrant_memory/local_model.py` | Requests identity encoding, discards redirect bodies, and accepts only identity artifact bytes under the pinned size, SHA-256 and timeout. Encoded final responses fail closed, even from a proxy or CDN. Does not remediate the underlying dependency. |
 
 Shared Client's identity encoding + raw body cap is an upstream-supported style
 of mitigation for that one boundary. It does not clear the advisory for the
@@ -126,8 +126,7 @@ Recommended interim engineering (does **not** by itself clear the blocker):
    remote clients keep `trust_env=False` and `follow_redirects=False`.
 3. Reassess whether remote/embedding/Owner LLM clients should also send
    `Accept-Encoding: identity` without breaking MCP or provider behavior.
-4. Prefer raw/identity download for `local_model.py` or verify wire size before
-   decode; keep HTTPS and hash checks (hashes alone do not stop OOM during decode).
+4. Keep the model download’s raw/identity, HTTPS, deadline, and hash checks; other HTTP paths remain independently in scope.
 
 ## Residual risks
 
@@ -135,7 +134,7 @@ Recommended interim engineering (does **not** by itself clear the blocker):
   memory-exhausted by a hostile or compromised HTTPS peer.
 - Sibling CVE-2026-142229 remains until the same upstream fix lands.
 - MCP SDK 2.x `httpx2` needs a separate fixed-version confirmation.
-- Local model downloads with redirects remain the weakest httpx path.
+- The optional model downloader may fail on a proxy or CDN that does not honor identity encoding. Do not bypass integrity checks to work around it.
 - Project `uv.lock` still resolves `0.28.1` while Runtime requirement snapshots
   name `0.29.0`. That skew confuses provenance if `uv.lock` is mistaken for the
   Runtime Snyk input, but neither pin escapes the affected range.
