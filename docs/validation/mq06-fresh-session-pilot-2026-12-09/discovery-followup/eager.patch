@@ -1,0 +1,20 @@
+--- pilot.py.txt
++++ eager.py
+@@ -15,7 +15,7 @@
+ p.add_argument("--context", default=65536, type=int)
+ p.add_argument("--budget", default=90, type=int)
+ args = p.parse_args()
+-args.skill_mode, args.eager_tools, args.max_turns, args.overlay = "none", False, 4, None
++args.skill_mode, args.eager_tools, args.max_turns, args.overlay = "none", True, 4, None
+ case_bytes = args.fixture.read_bytes()
+ case = json.loads(case_bytes)
+ be.verify_runtime_import()
+@@ -23,7 +23,7 @@
+               fixture_sha256=be.checksum(case_bytes), model=args.model,
+               model_digest=be.model_digest(args.model), context_configured=args.context,
+               embedding="loopback-constant", suite_size=1, session_isolation="separate profile and gateway",
+-              arm="Hermes MCP, no Skill, host default discovery")
++              arm="Hermes MCP, no Skill, eager-tool-schema delivery")
+ with tempfile.TemporaryDirectory(prefix="mq6-", dir=be.temporary_root()) as tmp, \
+         be.bypass_fixture_proxy(), be.fixture_embeddings("") as (url, _), be.bind_model(args.model) as model:
+     args.model = model["bound_name"]

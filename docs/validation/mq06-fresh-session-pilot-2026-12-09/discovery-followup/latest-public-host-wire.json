@@ -1,0 +1,220 @@
+{
+  "host": "2944df72c96f488e57f2c8a95f94c4f5516d5111",
+  "runtime": "ec2111faf6205726926a8a86d33e85f443cde2cc",
+  "inference": "NOT RUN, inert localhost endpoint",
+  "arms": {
+    "default": {
+      "requests": [
+        {
+          "path": "/v1/chat/completions",
+          "tool_names": [
+            "skill_manage",
+            "skill_view",
+            "skills_list",
+            "tool_search",
+            "tool_describe",
+            "tool_call"
+          ],
+          "schemas_digest": "e83f7fc5f1be42800f8a8827b75020f29870c123f461f0e1e14b006a03338bac",
+          "memory_schemas": [],
+          "pointers": [
+            {
+              "type": "function",
+              "function": {
+                "name": "tool_search",
+                "description": "Search 4 additional tools that are loaded on demand. Send one keyword query per capability you need; returns matching tool names and descriptions. Then `tool_describe` loads schemas and `tool_call` invokes. Tools already in your tool list need no search.\n\nEvery tool listed below exists: never call it unavailable, and go straight to `tool_describe` when you see the exact name.\n\nDeferred tool catalog (call schemas via `tool_describe`, invoke via `tool_call`):\nqmem tools (4):\n- mcp__qmem__qdrant_memory_add: Save an explicit durable fact or preference.\n- mcp__qmem__qdrant_memory_delete: Delete a scoped memory by its exact ID.\n- mcp__qmem__qdrant_memory_search: Recall scoped durable memories.\n- mcp__qmem__qdrant_memory_update: Replace a scoped memory by its exact ID.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "queries": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "One query per capability: service + action + object keywords (e.g. ['gmail send email', 'github create issue']), never a question; every word must match tool text. Searched in parallel."
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "description": "Max matches per query (default 5)."
+                    }
+                  },
+                  "required": [
+                    "queries"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "tool_call",
+                "description": "Invoke deferred tools: `calls` is an array of {name, arguments}, one entry per invocation (batch independent calls; results come back in order). Arguments match the schema from `tool_describe`; approvals and hooks apply as usual.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "calls": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "description": "Exact tool name to invoke."
+                          },
+                          "arguments": {
+                            "type": "object",
+                            "description": "Arguments matching the tool schema."
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "arguments"
+                        ]
+                      },
+                      "description": "One or more independent deferred tool invocations."
+                    }
+                  },
+                  "required": [
+                    "calls"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "host_exit_code": 0,
+      "diagnostic": null,
+      "catalog_events": [
+        {
+          "event": "list_tools",
+          "tools": [
+            "qdrant_memory_search",
+            "qdrant_memory_add",
+            "qdrant_memory_update",
+            "qdrant_memory_delete"
+          ]
+        }
+      ],
+      "audit_error": false
+    },
+    "eager": {
+      "requests": [
+        {
+          "path": "/v1/chat/completions",
+          "tool_names": [
+            "mcp__qmem__qdrant_memory_add",
+            "mcp__qmem__qdrant_memory_delete",
+            "mcp__qmem__qdrant_memory_search",
+            "mcp__qmem__qdrant_memory_update",
+            "skill_manage",
+            "skill_view",
+            "skills_list"
+          ],
+          "schemas_digest": "4c96c9f8ea70bf9ea7cf333e2610725aca5ad3cd03e88f7ecd1527725daf4e22",
+          "memory_schemas": [
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__qmem__qdrant_memory_add",
+                "description": "Save an explicit durable fact or preference.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__qmem__qdrant_memory_delete",
+                "description": "Delete a scoped memory by its exact ID.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__qmem__qdrant_memory_search",
+                "description": "Recall scoped durable memories.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "query": {
+                      "type": "string"
+                    },
+                    "category": {
+                      "type": "string",
+                      "description": "Optional exact metadata filter. Usually omit it. Put topics in query. Manual memories can be uncategorized."
+                    }
+                  },
+                  "required": [
+                    "query"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "mcp__qmem__qdrant_memory_update",
+                "description": "Replace a scoped memory by its exact ID.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          ],
+          "pointers": []
+        }
+      ],
+      "host_exit_code": 0,
+      "diagnostic": null,
+      "catalog_events": [
+        {
+          "event": "list_tools",
+          "tools": [
+            "qdrant_memory_search",
+            "qdrant_memory_add",
+            "qdrant_memory_update",
+            "qdrant_memory_delete"
+          ]
+        }
+      ],
+      "audit_error": false
+    }
+  }
+}

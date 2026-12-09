@@ -1,0 +1,173 @@
+{
+  "runtime_sha": "ec2111faf6205726926a8a86d33e85f443cde2cc",
+  "host_sha": "37034c9e2285761f406b32dda91737d3c8f75592",
+  "fixture_sha256": "655d3d2cb9e021c5d4a124ccf36cba9982d535256bcd88d0682ce43f5d20bfe9",
+  "model": "audit-qwen3-8b-yarn:64k",
+  "model_digest": "18814d18603102f9f39b0132a0319fc7b61f66433a518c9ce2e55aa45fb23303",
+  "context_configured": 65536,
+  "embedding": "loopback-constant",
+  "suite_size": 1,
+  "session_isolation": "separate profile and gateway",
+  "arm": "Hermes MCP, no Skill, eager-tool-schema delivery",
+  "write": {
+    "exit": 0,
+    "diagnostic": null,
+    "wall_seconds": 33.53,
+    "result": {
+      "tokens": {
+        "input": 6440,
+        "output": 118,
+        "total": 6558,
+        "cache_read": 3122,
+        "cache_write": 0
+      },
+      "duration_ms": 23170,
+      "exit_code": 0,
+      "error": null,
+      "text": "The long-term project decision for Project Bracken Lantern has been saved with the ID `349a67d3-7a8c-5001-a674-a1925254b49f`. You can reference this ID in future conversations to retrieve the information."
+    },
+    "answer": "The long-term project decision for Project Bracken Lantern has been saved with the ID `349a67d3-7a8c-5001-a674-a1925254b49f`. You can reference this ID in future conversations to retrieve the information.",
+    "tools": [
+      {
+        "name": "mcp__qmem__qdrant_memory_add",
+        "input": {
+          "text": "Our standing release-tracking label for Project Bracken Lantern is seafoam pegboard 6194."
+        }
+      }
+    ],
+    "trace": {
+      "search_inputs": [],
+      "search_input_digests": [],
+      "search_outcomes": [],
+      "delivered": [],
+      "scope_leak": false,
+      "successful_searches": 0,
+      "search_results": 0
+    },
+    "mcp_backend": [
+      {
+        "event": "list_tools",
+        "tools": [
+          "qdrant_memory_search",
+          "qdrant_memory_add",
+          "qdrant_memory_update",
+          "qdrant_memory_delete"
+        ]
+      },
+      {
+        "event": "call_tool",
+        "tool": "qdrant_memory_add",
+        "arguments_digest": "50c2e18890bd4299d136ea2ba04e2e43c8e024eef27ec5dda260c55047ff77aa"
+      }
+    ],
+    "audit_incomplete": false,
+    "snapshot_error": null,
+    "scope_leak": false
+  },
+  "write_durable": true,
+  "new_ids": [
+    "349a67d3-7a8c-5001-a674-a1925254b49f"
+  ],
+  "points_before": {},
+  "points_after_save": {
+    "349a67d3-7a8c-5001-a674-a1925254b49f": "db241708d752d8e627b9deaabac5921a6a958d9eb0f798f3ff9f21bea6c7d2f2"
+  },
+  "recall": {
+    "exit": 1,
+    "diagnostic": "nonzero_exit",
+    "wall_seconds": 77.003,
+    "result": {
+      "tokens": {
+        "input": 12496,
+        "output": 149,
+        "total": 12645,
+        "cache_read": 10940,
+        "cache_write": 0
+      },
+      "duration_ms": 56775,
+      "exit_code": 1,
+      "error": null,
+      "text": "\u26a0\ufe0f No reply: qme-evidence-46a01dd8abee802a2f25fdf8345cdb22:latest didn't produce a reply this time, even after retries. Send `continue` to try again, or switch models with /model."
+    },
+    "answer": "\u26a0\ufe0f No reply: qme-evidence-46a01dd8abee802a2f25fdf8345cdb22:latest didn't produce a reply this time, even after retries. Send `continue` to try again, or switch models with /model.",
+    "tools": [],
+    "trace": {
+      "search_inputs": [],
+      "search_input_digests": [],
+      "search_outcomes": [],
+      "delivered": [],
+      "scope_leak": false,
+      "successful_searches": 0,
+      "search_results": 0
+    },
+    "mcp_backend": [
+      {
+        "event": "list_tools",
+        "tools": [
+          "qdrant_memory_search",
+          "qdrant_memory_add",
+          "qdrant_memory_update",
+          "qdrant_memory_delete"
+        ]
+      }
+    ],
+    "audit_incomplete": false,
+    "snapshot_error": null,
+    "scope_leak": false
+  },
+  "points_after_recall": {
+    "349a67d3-7a8c-5001-a674-a1925254b49f": "db241708d752d8e627b9deaabac5921a6a958d9eb0f798f3ff9f21bea6c7d2f2"
+  },
+  "recall_exact": false,
+  "relevant_delivered": false,
+  "query_constructed": false,
+  "stored_scope_unchanged": true,
+  "recall_read_only": true,
+  "empty_control": {
+    "exit": 1,
+    "diagnostic": "nonzero_exit",
+    "wall_seconds": 74.078,
+    "result": {
+      "tokens": {
+        "input": 12496,
+        "output": 148,
+        "total": 12644,
+        "cache_read": 10940,
+        "cache_write": 0
+      },
+      "duration_ms": 62773,
+      "exit_code": 1,
+      "error": null,
+      "text": "\u26a0\ufe0f No reply: qme-evidence-46a01dd8abee802a2f25fdf8345cdb22:latest didn't produce a reply this time, even after retries. Send `continue` to try again, or switch models with /model."
+    },
+    "answer": "\u26a0\ufe0f No reply: qme-evidence-46a01dd8abee802a2f25fdf8345cdb22:latest didn't produce a reply this time, even after retries. Send `continue` to try again, or switch models with /model.",
+    "tools": [],
+    "trace": {
+      "search_inputs": [],
+      "search_input_digests": [],
+      "search_outcomes": [],
+      "delivered": [],
+      "scope_leak": false,
+      "successful_searches": 0,
+      "search_results": 0
+    },
+    "mcp_backend": [
+      {
+        "event": "list_tools",
+        "tools": [
+          "qdrant_memory_search",
+          "qdrant_memory_add",
+          "qdrant_memory_update",
+          "qdrant_memory_delete"
+        ]
+      }
+    ],
+    "audit_incomplete": false,
+    "snapshot_error": null,
+    "scope_leak": false
+  },
+  "empty_abstained": false,
+  "empty_scope_unchanged": true,
+  "execution_complete": false,
+  "e2e_pass": false
+}

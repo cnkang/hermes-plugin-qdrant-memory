@@ -1,0 +1,46 @@
+"""Capture the public stock Hermes request without connecting to an inference service."""
+import json,sys,tempfile,threading,hashlib
+from pathlib import Path
+from types import SimpleNamespace
+from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+import behavior_evidence as be
+host, out = Path(sys.argv[1]),Path(sys.argv[2])
+fixture=json.loads((be.ROOT / "docs/validation/mq06-fresh-session-pilot-2026-12-09/scenario.json").read_text())
+report={"host":be.revision(host),"runtime":be.revision(be.ROOT),"inference":"NOT RUN, inert localhost endpoint","arms":{}}
+for eager in (False,True):
+    obs=[]
+    class Capture(BaseHTTPRequestHandler):
+        def log_message(self,*a): pass
+        def reply(self, status, body, typ="application/json"):
+            b=body if isinstance(body,bytes) else json.dumps(body).encode()
+            self.send_response(status);self.send_header("Content-Type",typ);self.send_header("Content-Length",str(len(b)));self.end_headers();self.wfile.write(b)
+        def do_GET(self):
+            self.reply(200,{"models":[{"name":"audit-qwen3-8b-yarn:64k","model":"audit-qwen3-8b-yarn:64k","digest":"18814d18603102f9f39b0132a0319fc7b61f66433a518c9ce2e55aa45fb23303"}],"data":[{"id":"audit-qwen3-8b-yarn:64k","object":"model"}]})
+        def do_POST(self):
+            size=int(self.headers.get("content-length","0"))
+            if size>2**21: return self.reply(413,{})
+            req=json.loads(self.rfile.read(size))
+            if self.path.endswith("/show"):return self.reply(200,{"model_info":{"qwen3.context_length":65536},"capabilities":["completion","tools"]})
+            if "messages" not in req: return self.reply(400,{"error":"Not implemented by capture endpoint"})
+            schemas=req.get("tools",[]); names=[t.get("function",t).get("name") for t in schemas]
+            obs.append({"path":self.path,"tool_names":names,"schemas_digest":be.fingerprint(schemas),"memory_schemas":[t for n,t in zip(names,schemas) if n and "qdrant_memory_" in n],"pointers":[t for n,t in zip(names,schemas) if n in ("tool_search","tool_call")]})
+            if self.path.endswith("/api/chat"):
+                return self.reply(200,{"model":req.get("model"),"message":{"role":"assistant","content":"Observer."},"done":True,"done_reason":"stop"})
+            obj={"id":"chatcmpl-capture-only","object":"chat.completion","created":1,"model":req.get("model","observer"),"choices":[{"index":0,"message":{"role":"assistant","content":"Observer."},"finish_reason":"stop"}]}
+            if req.get("stream"):
+                chunk={"id":"chatcmpl-capture-only","object":"chat.completion.chunk","created":1,"model":obj["model"],"choices":[{"index":0,"delta":{"role":"assistant","content":"Observer."},"finish_reason":"stop"}]}
+                return self.reply(200,("data: "+json.dumps(chunk)+"\n\ndata: [DONE]\n\n").encode(),"text/event-stream")
+            self.reply(200,obj)
+    with ThreadingHTTPServer(("127.0.0.1",0),Capture) as server, tempfile.TemporaryDirectory(prefix="mq6-wire-",dir="/tmp") as tmp, be.bypass_fixture_proxy(), be.fixture_embeddings("") as (url,_):
+        thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+        try:
+            root=Path(tmp); dest=root/"memory";profile=root/"hermes"
+            be.seed_storage(dest,be.runtime_config(dest,url),{})
+            args=SimpleNamespace(model="audit-qwen3-8b-yarn:64k",context=65536,host=host,skill_mode="none",eager_tools=eager,budget=16,max_turns=1)
+            be.configure_host(args,root,profile,dest)
+            f=profile/"config.yaml";cfg=json.loads(f.read_text());cfg["model"]["base_url"]=f"http://127.0.0.1:{server.server_port}/v1";f.write_text(json.dumps(cfg))
+            result=be.hermes_chat(args,root,profile,fixture["write"],be.host_environment(root,profile,None))
+            events,error=be.read_mcp_trace(root/"mcp-trace.ndjson")
+            report["arms"]["eager" if eager else "default"]={"requests":obs,"host_exit_code":result.exit_code,"diagnostic":be.host_diagnostic(result),"catalog_events":events,"audit_error":error}
+            out.write_text(json.dumps(report,indent=2)+"\n")
+        finally: server.shutdown();thread.join()
