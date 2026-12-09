@@ -68,7 +68,11 @@ unique query IDs. Ordinary retrieval can explicitly set
 `allow_abstention: true`. Each empty-label query then contributes to the
 abstention count and latency observations. Its top score is observational.
 When zero queries have labels, relevance quality is unmeasured. The report
-contains null relevance metrics and an empty labeled category map.
+contains null relevance metrics and an empty labeled category map. The
+ordinary evaluator also reports `multi_relevant_production`: query count,
+at-least-one hits, all-facts completion, mean per-query Recall@8, and missing
+gold IDs for labeled queries with multiple relevant records. See the
+[paired multi-fact pilot](mq01-multifact-2026-12-09/README.md).
 
 Invalid datasets fail before model or collection setup. Duplicate ranked
 identities invalidate the evidence. A valid, completed query may return an

@@ -142,6 +142,13 @@ def test_all_abstention_is_observed_but_relevance_is_unmeasured():
     assert output["abstention_queries"] == output["samples"] == 1
     assert output["abstention_top1_score"]["p50"] == 0.75
     assert output["by_category"] == {}
+    assert output["multi_relevant_production"] == {
+        "queries": 0,
+        "hit_queries": 0,
+        "complete_queries": 0,
+        "mean_recall_at_8": None,
+        "cases": [],
+    }
     assert not output["relevance_quality_measured"]
     for key in ("recall_at_5", "hit_rate_at_5", "precision_at_5", "mrr"):
         assert output[key] is None
@@ -448,3 +455,34 @@ def test_query_variant_summary_keeps_output_directory_components():
     source = inspect.getsource(variants.main)
     assert "str(args.output)" in source
     assert "args.output.name" not in source
+
+
+def test_multi_fact_coverage_distinguishes_hit_from_complete():
+    """Keep partial retrieval and no-answer observations out of the all-facts count."""
+    ids = [f"m{i}" for i in range(12)]
+    result = evaluate.evaluate(
+        {
+            "memories": [{"id": i, "text": f"fact {i}"} for i in ids],
+            "queries": [
+                {"query": "complete", "relevant_ids": ["m0", "m1"]},
+                {"query": "partial", "relevant_ids": ["m2", "m8"]},
+                {"query": "miss", "relevant_ids": ["m9", "m10"]},
+                {"query": "single", "relevant_ids": ["m3"]},
+                {"query": "unknown", "relevant_ids": []},
+            ],
+            "allow_abstention": True,
+        },
+        RankedStore(),
+        Scope("audit", "test"),
+    )
+    assert result["multi_relevant_production"] == {
+        "queries": 3,
+        "hit_queries": 2,
+        "complete_queries": 1,
+        "mean_recall_at_8": 0.5,
+        "cases": [
+            {"query_index": 1, "expected": 2, "matched": 2, "missing_ids": []},
+            {"query_index": 2, "expected": 2, "matched": 1, "missing_ids": ["m8"]},
+            {"query_index": 3, "expected": 2, "matched": 0, "missing_ids": ["m10", "m9"]},
+        ],
+    }

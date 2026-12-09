@@ -378,6 +378,7 @@ def evaluate(dataset, store, scope, *, candidate_depth=None):
     upsert_ms = (time.monotonic() - upsert_started) * 1000
     samples, diagnostic_samples, abstentions = [], [], []
     production_latencies, diagnostic_latencies, comparison_cases = [], [], []
+    multi_relevant_cases = []
     for index, query in enumerate(dataset["queries"], 1):
         (production_hits, production_ms), (diagnostic_hits, diagnostic_ms) = search_at_depths(
             store,
@@ -412,6 +413,16 @@ def evaluate(dataset, store, scope, *, candidate_depth=None):
                 }
             )
             continue
+        if len(relevant) > 1:
+            matched_at_8 = relevant.intersection(production_retrieved)
+            multi_relevant_cases.append(
+                {
+                    "query_index": index,
+                    "expected": len(relevant),
+                    "matched": len(matched_at_8),
+                    "missing_ids": sorted(relevant - matched_at_8),
+                }
+            )
         production_sample = {"category": query.get("category") or "uncategorized"}
         for k in CUTOFFS[:-1]:
             matched = relevant.intersection(production_retrieved[:k])
@@ -489,6 +500,18 @@ def evaluate(dataset, store, scope, *, candidate_depth=None):
             "same_top_8_count": sum(case["same_top_8"] for case in comparison_cases),
             "different_top_8_count": sum(not case["same_top_8"] for case in comparison_cases),
             "cases": comparison_cases,
+        },
+        "multi_relevant_production": {
+            "queries": len(multi_relevant_cases),
+            "hit_queries": sum(case["matched"] > 0 for case in multi_relevant_cases),
+            "complete_queries": sum(not case["missing_ids"] for case in multi_relevant_cases),
+            "mean_recall_at_8": (
+                sum(case["matched"] / case["expected"] for case in multi_relevant_cases)
+                / len(multi_relevant_cases)
+                if multi_relevant_cases
+                else None
+            ),
+            "cases": multi_relevant_cases,
         },
         "labeled_queries": len(samples),
         "relevance_quality_measured": bool(samples),
