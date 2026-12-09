@@ -112,6 +112,10 @@ def existing_collection_action(args, collection):
 def register_cli(subparser):
     """Register maintenance and migration subcommands without starting a provider."""
     commands = subparser.add_subparsers(dest="qdrant_command", required=True)
+    commands.add_parser(
+        "health",
+        help="Report local setup evidence as JSON without connecting or changing a profile",
+    ).set_defaults(func=main)
     for name in ("status", "init", "stats", "doctor", "verify", "retry"):
         parser = commands.add_parser(name)
         parser.add_argument("--collection")
@@ -948,6 +952,10 @@ def _run(args, home=None, progress=None, *, config_loader=None, secret_reader=No
     """
     home = Path(home or active_home()).expanduser().absolute()
     command = args.qdrant_command
+    if command == "health":
+        from .health import offline_report
+
+        return offline_report(home, config_loader=config_loader)
     if command == "discard-unadmitted-event" and not getattr(args, "confirm_discard", False):
         raise ValueError("Explicit --confirm-discard is required")
     cfg = _command_config(args, home, config_loader, progress)

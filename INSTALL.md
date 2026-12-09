@@ -97,6 +97,16 @@ one.
 | Connected | The interface reaches storage with the configured embedding pipeline | `qdrant-memory doctor` (payload indexes, embedding probe, fingerprint) |
 | Used | A real record survives a session boundary and changes a later result | The cross-session example below |
 
+**Unreleased source only:** `qdrant-memory --home "/path/to/profile" health` emits
+a read-only JSON setup report. Use the same profile as Hermes or your Codex MCP
+registration. `installed` means this Runtime CLI ran, not that the host selected it;
+`configured` checks explicit settings against local rules, not credentials, network
+endpoints, model availability, or catalog parity. Missing settings yield
+`degraded` (implicit defaults only); unreadable or invalid settings yield `blocked`
+and exit 1. `connected` and `verified` are always `not_run`: the command does not
+open storage, resolve secrets, run a model, initialize a profile or save a probe.
+To verify actual use, follow the separately authorized test below.
+
 ### Cross-session example
 
 Use synthetic content only. Each step names what to observe.
@@ -249,6 +259,14 @@ hermes plugins install https://github.com/cnkang/hermes-plugin-qdrant-memory --r
 | 已配置 | 选中 profile 使用该 provider 与目的地 | `hermes memory status`、`qdrant-memory status` |
 | 已连接 | 接口能以配置的 embedding 管线访问存储 | `qdrant-memory doctor`（payload 索引、embedding 探针、fingerprint） |
 | 已使用 | 真实记录跨会话边界保留，并改变后续结果 | 下方的跨会话示例 |
+
+**仅限尚未发布的源码版本：** `qdrant-memory --home "/path/to/profile" health`
+输出只读 JSON。请指定 Hermes 或 Codex MCP 实际使用的同一个 profile。
+`installed` 只说明当前 Runtime CLI 能运行；`configured` 表示显式配置通过本地校验，
+不代表宿主已选用、凭据有效或服务可达。缺少配置时报告 `degraded`（只有隐式默认值），
+配置无效或不可读时报告 `blocked` 并以状态码 1 退出。`connected` 和 `verified`
+始终为 `not_run`：命令不会连接服务、解析密钥、运行模型、初始化或写入记忆。
+如需验证实际使用，请另行授权下方的跨会话测试。
 
 #### 跨会话示例
 
