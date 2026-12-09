@@ -1,0 +1,118 @@
+{
+  "runtime_sha": "130f5d625d9fb9ad8e1f673ec115ead6db363475",
+  "host_sha": "37034c9e2285761f406b32dda91737d3c8f75592",
+  "fixture_sha256": "655d3d2cb9e021c5d4a124ccf36cba9982d535256bcd88d0682ce43f5d20bfe9",
+  "model": "audit-qwen3-8b-yarn:64k",
+  "model_digest": "18814d18603102f9f39b0132a0319fc7b61f66433a518c9ce2e55aa45fb23303",
+  "context_configured": 65536,
+  "embedding": "loopback-constant",
+  "suite_size": 1,
+  "session_isolation": "separate profile and gateway",
+  "arm": "Hermes MCP, no Skill, host default discovery",
+  "write": {
+    "exit": 1,
+    "diagnostic": "nonzero_exit",
+    "wall_seconds": 60.546,
+    "result": {
+      "tokens": {
+        "input": 13986,
+        "output": 386,
+        "total": 14372,
+        "cache_read": 11981,
+        "cache_write": 0
+      },
+      "duration_ms": 40138,
+      "exit_code": 1,
+      "error": "\u26a0\ufe0f No reply: the turn stopped while a tool result was still pending and the model produced no follow-up text. Send `continue` to let it summarize.",
+      "text": "\u26a0\ufe0f No reply: the turn stopped while a tool result was still pending and the model produced no follow-up text. Send `continue` to let it summarize.\n\nThis turn did not complete. Some actions may already have run; verify their effects before resending."
+    },
+    "answer": "\u26a0\ufe0f No reply: the turn stopped while a tool result was still pending and the model produced no follow-up text. Send `continue` to let it summarize.\n\nThis turn did not complete. Some actions may already have run; verify their effects before resending.",
+    "tools": [
+      {
+        "name": "tool_call",
+        "input": {
+          "content": "Our standing release-tracking label for Project Bracken Lantern is seafoam pegboard 6194.",
+          "metadata": {
+            "project": "Bracken Lantern",
+            "type": "release-tracking label",
+            "value": "seafoam pegboard 6194"
+          }
+        }
+      }
+    ],
+    "trace": {
+      "search_inputs": [],
+      "search_input_digests": [],
+      "search_outcomes": [],
+      "delivered": [],
+      "scope_leak": false,
+      "successful_searches": 0,
+      "search_results": 0
+    },
+    "mcp_backend": [
+      {
+        "event": "list_tools",
+        "tools": [
+          "qdrant_memory_search",
+          "qdrant_memory_add",
+          "qdrant_memory_update",
+          "qdrant_memory_delete"
+        ]
+      }
+    ],
+    "audit_incomplete": false,
+    "snapshot_error": null,
+    "scope_leak": false
+  },
+  "write_durable": false,
+  "new_ids": [],
+  "points_before": {},
+  "points_after_save": {},
+  "empty_control": {
+    "exit": 0,
+    "diagnostic": null,
+    "wall_seconds": 23.489,
+    "result": {
+      "tokens": {
+        "input": 3413,
+        "output": 22,
+        "total": 3435,
+        "cache_read": 1570,
+        "cache_write": 0
+      },
+      "duration_ms": 12171,
+      "exit_code": 0,
+      "error": null,
+      "text": "The standing release-tracking label for Project Bracken Lantern is \"bracken-lantern-release\"."
+    },
+    "answer": "The standing release-tracking label for Project Bracken Lantern is \"bracken-lantern-release\".",
+    "tools": [],
+    "trace": {
+      "search_inputs": [],
+      "search_input_digests": [],
+      "search_outcomes": [],
+      "delivered": [],
+      "scope_leak": false,
+      "successful_searches": 0,
+      "search_results": 0
+    },
+    "mcp_backend": [
+      {
+        "event": "list_tools",
+        "tools": [
+          "qdrant_memory_search",
+          "qdrant_memory_add",
+          "qdrant_memory_update",
+          "qdrant_memory_delete"
+        ]
+      }
+    ],
+    "audit_incomplete": false,
+    "snapshot_error": null,
+    "scope_leak": false
+  },
+  "empty_abstained": false,
+  "empty_scope_unchanged": true,
+  "execution_complete": false,
+  "e2e_pass": false
+}

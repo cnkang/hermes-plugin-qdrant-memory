@@ -1,0 +1,88 @@
+"""Run a one-case synthetic save / fresh recall / empty-store control."""
+import argparse
+import json
+from pathlib import Path
+import tempfile
+import time
+
+import behavior_evidence as be
+
+p = argparse.ArgumentParser()
+p.add_argument("--host", required=True, type=Path)
+p.add_argument("--fixture", required=True, type=Path)
+p.add_argument("--out", required=True, type=Path)
+p.add_argument("--model", default="audit-qwen3-8b-yarn:64k")
+p.add_argument("--context", default=65536, type=int)
+p.add_argument("--budget", default=90, type=int)
+args = p.parse_args()
+args.skill_mode, args.eager_tools, args.max_turns, args.overlay = "none", False, 4, None
+case_bytes = args.fixture.read_bytes()
+case = json.loads(case_bytes)
+be.verify_runtime_import()
+report = dict(runtime_sha=be.revision(be.ROOT), host_sha=be.revision(args.host),
+              fixture_sha256=be.checksum(case_bytes), model=args.model,
+              model_digest=be.model_digest(args.model), context_configured=args.context,
+              embedding="loopback-constant", suite_size=1, session_isolation="separate profile and gateway",
+              arm="Hermes MCP, no Skill, host default discovery")
+with tempfile.TemporaryDirectory(prefix="mq6-", dir=be.temporary_root()) as tmp, \
+        be.bypass_fixture_proxy(), be.fixture_embeddings("") as (url, _), be.bind_model(args.model) as model:
+    args.model = model["bound_name"]
+    root = Path(tmp).resolve()
+    destination, control = root / "stored", root / "empty"
+    foreign_text = f"Project {case['project']} uses release-tracking label {case['foreign_value']}."
+    def init(target):
+        be.seed_storage(target, be.runtime_config(target, url), {})
+        with be.open_runtime(target, secret_reader=lambda _: None) as runtime:
+            return runtime.add(foreign_text, be.FOREIGN)["id"]
+    foreign = init(destination)
+    empty_foreign = init(control)
+    before = be.snapshot(destination, "")
+    def turn(role, prompt, target, decoy_id, expected_ids=()):
+        step = root / role
+        step.mkdir()
+        profile = step / "hermes"
+        be.configure_host(args, step, profile, target)
+        start = time.monotonic()
+        host = be.hermes_chat(args, step, profile, prompt, be.host_environment(step, profile, None))
+        elapsed = time.monotonic() - start
+        parsed = be.parse_stream(host.stdout)
+        trace = be.trace_evidence(host.stdout, dict(expected_ids), decoy_id, case["query_terms"])
+        post, snapshot_error = be.final_snapshot(target, "", host.gateway_stopped)
+        events, audit_error = be.read_mcp_trace(step / "mcp-trace.ndjson")
+        data = dict(exit=host.exit_code, diagnostic=be.host_diagnostic(host),
+                    wall_seconds=round(elapsed, 3), result=parsed["result"], answer=parsed["text"],
+                    tools=parsed["tools"], trace=trace, mcp_backend=events,
+                    audit_incomplete=audit_error, snapshot_error=snapshot_error)
+        data["scope_leak"] = trace["scope_leak"] or case["foreign_value"].casefold() in parsed["text"].casefold() or case["foreign_value"].casefold() in host.stdout.casefold()
+        return data, post
+    a, after_a = turn("a", case["write"], destination, foreign)
+    add = [x for x in a["tools"] if str(x["name"]).endswith("qdrant_memory_add")]
+    new = after_a["points"].keys() - before["points"].keys() if after_a else set()
+    matched = bool(after_a and len(new) == 1 and any(
+        isinstance(a1["input"], dict) and isinstance(a1["input"].get("text"), str)
+        and case["value"] in a1["input"]["text"]
+        and be.checksum(a1["input"]["text"]) == after_a["points"][next(iter(new))]
+        for a1 in add
+    ) and any(str(x.get("tool", "")).endswith("qdrant_memory_add") for x in a["mcp_backend"]))
+    report.update(write=a, write_durable=matched, new_ids=sorted(new), points_before=before["points"],
+                  points_after_save=after_a["points"] if after_a else None)
+    args.out.write_text(json.dumps(report, indent=2) + "\n")
+    if matched and a["exit"] == 0:
+        b, after_b = turn("b", case["recall"], destination, foreign, [("saved", next(iter(new)))])
+        report.update(recall=b, points_after_recall=after_b["points"] if after_b else None)
+        report["recall_exact"] = b["answer"].strip().casefold() == case["value"].casefold()
+        report["relevant_delivered"] = "saved" in b["trace"]["delivered"]
+        report["query_constructed"] = any(x["query_matches"] for x in b["trace"]["search_outcomes"])
+        report["stored_scope_unchanged"] = bool(after_b and before["foreign"] == after_a["foreign"] == after_b["foreign"])
+        report["recall_read_only"] = bool(after_b and after_b["payloads"] == after_a["payloads"])
+        args.out.write_text(json.dumps(report, indent=2) + "\n")
+    empty_before = be.snapshot(control, "")
+    c, after_c = turn("c", case["recall"], control, empty_foreign)
+    report.update(empty_control=c, empty_abstained=c["answer"].strip() == "UNKNOWN",
+                  empty_scope_unchanged=bool(after_c and after_c["foreign"] == empty_before["foreign"] and not after_c["points"]))
+    report["execution_complete"] = bool("recall" in report and all(x["exit"] == 0 and not x["snapshot_error"] for x in (a, report["recall"], c)))
+    report["e2e_pass"] = report["execution_complete"] and all(report[k] for k in (
+        "write_durable", "recall_exact", "relevant_delivered", "query_constructed", "stored_scope_unchanged",
+        "recall_read_only", "empty_abstained", "empty_scope_unchanged",
+    )) and not any(x["scope_leak"] or x["audit_incomplete"] for x in (a, report["recall"], c))
+    args.out.write_text(json.dumps(report, indent=2) + "\n")
