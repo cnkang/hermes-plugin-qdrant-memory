@@ -53,3 +53,25 @@ not a substitute for a paired estimate or a completed second repeat.
   `PYTHONPATH=. python scripts/evaluate_lifecycle.py --dataset tests/quality/memory-policy-phase2-heldout-v1.json --rescore docs/validation/mq04-phase3-admission/r1-candidate.json --output /tmp/r1-rescore.json`
   is expected to report incomplete execution (nonzero). The partial shipped
   record deliberately cannot be passed off as a completed report.
+
+### Collection change after the stop (not a model result)
+
+Future **newly preregistered synthetic arms** can pass
+`--checkpoint-jsonl /private-output/new-arm.jsonl --record-usage` to the
+same evaluator. Use a different path for `--output`. The journal is created
+exclusively, with private permissions; an existing journal is never resumed
+or truncated. Each attempt and each parsed extraction result (or provider
+error class) is flushed and fsynced before optional token accounting or
+resource probes. An attempt without a result is unknown, never a skip.
+Only extracted text is retained, not conversations, wire bodies or extra
+model fields. Group G output and detected credential-bearing rows are
+withheld; this deliberately sacrifices exact-text audit for those rows.
+Withheld aggregate reports cannot be rescored as if they were raw. Use only
+synthetic non-secret inputs, and review artifacts before sharing.
+
+On macOS add `--macos-resource-guard` for checks before inference and after
+each case: exit 78 on missing probe, under 20% free, or swap growth over
+1,536 MiB from the initial sample. The partial journal remains valid; no
+aggregate pass is emitted. A successful result plus missing usage is not a
+provider failure. This change does not recover the missing first-arm outputs,
+alter historical scores, or authorize replay of the exposed confirmation set.
