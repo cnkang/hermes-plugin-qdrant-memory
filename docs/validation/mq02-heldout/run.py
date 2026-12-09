@@ -31,7 +31,11 @@ def main():
     raw = (HERE / "fixture.json").read_bytes()
     dataset = json.loads(raw)
     validate_dataset(
-        {**dataset, "queries": [{**q, "query": q["current_user"]} for q in dataset["queries"]]}
+        {
+            **dataset,
+            "allow_abstention": True,
+            "queries": [{**q, "query": q["current_user"]} for q in dataset["queries"]],
+        }
     )
     scope = Scope("phase2-synthetic", "hermes")
     with tempfile.TemporaryDirectory() as home:
