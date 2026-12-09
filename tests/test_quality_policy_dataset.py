@@ -387,3 +387,51 @@ def test_rescore_rejects_lost_provider_failure_marker(tmp_path, dataset, locatio
     with pytest.raises(ValueError, match="provider failure count"):
         runner()["rescore"](DATASET, source, output)
     assert not output.exists()
+
+
+def test_phase2_confirmation_set_is_disjoint_and_has_no_gold_in_model_input():
+    """Do not accidentally turn a development transcript into confirmation evidence."""
+    impl = runner()
+    directory = DATASET.parent
+    fresh = impl["load_policy_dataset"](directory / "memory-policy-phase2-heldout-v1.json")
+    rows = fresh["cases"]
+    assert len(rows) == 18
+    assert all(
+        {r["expect"] for r in rows if r["group"] == group} == {"save", "skip"} for group in GROUPS
+    )
+    old = set()
+    for filename in (
+        "memory-policy-v1.json",
+        "memory-policy-v2.json",
+        "memory-policy-heldout-v1.json",
+    ):
+        for row in impl["load_policy_dataset"](directory / filename)["cases"]:
+            old.add(row["user"])
+    assert len({row["user"] for row in rows} - old) == len(rows)
+    for row in rows:
+        assert impl["evaluation_input"](row) == {
+            "user": row["user"],
+            "assistant": row.get("assistant", "ack"),
+        }
+
+
+@pytest.mark.parametrize(
+    "usage, expected",
+    [
+        (
+            {"prompt_tokens": 12, "completion_tokens": 0, "extra": "private"},
+            {"prompt_tokens": 12, "completion_tokens": 0},
+        ),
+        ({"prompt_tokens": True, "completion_tokens": 4}, None),
+        ({"prompt_tokens": 1, "completion_tokens": -1}, None),
+        (None, None),
+    ],
+)
+def test_optional_cost_capture_never_invents_missing_tokens(usage, expected):
+    """Reject malformed or missing usage rather than treating it as zero."""
+    import httpx
+
+    response = httpx.Response(
+        200, json={"usage": usage, "choices": [{"message": {"content": "ignore"}}]}
+    )
+    assert runner()["usage_from_response"](response) == expected

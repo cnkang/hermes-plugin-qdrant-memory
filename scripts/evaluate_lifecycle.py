@@ -422,6 +422,24 @@ def rescore(dataset_path, report_path, out_path):
     return 0 if status == "COMPLETE" else 1
 
 
+def usage_from_response(response):
+    """Only copy anonymous synthetic-test token counts, never provider content."""
+    if response.status_code != 200:
+        return None
+    try:
+        response.read()  # OwnerLLM already requests a non-streaming response.
+        payload = response.json()
+    except (UnicodeDecodeError, ValueError):
+        return None
+    usage = payload.get("usage") if isinstance(payload, dict) else None
+    fields = ("prompt_tokens", "completion_tokens")
+    if not isinstance(usage, dict) or any(
+        type(usage.get(key)) is not int or usage[key] < 0 for key in fields
+    ):
+        return None
+    return {key: usage[key] for key in fields}
+
+
 def main(argv=None):
     """Evaluate only an already-installed local model; no downloads or external keys."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -434,6 +452,11 @@ def main(argv=None):
         help="Re-score a stored report against --dataset without calling the model",
     )
     parser.add_argument("--model", default="qwen3:8b", help="Installed local model name")
+    parser.add_argument(
+        "--record-usage",
+        action="store_true",
+        help="Capture per-case provider token counts when available (including truncated calls)",
+    )
     parser.add_argument("--max-output-tokens", type=int, default=2048)
     parser.add_argument(
         "--base-url",
@@ -478,11 +501,19 @@ def main(argv=None):
             "max_output_tokens": args.max_output_tokens,
         }
     )
+    if args.record_usage:
+        observed = []
+        llm.client.event_hooks["response"].append(
+            lambda response: observed.append(usage_from_response(response))
+        )
+    costs = {}
     instructions = args.instructions.read_text(encoding="utf-8") if args.instructions else None
     extractor = Extractor(llm, {"mode": "inherit", "max_output_tokens": args.max_output_tokens})
     extractions, latencies, error_types, failed_ids = {}, [], Counter(), set()
     try:
         for case in cases:
+            if args.record_usage:
+                observed.clear()
             started = time.monotonic()
             try:
                 rows = extract_with(
@@ -498,6 +529,12 @@ def main(argv=None):
                 failed_ids.add(case["id"])
                 extractions[case["id"]] = []
             latencies.append((time.monotonic() - started) * 1000)
+            if args.record_usage:
+                costs[case["id"]] = {
+                    "wall_ms": latencies[-1],
+                    "requests_with_response": len(observed),
+                    "token_usage": observed[0] if len(observed) == 1 else None,
+                }
         total, by_group = score_cases(cases, extractions, failed_ids)
         incomplete_cases = total["failed_cases"] + total["invalid_cases"]
         case_success = (
@@ -570,6 +607,8 @@ def main(argv=None):
                 )
             ),
         }
+        if args.record_usage:
+            report["per_case_cost"] = costs
         # Compatibility with the earlier three-key diagnostic envelope.
         report["precision"] = report["admission_precision"]
         report["positive_case_recall"] = report["admission_recall"]
