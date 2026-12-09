@@ -1,10 +1,10 @@
 # Hardened Hermes 64k tools-without-skill follow-up
 
 Historical exploratory evidence only. This pack records one successful
-six-scenario Mac run under an experimental hardened Hermes / query-only MCP
-configuration recovered from closed PR #180. It is not current production
-acceptance, not a published-package guarantee, and not evidence that the
-experimental host credential guard or query-only MCP mode has shipped.
+six-scenario Mac run under an experimental hardened Hermes host plus stdio
+MCP configuration recovered from closed PR #180. It is not current
+production acceptance, not a published-package guarantee, and not evidence
+that the experimental host credential guard has shipped.
 
 The Mac mini M4 Pro with 24 GiB of memory completed all six synthetic
 scenarios with the hardened configuration. The [earlier Mac baseline](../p0-real-model-baseline-2026-12-08-mac/README.md)
@@ -15,7 +15,7 @@ scored 1/6 with the default tool schemas and without these guards.
 | Runtime | `c7cb5c30494667e91fb3490ec651ec18f0de325f` |
 | Hermes | Local `15af9c5f4d25035c0dc1fef07fe0249a6ca8638d`, with changes for pre-model hook failures and for discarding the blocked prompt's display metadata |
 | Generation model | Local `audit-qwen3-8b-yarn:64k`, Q4_K_M, Ollama 0.40.21, verified served context of 65,536 |
-| Tools | Query-only stdio MCP, credential guard, host-default tool loading, no Skill |
+| Tools | Stdio MCP with search/add/update/delete, credential guard, host-default tool loading, no Skill |
 | Limits and fixture | Eight turns, 180-second budget, one repetition, loopback constant embeddings, disposable local storage |
 
 The Hermes commit is from a local worktree and was not present on public
@@ -23,7 +23,7 @@ The Hermes commit is from a local worktree and was not present on public
 Reproduction of the host portion requires that private build, including
 `fail_closed` on `pre_llm_call` and `retain_prompt: false`. The portable
 Runtime tests cover the checks available under the Runtime's control. See
-[installation](../../../INSTALL.md#hermes-with-explicit-stdio-memory).
+[installation](../../../INSTALL.md#1-hermes-with-a-new-memory-destination).
 Machine-readable digests and classification live in the
 [archive manifest](../p0-baseline-archive-manifest-2026-12.json).
 
