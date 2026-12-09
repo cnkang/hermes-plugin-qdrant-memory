@@ -82,3 +82,37 @@ different decisions and IDs. For the schema probe only, no Ollama inference or
 network outside loopback is needed. Before scaling up, first reproduce a correct
 natural recall and empty-store abstention on a capable, resource-appropriate
 model with the same fixed host and explicit traces.
+
+### Follow-up: model-backed run at public Hermes 62426710
+
+[Full synthetic output](latest-eager.json). This is a separate live run, **not**
+the inert schema probe above. The source under test was the upstream head
+observed on 2026-12-09 at
+`6242671083e953d57b6fa5eb2a7d919773503ae8`. Reuse the eager command above
+with that exact checkout as `--host` and Runtime `10943e1c8fb926bede922e54c1141a49a9b0b938`;
+the model, fixture, eager patch, collector and Runtime logic were unchanged.
+There was no Skill, live service, API key or personal-profile carryover.
+One existing local Ollama 0.40.21 model served 65,536 context (verified via
+`/api/ps`). The run started with 71% memory-pressure free and 11.68 GiB swap;
+the disposable alias was unloaded after this single case, leaving zero models
+resident. No larger matrix, Codex, native-provider or correction arm was run.
+
+| Stage | Completion and evidence | Host-reported total tokens | Wall time |
+| --- | --- | ---: | ---: |
+| Natural save | 1/1; actual add dispatched, new point and text hash verified | 6,560 | 33.732 s |
+| Fresh recall, saved scope | 0/1; no search dispatched or result delivered; no answer | 12,648 | 74.026 s |
+| Empty visible scope | 0/1; no search and no answer; unchanged stored scopes | 12,649 | 76.368 s |
+
+The disposable host's turn diagnostics for A were `text_response`, two model
+API calls, one tool turn. For both B and C they were `empty_response_exhausted`,
+four of four API attempts used, three retries and zero tool turns. This is the
+host's observed interpretation, **not** a raw provider-response capture:
+the evidence does not distinguish genuinely empty model output from an adapter
+discarding a response. Execution failures are not correct refusals; C had no
+completed model answer (0/0 evaluable for false-memory use). No foreign value
+was observed, but B/C never performed a real search, so active isolation was
+not exercised. Complete task success was **0/1**, matching the earlier eager
+host's outcome. A newer host alone did not fix this case; keep the default
+unchanged. The next discriminating test is a bounded capture of response
+finish reason, content/reasoning presence and tool-call fields **before and
+after** the adapter, with the same synthetic query and scope.
