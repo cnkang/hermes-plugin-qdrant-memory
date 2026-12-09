@@ -68,7 +68,8 @@ def test_health_explicitly_disables_secret_resolution(tmp_path):
     (tmp_path / "qdrant-memory.json").write_text("{}")
     calls = []
 
-    def probe(home, *, resolve_secrets):
+    def probe(home, *, resolve_secrets, json_reader):
+        assert json_reader(None) == {}
         calls.append((home, resolve_secrets))
 
     result = cli.run(
@@ -76,3 +77,41 @@ def test_health_explicitly_disables_secret_resolution(tmp_path):
     )
     assert calls == [(tmp_path, False)]
     assert result["status"] == "configured"
+
+
+def test_health_size_cap(tmp_path):
+    """Reject oversized settings without inspecting contents."""
+    (tmp_path / "qdrant-memory.json").write_bytes(b" " * (1024 * 1024) + b"{}")
+    assert (
+        cli.run(argparse.Namespace(qdrant_command="health"), home=tmp_path)["status"] == "blocked"
+    )
+
+
+def test_health_rejects_changed_snapshot(tmp_path):
+    """Even a valid replacement cannot certify the previously read profile."""
+    path = tmp_path / "qdrant-memory.json"
+    path.write_text("{}")
+
+    def replace(home, *, resolve_secrets, json_reader):
+        alt = home / "other"
+        alt.write_text("{}")
+        alt.replace(path)
+        assert json_reader(path) == {}
+
+    assert (
+        cli.run(argparse.Namespace(qdrant_command="health"), home=tmp_path, config_loader=replace)[
+            "status"
+        ]
+        == "blocked"
+    )
+
+
+def test_health_missing_snapshot_cannot_validate_defaults(tmp_path):
+    """A loader that fell back to defaults must not report configured."""
+    (tmp_path / "qdrant-memory.json").write_text("{}")
+    result = cli.run(
+        argparse.Namespace(qdrant_command="health"),
+        home=tmp_path,
+        config_loader=lambda *a, **kw: {},
+    )
+    assert result["status"] == "blocked"

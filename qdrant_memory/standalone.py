@@ -42,7 +42,9 @@ def default_home():
     return Path.home() / ".qdrant-memory"
 
 
-def load_standalone_config(home, overrides=None, resolve_secrets=True, *, secret_reader=None):
+def load_standalone_config(
+    home, overrides=None, resolve_secrets=True, *, secret_reader=None, json_reader=None
+):
     """Read strict JSON and trusted operator environment secrets before storage I/O."""
     reader = os.environ.get if secret_reader is None else secret_reader
     cfg = load_config(
@@ -50,7 +52,7 @@ def load_standalone_config(home, overrides=None, resolve_secrets=True, *, secret
         overrides,
         resolve_secrets,
         secret_reader=reader,
-        json_reader=lambda path: json.loads(path.read_text(encoding="utf-8")),
+        json_reader=json_reader or (lambda path: json.loads(path.read_text(encoding="utf-8"))),
         defaults=STANDALONE_DEFAULTS,
     )
     if resolve_secrets and embedding_config(cfg)["provider"] != "fastembed":
