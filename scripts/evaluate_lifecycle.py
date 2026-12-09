@@ -348,6 +348,15 @@ def rescore(dataset_path, report_path, out_path):
             if rows[identifier]:
                 raise ValueError(f"Stored result for failed case {identifier} contains rows")
             failed.add(identifier)
+    # Re-labeling can change quality judgments, not whether the provider answered.
+    execution = report.get("execution", {})
+    if not isinstance(execution, dict):
+        raise ValueError("Stored execution must be an object")
+    for summary in (report, execution):
+        if "provider_failures" in summary:
+            count = summary["provider_failures"]
+            if type(count) is not int or count != len(failed):
+                raise ValueError("Stored provider failure count does not match per-case failures")
     expected = {case["id"] for case in data["cases"]}
     if rows.keys() != expected:
         missing = sorted(expected - rows.keys())
