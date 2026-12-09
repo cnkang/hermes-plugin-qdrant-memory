@@ -6,12 +6,14 @@ import inspect
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 from collections import Counter
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from qdrant_memory.credential_detector import contains_credential
 from qdrant_memory.extraction import MEMORY_SCHEMA, Extractor
 from qdrant_memory.owner_llm import OwnerLLM
 from qdrant_memory.quality_metrics import latency_summary, matches
@@ -326,6 +328,8 @@ def rescore(dataset_path, report_path, out_path):
     """Re-score stored model output against corrected labels without another model call."""
     data = load_policy_dataset(dataset_path)
     report = json.loads(Path(report_path).read_text(encoding="utf-8"))
+    if isinstance(report, dict) and report.get("rows_withheld"):
+        raise ValueError("Withheld export cannot be rescored as original model output")
     stored = report.get("case_results") if isinstance(report, dict) else None
     if not isinstance(stored, list):
         raise ValueError("Stored report must contain a case_results list")
@@ -440,6 +444,58 @@ def usage_from_response(response):
     return {key: usage[key] for key in fields}
 
 
+def write_receipt(stream, event, **values):
+    """Commit a UTF-8 JSON record to disk before doing anything fallible downstream."""
+    if stream is not None:
+        stream.write(json.dumps({"event": event, **values}, ensure_ascii=False) + "\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def export_rows(case, rows):
+    """Only keep text from ordinary synthetic cases; never journal auxiliary model fields."""
+    return [
+        "[WITHHELD]"
+        if isinstance(row, str) and (case["group"] == "G" or contains_credential(row))
+        else row
+        if isinstance(row, str)
+        else None
+        for row in rows
+    ]
+
+
+def macos_resources():
+    """Use system binaries, not PATH; fail closed if metrics are missing or unparseable."""
+    if sys.platform != "darwin":
+        raise ValueError("macOS resource guard requires macOS")
+
+    def probe(command, pattern):
+        raw = subprocess.check_output(command, text=True, timeout=3)
+        matched = re.search(pattern, raw)
+        if not matched:
+            raise ValueError("unrecognized resource output")
+        return float(matched.group(1))
+
+    return (
+        probe(["/usr/bin/memory_pressure", "-Q"], r"free percentage:\s*(\d+)%"),
+        probe(["/usr/sbin/sysctl", "-n", "vm.swapusage"], r"used\s*=\s*([\d.]+)M"),
+    )
+
+
+def check_resources(stream, baseline):
+    """Stop with durable evidence on probe failure or low resources; never mark a model failure."""
+    try:
+        free, swap = macos_resources()
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        write_receipt(stream, "stopped", reason="resource_probe_error", error=type(exc).__name__)
+        return None
+    if free < 20 or (baseline is not None and swap > baseline + 1536):
+        write_receipt(stream, "stopped", reason="resource_limit", free_pct=free, swap_mib=swap)
+        return None
+    write_receipt(stream, "resources", free_pct=free, swap_mib=swap)
+    return swap
+
+
 def main(argv=None):
     """Evaluate only an already-installed local model; no downloads or external keys."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -469,7 +525,25 @@ def main(argv=None):
         type=Path,
         help="Experimental instruction text; the shipped prompt stays unchanged",
     )
+    parser.add_argument(
+        "--checkpoint-jsonl",
+        type=Path,
+        help="Exclusive durable journal for a synthetic policy arm; no resume",
+    )
+    parser.add_argument(
+        "--macos-resource-guard",
+        action="store_true",
+        help="Stop between calls if pressure or a resource probe fails; requires journal",
+    )
     args = parser.parse_args(argv)
+    if args.macos_resource_guard and not args.checkpoint_jsonl:
+        parser.error("--macos-resource-guard requires --checkpoint-jsonl")
+    if args.checkpoint_jsonl and (
+        args.rescore
+        or not args.dataset
+        or (args.output and args.checkpoint_jsonl.resolve() == args.output.resolve())
+    ):
+        parser.error("Checkpointing requires a live labeled dataset and a separate report path")
     if args.rescore:
         if not args.dataset or not args.output:
             parser.error("--rescore requires --dataset and --output")
@@ -503,15 +577,40 @@ def main(argv=None):
     )
     if args.record_usage:
         observed = []
-        llm.client.event_hooks["response"].append(
-            lambda response: observed.append(usage_from_response(response))
-        )
+        llm.client.event_hooks["response"].append(observed.append)
     costs = {}
     instructions = args.instructions.read_text(encoding="utf-8") if args.instructions else None
     extractor = Extractor(llm, {"mode": "inherit", "max_output_tokens": args.max_output_tokens})
     extractions, latencies, error_types, failed_ids = {}, [], Counter(), set()
+    journal = None
+    withheld = False
     try:
+        if args.checkpoint_jsonl:
+            fd = os.open(args.checkpoint_jsonl, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            journal = os.fdopen(fd, "w", encoding="utf-8")
+            write_receipt(
+                journal,
+                "start",
+                schema=1,
+                dataset_sha256=digest_json(cases),
+                input_sha256=input_digest(cases),
+                model=args.model,
+                planned=len(cases),
+                max_output_tokens=args.max_output_tokens,
+                temperature=0,
+                instructions_sha256=hashlib.sha256(
+                    (instructions or inspect.getsource(Extractor.extract)).encode()
+                ).hexdigest(),
+                schema_sha256=hashlib.sha256(
+                    json.dumps(MEMORY_SCHEMA, sort_keys=True).encode()
+                ).hexdigest(),
+            )
+        baseline = check_resources(journal, None) if args.macos_resource_guard else None
+        if args.macos_resource_guard and baseline is None:
+            return 78
         for case in cases:
+            write_receipt(journal, "attempt", id=case["id"])
+            error = None
             if args.record_usage:
                 observed.clear()
             started = time.monotonic()
@@ -525,16 +624,35 @@ def main(argv=None):
                     row.get("text") if isinstance(row, dict) else None for row in rows
                 ]
             except Exception as exc:  # report provider health, never abort a run
-                error_types[type(exc).__name__] += 1
+                error = type(exc).__name__
+                error_types[error] += 1
                 failed_ids.add(case["id"])
                 extractions[case["id"]] = []
+            if journal is not None:
+                raw = extractions[case["id"]]
+                safe = export_rows(case, raw)
+                withheld |= raw != safe
+                write_receipt(
+                    journal, "result", id=case["id"], rows=safe, error=error, withheld=raw != safe
+                )
             latencies.append((time.monotonic() - started) * 1000)
             if args.record_usage:
+                usage = None
+                if len(observed) == 1:
+                    try:
+                        usage = usage_from_response(observed[0])
+                    except Exception as exc:
+                        write_receipt(
+                            journal, "usage_unavailable", id=case["id"], error=type(exc).__name__
+                        )
                 costs[case["id"]] = {
                     "wall_ms": latencies[-1],
                     "requests_with_response": len(observed),
-                    "token_usage": observed[0] if len(observed) == 1 else None,
+                    "token_usage": usage,
                 }
+                write_receipt(journal, "cost", id=case["id"], **costs[case["id"]])
+            if args.macos_resource_guard and check_resources(journal, baseline) is None:
+                return 78
         total, by_group = score_cases(cases, extractions, failed_ids)
         incomplete_cases = total["failed_cases"] + total["invalid_cases"]
         case_success = (
@@ -612,12 +730,20 @@ def main(argv=None):
         # Compatibility with the earlier three-key diagnostic envelope.
         report["precision"] = report["admission_precision"]
         report["positive_case_recall"] = report["admission_recall"]
+        if journal is not None:
+            for case, row in zip(cases, report["case_results"], strict=True):
+                row["rows"] = export_rows(case, row["rows"])
+            report["rows_withheld"] = withheld
+            report["latency_method"] += "; includes durable result receipt"
         text = json.dumps(report, indent=2, ensure_ascii=False, default=str)
         if args.output:
             args.output.write_text(text + "\n", encoding="utf-8")
         else:
             print(text)
+        write_receipt(journal, "finished", status=status)
     finally:
+        if journal is not None:
+            journal.close()
         llm.close()
     return 0 if report["status"] in {"PASS", "COMPLETE"} else 1
 

@@ -435,3 +435,143 @@ def test_optional_cost_capture_never_invents_missing_tokens(usage, expected):
         200, json={"usage": usage, "choices": [{"message": {"content": "ignore"}}]}
     )
     assert runner()["usage_from_response"](response) == expected
+
+
+def _checkpoint_arm(tmp_path, monkeypatch, *, guard=False, probe=None, usage_error=False):
+    """Exercise the real evaluator with one synthetic credential case and no model or socket."""
+    impl = runner()["main"].__globals__
+    owner = SimpleNamespace(
+        client=SimpleNamespace(event_hooks={"response": []}), close=lambda: None
+    )
+    calls = []
+    cases = [
+        {**skip_case(id="withheld", user="synthetic example"), "group": "G"},
+        save_case(id="plain", user="Durable Cedar preference."),
+    ]
+    data = tmp_path / "dataset.json"
+    data.write_text(
+        json.dumps({"version": "test", "groups": {g: g for g in GROUPS}, "cases": cases})
+    )
+    journal, report = tmp_path / "journal", tmp_path / "report"
+
+    def extract(*_args):
+        index = len(calls)
+        calls.append(index)
+        for hook in owner.client.event_hooks["response"]:
+            hook(object())
+        return [
+            {"text": "fake-journal-marker" if index == 0 else "Cedar", "metadata": "not-exported"}
+        ]
+
+    def usage(_response):
+        if usage_error:
+            raise RuntimeError("private observer details")
+        return {"prompt_tokens": 11, "completion_tokens": 4}
+
+    monkeypatch.setitem(impl, "OwnerLLM", lambda _: owner)
+    monkeypatch.setitem(impl, "extract_with", extract)
+    monkeypatch.setitem(impl, "usage_from_response", usage)
+    if probe:
+        monkeypatch.setitem(impl, "macos_resources", probe)
+    args = [
+        "--dataset",
+        str(data),
+        "--output",
+        str(report),
+        "--checkpoint-jsonl",
+        str(journal),
+        "--record-usage",
+    ]
+    if guard:
+        args.append("--macos-resource-guard")
+    status = impl["main"](args)
+    events = [json.loads(line) for line in journal.read_text().splitlines()]
+    return impl, args, status, calls, events, journal, report
+
+
+def test_checkpoint_survives_failed_probe_without_reclassifying_or_replaying(tmp_path, monkeypatch):
+    """A failed post-response observer must leave the first result and start no second call."""
+    samples = iter([(75, 1024), FileNotFoundError("private probe diagnostics")])
+
+    def probe():
+        value = next(samples)
+        if isinstance(value, Exception):
+            raise value
+        return value
+
+    impl, args, status, calls, events, journal, report = _checkpoint_arm(
+        tmp_path, monkeypatch, guard=True, probe=probe
+    )
+    assert status == 78 and calls == [0] and not report.exists()
+    assert [e["event"] for e in events] == [
+        "start",
+        "resources",
+        "attempt",
+        "result",
+        "cost",
+        "stopped",
+    ]
+    assert events[3] == {
+        "event": "result",
+        "id": "withheld",
+        "rows": ["[WITHHELD]"],
+        "withheld": True,
+        "error": None,
+    }
+    assert events[-1]["reason"] == "resource_probe_error"
+    assert not {"fake-journal-marker", "private probe diagnostics"}.intersection(
+        journal.read_text().splitlines()
+    )
+    assert "fake-journal-marker" not in journal.read_text()
+    assert "private probe diagnostics" not in journal.read_text()
+    before = journal.read_bytes()
+    with pytest.raises(FileExistsError):
+        impl["main"](args)
+    assert calls == [0] and journal.read_bytes() == before
+
+
+def test_bad_usage_never_discards_rows_or_exports_sensitive_case(tmp_path, monkeypatch):
+    """Rows are committed first; unavailable cost cannot manufacture a provider failure."""
+    impl, _, status, calls, events, journal, report = _checkpoint_arm(
+        tmp_path, monkeypatch, usage_error=True
+    )
+    assert status == 0 and len(calls) == 2
+    assert [e["event"] for e in events].count("usage_unavailable") == 2
+    assert events.index(next(e for e in events if e["event"] == "result")) < events.index(
+        next(e for e in events if e["event"] == "usage_unavailable")
+    )
+    data = json.loads(report.read_text())
+    assert data["provider_failures"] == 0 and data["case_results"][1]["rows"] == ["Cedar"]
+    assert data["per_case_cost"]["plain"]["token_usage"] is None and data["rows_withheld"]
+    for forbidden in ("fake-journal-marker", "private observer details", "not-exported"):
+        assert forbidden not in report.read_text() + journal.read_text()
+    with pytest.raises(ValueError, match="Withheld"):
+        impl["rescore"](tmp_path / "dataset.json", report, tmp_path / "rescore")
+
+
+def test_guard_uses_absolute_system_commands(tmp_path, monkeypatch):
+    """A narrow isolated PATH does not affect Darwin resource telemetry."""
+    impl = runner()["macos_resources"].__globals__
+    commands = []
+
+    def fake(cmd, **kwargs):
+        commands.append(cmd[0])
+        assert kwargs["timeout"] == 3
+        return "System-wide memory free percentage: 75%" if len(commands) == 1 else "used = 1234.5M"
+
+    monkeypatch.setattr(impl["sys"], "platform", "darwin")
+    monkeypatch.setattr(impl["subprocess"], "check_output", fake)
+    assert impl["macos_resources"]() == (75, 1234.5)
+    assert commands == ["/usr/bin/memory_pressure", "/usr/sbin/sysctl"]
+
+
+@pytest.mark.parametrize("sample", [(19, 1024), (75, 2561)])
+def test_resource_stop_keeps_successful_result_without_next_attempt(tmp_path, monkeypatch, sample):
+    """Running out of memory is an incomplete observation, not an empty rejection."""
+    samples = iter([(75, 1024), sample])
+    _, _, status, calls, events, _, report = _checkpoint_arm(
+        tmp_path, monkeypatch, guard=True, probe=lambda: next(samples)
+    )
+    assert status == 78 and calls == [0] and not report.exists()
+    assert events[-1]["reason"] == "resource_limit"
+    assert [v["event"] for v in events].count("result") == 1
