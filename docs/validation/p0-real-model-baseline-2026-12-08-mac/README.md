@@ -58,3 +58,5 @@ PYTHONPATH="$PWD" /path/to/hermes-venv/bin/python scripts/behavior_evidence.py \
 ```
 
 [Scenario evidence](behavior-audit-q4.json) · [Environment and one-token probe](environment.json) · [Ollama sampling summary](telemetry-audit-q4.json)
+
+Archive digests and classification: [manifest](../p0-baseline-archive-manifest-2026-12.json).

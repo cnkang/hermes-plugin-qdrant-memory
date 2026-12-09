@@ -3,6 +3,8 @@
 Synthetic-data measurements on one Grok Build VM. These numbers are not a
 Mac mini M4 Pro reference baseline, not a production recall guarantee, and
 not a Runtime 0.8.0 release certification.
+File digests and archive classification are recorded in
+[`p0-baseline-archive-manifest-2026-12.json`](p0-baseline-archive-manifest-2026-12.json).
 
 Machine-readable copies live in
 [`p0-real-model-baseline-2026-12-07/`](p0-real-model-baseline-2026-12-07/).

@@ -16,7 +16,11 @@ covers the six synthetic Hermes 64k tools-without-skill scenarios.
 The [hardened Hermes and recall follow-up](validation/p0-hermes-hardened-2026-12-08/README.md)
 records the later six-scenario run and a focused-query comparison on the same Mac.
 These packs are archived synthetic evidence with original tested SHAs and
-limitations. They are not current production acceptance certificates.
+limitations. They are not current production acceptance certificates. The
+single successful hardened Mac run must not be read as general production
+readiness. Digests, pack classification, known limitations, and reproduction
+notes are in the
+[December 2026 archive manifest](validation/p0-baseline-archive-manifest-2026-12.json).
 
 ## Memory policy evaluation (2026-11-26)
 
