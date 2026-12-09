@@ -418,13 +418,16 @@ def test_prepare_never_reads_encoded_body(tmp_path, model_source, status):
     async def respond(request):
         headers = {"content-encoding": "gzip"}
         if status == 302:
-            headers["location"] = str(request.url) + "?redirected"
-            data[first] = original
+            if request.url.query == b"redirected":
+                return httpx.Response(200, stream=httpx.ByteStream(original))
+            headers["location"] = str(request.url.copy_with(query=b"redirected"))
         return httpx.Response(status, headers=headers, stream=Unread())
 
     data[first] = respond
     if status == 302:
         assert module.prepare_model(tmp_path) == module.verify_model(tmp_path)
+        assert requests[0].url.query == b""
+        assert requests[1].url == requests[0].url.copy_with(query=b"redirected")
         assert len(requests) == len(data) + 1
     else:
         with pytest.raises(module.LocalModelIntegrityError, match="identity"):
