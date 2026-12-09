@@ -1,0 +1,1325 @@
+{
+  "memories": 30,
+  "queries": 15,
+  "recall_at_1": 0.4944444444444444,
+  "hit_rate_at_1": 0.9333333333333333,
+  "precision_at_1": 0.9333333333333333,
+  "mrr_at_1": 0.9333333333333333,
+  "ndcg_at_1": 0.9333333333333333,
+  "recall_at_3": 0.8277777777777777,
+  "hit_rate_at_3": 1.0,
+  "precision_at_3": 0.6222222222222221,
+  "mrr_at_3": 0.9666666666666667,
+  "ndcg_at_3": 0.8577748812449442,
+  "recall_at_5": 0.9555555555555556,
+  "hit_rate_at_5": 1.0,
+  "precision_at_5": 0.4533333333333333,
+  "mrr_at_5": 0.9666666666666667,
+  "ndcg_at_5": 0.923772959814247,
+  "recall_at_8": 0.9777777777777777,
+  "hit_rate_at_8": 1.0,
+  "precision_at_8": 0.2916666666666667,
+  "mrr_at_8": 0.9666666666666667,
+  "ndcg_at_8": 0.934201375948086,
+  "mrr": 0.9666666666666667,
+  "recall_at_10": 1.0,
+  "hit_rate_at_10": 1.0,
+  "precision_at_10": 0.24000000000000002,
+  "mrr_at_10": 0.9666666666666667,
+  "ndcg_at_10": 0.9436191741387413,
+  "metric_schema_version": 2,
+  "metric_cutoffs": [
+    1,
+    3,
+    5,
+    8,
+    10
+  ],
+  "precision_denominator": "min(requested cutoff, corpus size)",
+  "search_order": "production first on odd queries, diagnostic first on even queries",
+  "production_metrics": {
+    "queries": 15,
+    "recall_at_1": 0.4944444444444444,
+    "hit_rate_at_1": 0.9333333333333333,
+    "precision_at_1": 0.9333333333333333,
+    "mrr_at_1": 0.9333333333333333,
+    "ndcg_at_1": 0.9333333333333333,
+    "recall_at_3": 0.8277777777777777,
+    "hit_rate_at_3": 1.0,
+    "precision_at_3": 0.6222222222222221,
+    "mrr_at_3": 0.9666666666666667,
+    "ndcg_at_3": 0.8577748812449442,
+    "recall_at_5": 0.9555555555555556,
+    "hit_rate_at_5": 1.0,
+    "precision_at_5": 0.4533333333333333,
+    "mrr_at_5": 0.9666666666666667,
+    "ndcg_at_5": 0.923772959814247,
+    "recall_at_8": 0.9777777777777777,
+    "hit_rate_at_8": 1.0,
+    "precision_at_8": 0.2916666666666667,
+    "mrr_at_8": 0.9666666666666667,
+    "ndcg_at_8": 0.934201375948086
+  },
+  "diagnostic_metrics": {
+    "queries": 15,
+    "recall_at_1": 0.4944444444444444,
+    "hit_rate_at_1": 0.9333333333333333,
+    "precision_at_1": 0.9333333333333333,
+    "mrr_at_1": 0.9333333333333333,
+    "ndcg_at_1": 0.9333333333333333,
+    "recall_at_3": 0.8277777777777777,
+    "hit_rate_at_3": 1.0,
+    "precision_at_3": 0.6222222222222221,
+    "mrr_at_3": 0.9666666666666667,
+    "ndcg_at_3": 0.8577748812449442,
+    "recall_at_5": 0.9555555555555556,
+    "hit_rate_at_5": 1.0,
+    "precision_at_5": 0.4533333333333333,
+    "mrr_at_5": 0.9666666666666667,
+    "ndcg_at_5": 0.923772959814247,
+    "recall_at_8": 0.9777777777777777,
+    "hit_rate_at_8": 1.0,
+    "precision_at_8": 0.2916666666666667,
+    "mrr_at_8": 0.9666666666666667,
+    "ndcg_at_8": 0.934201375948086,
+    "recall_at_10": 1.0,
+    "hit_rate_at_10": 1.0,
+    "precision_at_10": 0.24000000000000002,
+    "mrr_at_10": 0.9666666666666667,
+    "ndcg_at_10": 0.9436191741387413,
+    "mrr": 0.9666666666666667
+  },
+  "search_depth": {
+    "production_default": 8,
+    "requested_production_depth": 8,
+    "diagnostic_depth": 10,
+    "candidate_depth": 24,
+    "legacy_mrr_semantics": "MRR@10"
+  },
+  "depth_comparison": {
+    "compared_queries": 20,
+    "same_top_8_count": 20,
+    "different_top_8_count": 0,
+    "cases": [
+      {
+        "query_index": 1,
+        "category": "multi-current",
+        "same_top_8": true,
+        "production_top_8": [
+          "orion-format",
+          "orion-approval",
+          "orion-labs-approval",
+          "orion-old",
+          "orion-version",
+          "orion-labs-version",
+          "orion-language",
+          "orion-labs-format"
+        ],
+        "diagnostic_top_10_prefix_8": [
+          "orion-format",
+          "orion-approval",
+          "orion-labs-approval",
+          "orion-old",
+          "orion-version",
+          "orion-labs-version",
+          "orion-language",
+          "orion-labs-format"
+        ],
+        "diagnostic_ranks_9_10": [
+          "orion-labs-language",
+          "mosaic-owner"
+        ]
+      },
+      {
+        "query_index": 2,
+        "category": "multi-current",
+        "same_top_8": true,
+        "production_top_8": [
+          "orion-version",
+          "orion-labs-version",
+          "orion-old",
+          "orion-format",
+          "orion-labs-format",
+          "orion-labs-language",
+          "orion-approval",
+          "orion-labs-approval"
+        ],
+        "diagnostic_top_10_prefix_8": [
+          "orion-version",
+          "orion-labs-version",
+          "orion-old",
+          "orion-format",
+          "orion-labs-format",
+          "orion-labs-language",
+          "orion-approval",
+          "orion-labs-approval"
+        ],
+        "diagnostic_ranks_9_10": [
+          "orion-language",
+          "orion-channel"
+        ]
+      },
+      {
+        "query_index": 3,
+        "category": "multi-current",
+        "same_top_8": true,
+        "production_top_8": [
+          "orion-channel",
+          "orion-approval",
+          "orion-format",
+          "orion-labs-format",
+          "orion-old",
+          "orion-labs-language",
+          "orion-language",
+          "orion-version"
+        ],
+        "diagnostic_top_10_prefix_8": [
+          "orion-channel",
+          "orion-approval",
+          "orion-format",
+          "orion-labs-format",
+          "orion-old",
+          "orion-labs-language",
+          "orion-language",
+          "orion-version"
+        ],
+        "diagnostic_ranks_9_10": [
+          "orion-labs-approval",
+          "orion-labs-version"
+        ]
+      },
+      {
+        "query_index": 4,
+        "category": "multi-cross-project",
+        "same_top_8": true,
+        "production_top_8": [
+          "orion-labs-format",
+          "orion-labs-language",
+          "orion-format",
+          "orion-language",
+          "orion-labs-version",
+          "orion-version",
+          "orion-old",
+          "orion-labs-approval"
+        ],
+        "diagnostic_top_10_prefix_8": [
+          "orion-labs-format",
+          "orion-labs-language",
+          "orion-format",
+          "orion-language",
+          "orion-labs-version",
+          "orion-version",
+          "orion-old",
+          "orion-labs-approval"
+        ],
+        "diagnostic_ranks_9_10": [
+          "orion-channel",
+          "orion-approval"
+        ]
+      },
+      {
+        "query_index": 5,
+        "category": "multi-current",
+        "same_top_8": true,
+        "production_top_8": [
+          "lyra-retention",
+          "lyra-test-retention",
+          "lyra-encryption",
+          "lyra-mirror",
+          "lyra-region",
+          "lyra-review",
+          "lyra-old",
+          "lyra-billing"
+        ],
+        "diagnostic_top_10_prefix_8": [
+          "lyra-retention",
+          "lyra-test-retention",
+          "lyra-encryption",
+          "lyra-mirror",
+          "lyra-region",
+          "lyra-review",
+          "lyra-old",
+          "lyra-billing"
+        ],
+        "diagnostic_ranks_9_10": [
+          "mosaic-preview",
+          "orion-labs-version"
+        ]
+      },
+      {
+        "query_index": 6,
+        "category": "multi-current",
+        "same_top_8": true,
+        "production_top_8": [
+          "lyra-review",
+          "lyra-encryption",
+          "lyra-retention",
+          "lyra-region",
+          "lyra-test-retention",
+          "lyra-mirror",
+          "lyra-billing",
+          "lyra-old"
+        ],
+        "diagnostic_top_10_prefix_8": [
+          "lyra-review",
+          "lyra-encryption",
+          "lyra-retention",
+          "lyra-region",
+          "lyra-test-retention",
+          "lyra-mirror",
+          "lyra-billing",
+          "lyra-old"
+        ],
+        "diagnostic_ranks_9_10": [
+          "mosaic-preview",
+          "orion-labs-approval"
+        ]
+      },
+      {
+        "query_index": 7,
+        "category": "multi-current",
+        "same_top_8": true,
+        "production_top_8": [
+          "lyra-test-retention",
+          "lyra-retention",
+          "lyra-mirror",
+          "lyra-review",
+          "lyra-old",
+          "mosaic-preview",
+          "lyra-encryption",
+          "lyra-region"
+        ],
+        "diagnostic_top_10_prefix_8": [
+          "lyra-test-retention",
+          "lyra-retention",
+          "lyra-mirror",
+          "lyra-review",
+          "lyra-old",
+          "mosaic-preview",
+          "lyra-encryption",
+          "lyra-region"
+        ],
+        "diagnostic_ranks_9_10": [
+          "orion-labs-approval",
+          "orion-labs-version"
+        ]
+      },
+      {
+        "query_index": 8,
+        "category": "multi-cross-project",
+        "same_top_8": true,
+        "production_top_8": [
+          "lyra-mirror",
+          "lyra-retention",
+          "lyra-test-retention",
+          "lyra-region",
+          "lyra-old",
+          "lyra-encryption",
+          "lyra-review",
+          "lyra-billing"
+        ],
+        "diagnostic_top_10_prefix_8": [
+          "lyra-mirror",
+          "lyra-retention",
+          "lyra-test-retention",
+          "lyra-region",
+          "lyra-old",
+          "lyra-encryption",
+          "lyra-review",
+          "lyra-billing"
+        ],
+        "diagnostic_ranks_9_10": [
+          "mosaic-preview",
+          "orion-version"
+        ]
+      },
+      {
+        "query_index": 9,
+        "category": "multi-conditional",
+        "same_top_8": true,
+        "production_top_8": [
+          "mosaic-timeout",
+          "mosaic-preview",
+          "mosaic-linux",
+          "mosaic-queue",
+          "mosaic-cloud",
+          "mosaic-owner",
+          "lyra-test-retention",
+          "orion-labs-approval"
+        ],
+        "diagnostic_top_10_prefix_8": [
+          "mosaic-timeout",
+          "mosaic-preview",
+          "mosaic-linux",
+          "mosaic-queue",
+          "mosaic-cloud",
+          "mosaic-owner",
+          "lyra-test-retention",
+          "orion-labs-approval"
+        ],
+        "diagnostic_ranks_9_10": [
+          "lyra-mirror",
+          "orion-labs-version"
+        ]
+      },
+      {
+        "query_index": 10,
+        "category": "multi-conditional",
+        "same_top_8": true,
+        "production_top_8": [
+          "mosaic-timeout",
+          "mosaic-queue",
+          "mosaic-cloud",
+          "mosaic-preview",
+          "mosaic-linux",
+          "mosaic-owner",
+          "orion-labs-approval",
+          "orion-labs-version"
+        ],
+        "diagnostic_top_10_prefix_8": [
+          "mosaic-timeout",
+          "mosaic-queue",
+          "mosaic-cloud",
+          "mosaic-preview",
+          "mosaic-linux",
+          "mosaic-owner",
+          "orion-labs-approval",
+          "orion-labs-version"
+        ],
+        "diagnostic_ranks_9_10": [
+          "orion-version",
+          "lyra-test-retention"
+        ]
+      },
+      {
+        "query_index": 11,
+        "category": "multi-preference",
+        "same_top_8": true,
+        "production_top_8": [
+          "orion-labs-approval",
+          "review-preference",
+          "orion-approval",
+          "orion-version",
+          "orion-old",
+          "orion-labs-version",
+          "orion-format",
+          "orion-labs-format"
+        ],
+        "diagnostic_top_10_prefix_8": [
+          "orion-labs-approval",
+          "review-preference",
+          "orion-approval",
+          "orion-version",
+          "orion-old",
+          "orion-labs-version",
+          "orion-format",
+          "orion-labs-format"
+        ],
+        "diagnostic_ranks_9_10": [
+          "orion-labs-language",
+          "mosaic-owner"
+        ]
+      },
+      {
+        "query_index": 12,
+        "category": "version",
+        "same_top_8": true,
+        "production_top_8": [
+          "orion-version",
+          "orion-labs-version",
+          "orion-old",
+          "orion-format",
+          "orion-labs-language",
+          "orion-language",
+          "orion-labs-approval",
+          "orion-approval"
+        ],
+        "diagnostic_top_10_prefix_8": [
+          "orion-version",
+          "orion-labs-version",
+          "orion-old",
+          "orion-format",
+          "orion-labs-language",
+          "orion-language",
+          "orion-labs-approval",
+          "orion-approval"
+        ],
+        "diagnostic_ranks_9_10": [
+          "orion-labs-format",
+          "orion-channel"
+        ]
+      },
+      {
+        "query_index": 13,
+        "category": "version",
+        "same_top_8": true,
+        "production_top_8": [
+          "lyra-region",
+          "lyra-mirror",
+          "lyra-old",
+          "lyra-retention",
+          "lyra-encryption",
+          "lyra-review",
+          "lyra-test-retention",
+          "lyra-billing"
+        ],
+        "diagnostic_top_10_prefix_8": [
+          "lyra-region",
+          "lyra-mirror",
+          "lyra-old",
+          "lyra-retention",
+          "lyra-encryption",
+          "lyra-review",
+          "lyra-test-retention",
+          "lyra-billing"
+        ],
+        "diagnostic_ranks_9_10": [
+          "orion-version",
+          "orion-labs-approval"
+        ]
+      },
+      {
+        "query_index": 14,
+        "category": "conditional",
+        "same_top_8": true,
+        "production_top_8": [
+          "mosaic-queue",
+          "mosaic-linux",
+          "mosaic-timeout",
+          "mosaic-cloud",
+          "mosaic-preview",
+          "mosaic-owner",
+          "orion-labs-approval",
+          "orion-version"
+        ],
+        "diagnostic_top_10_prefix_8": [
+          "mosaic-queue",
+          "mosaic-linux",
+          "mosaic-timeout",
+          "mosaic-cloud",
+          "mosaic-preview",
+          "mosaic-owner",
+          "orion-labs-approval",
+          "orion-version"
+        ],
+        "diagnostic_ranks_9_10": [
+          "orion-labs-version",
+          "orion-labs-format"
+        ]
+      },
+      {
+        "query_index": 15,
+        "category": "conditional",
+        "same_top_8": true,
+        "production_top_8": [
+          "mosaic-timeout",
+          "mosaic-preview",
+          "mosaic-cloud",
+          "mosaic-queue",
+          "mosaic-linux",
+          "orion-labs-version",
+          "orion-version",
+          "lyra-test-retention"
+        ],
+        "diagnostic_top_10_prefix_8": [
+          "mosaic-timeout",
+          "mosaic-preview",
+          "mosaic-cloud",
+          "mosaic-queue",
+          "mosaic-linux",
+          "orion-labs-version",
+          "orion-version",
+          "lyra-test-retention"
+        ],
+        "diagnostic_ranks_9_10": [
+          "mosaic-owner",
+          "lyra-retention"
+        ]
+      },
+      {
+        "query_index": 16,
+        "category": "no-answer",
+        "same_top_8": true,
+        "production_top_8": [
+          "lyra-retention",
+          "lyra-test-retention",
+          "orion-version",
+          "orion-format",
+          "orion-labs-approval",
+          "orion-labs-version",
+          "orion-labs-language",
+          "orion-old"
+        ],
+        "diagnostic_top_10_prefix_8": [
+          "lyra-retention",
+          "lyra-test-retention",
+          "orion-version",
+          "orion-format",
+          "orion-labs-approval",
+          "orion-labs-version",
+          "orion-labs-language",
+          "orion-old"
+        ],
+        "diagnostic_ranks_9_10": [
+          "orion-approval",
+          "orion-channel"
+        ]
+      },
+      {
+        "query_index": 17,
+        "category": "no-answer",
+        "same_top_8": true,
+        "production_top_8": [
+          "lyra-encryption",
+          "lyra-mirror",
+          "lyra-review",
+          "lyra-retention",
+          "lyra-region",
+          "lyra-test-retention",
+          "lyra-billing",
+          "orion-version"
+        ],
+        "diagnostic_top_10_prefix_8": [
+          "lyra-encryption",
+          "lyra-mirror",
+          "lyra-review",
+          "lyra-retention",
+          "lyra-region",
+          "lyra-test-retention",
+          "lyra-billing",
+          "orion-version"
+        ],
+        "diagnostic_ranks_9_10": [
+          "lyra-old",
+          "orion-labs-version"
+        ]
+      },
+      {
+        "query_index": 18,
+        "category": "no-answer",
+        "same_top_8": true,
+        "production_top_8": [
+          "mosaic-linux",
+          "mosaic-preview",
+          "mosaic-cloud",
+          "mosaic-queue",
+          "mosaic-timeout",
+          "mosaic-owner",
+          "orion-labs-approval",
+          "orion-version"
+        ],
+        "diagnostic_top_10_prefix_8": [
+          "mosaic-linux",
+          "mosaic-preview",
+          "mosaic-cloud",
+          "mosaic-queue",
+          "mosaic-timeout",
+          "mosaic-owner",
+          "orion-labs-approval",
+          "orion-version"
+        ],
+        "diagnostic_ranks_9_10": [
+          "orion-labs-version",
+          "lyra-test-retention"
+        ]
+      },
+      {
+        "query_index": 19,
+        "category": "no-answer",
+        "same_top_8": true,
+        "production_top_8": [
+          "lyra-review",
+          "lyra-test-retention",
+          "lyra-retention",
+          "lyra-encryption",
+          "orion-labs-approval",
+          "lyra-old",
+          "lyra-mirror",
+          "lyra-billing"
+        ],
+        "diagnostic_top_10_prefix_8": [
+          "lyra-review",
+          "lyra-test-retention",
+          "lyra-retention",
+          "lyra-encryption",
+          "orion-labs-approval",
+          "lyra-old",
+          "lyra-mirror",
+          "lyra-billing"
+        ],
+        "diagnostic_ranks_9_10": [
+          "lyra-region",
+          "mosaic-preview"
+        ]
+      },
+      {
+        "query_index": 20,
+        "category": "no-answer",
+        "same_top_8": true,
+        "production_top_8": [
+          "harbor-date",
+          "harbor-badge",
+          "lyra-encryption",
+          "orion-labs-approval",
+          "lyra-review",
+          "orion-labs-version",
+          "orion-version",
+          "lyra-test-retention"
+        ],
+        "diagnostic_top_10_prefix_8": [
+          "harbor-date",
+          "harbor-badge",
+          "lyra-encryption",
+          "orion-labs-approval",
+          "lyra-review",
+          "orion-labs-version",
+          "orion-version",
+          "lyra-test-retention"
+        ],
+        "diagnostic_ranks_9_10": [
+          "lyra-retention",
+          "orion-labs-language"
+        ]
+      }
+    ]
+  },
+  "multi_relevant_production": {
+    "queries": 11,
+    "hit_queries": 11,
+    "complete_queries": 10,
+    "mean_recall_at_8": 0.9696969696969696,
+    "cases": [
+      {
+        "query_index": 1,
+        "expected": 3,
+        "matched": 3,
+        "missing_ids": []
+      },
+      {
+        "query_index": 2,
+        "expected": 3,
+        "matched": 2,
+        "missing_ids": [
+          "orion-language"
+        ]
+      },
+      {
+        "query_index": 3,
+        "expected": 3,
+        "matched": 3,
+        "missing_ids": []
+      },
+      {
+        "query_index": 4,
+        "expected": 4,
+        "matched": 4,
+        "missing_ids": []
+      },
+      {
+        "query_index": 5,
+        "expected": 3,
+        "matched": 3,
+        "missing_ids": []
+      },
+      {
+        "query_index": 6,
+        "expected": 3,
+        "matched": 3,
+        "missing_ids": []
+      },
+      {
+        "query_index": 7,
+        "expected": 2,
+        "matched": 2,
+        "missing_ids": []
+      },
+      {
+        "query_index": 8,
+        "expected": 3,
+        "matched": 3,
+        "missing_ids": []
+      },
+      {
+        "query_index": 9,
+        "expected": 3,
+        "matched": 3,
+        "missing_ids": []
+      },
+      {
+        "query_index": 10,
+        "expected": 3,
+        "matched": 3,
+        "missing_ids": []
+      },
+      {
+        "query_index": 11,
+        "expected": 2,
+        "matched": 2,
+        "missing_ids": []
+      }
+    ]
+  },
+  "labeled_queries": 15,
+  "relevance_quality_measured": true,
+  "abstention_queries": 5,
+  "abstention_top1_score": {
+    "samples": 5,
+    "p50": 0.759512080623683,
+    "p95": 0.8459042623613304,
+    "max": 0.8459042623613304,
+    "note": "No calibrated abstention threshold exists; these scores are observational."
+  },
+  "by_category": {
+    "conditional": {
+      "queries": 2,
+      "recall_at_1": 1.0,
+      "hit_rate_at_1": 1.0,
+      "precision_at_1": 1.0,
+      "mrr_at_1": 1.0,
+      "ndcg_at_1": 1.0,
+      "recall_at_3": 1.0,
+      "hit_rate_at_3": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "mrr_at_3": 1.0,
+      "ndcg_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "hit_rate_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "mrr_at_5": 1.0,
+      "ndcg_at_5": 1.0,
+      "recall_at_8": 1.0,
+      "hit_rate_at_8": 1.0,
+      "precision_at_8": 0.125,
+      "mrr_at_8": 1.0,
+      "ndcg_at_8": 1.0,
+      "mrr": 1.0
+    },
+    "multi-conditional": {
+      "queries": 2,
+      "recall_at_1": 0.3333333333333333,
+      "hit_rate_at_1": 1.0,
+      "precision_at_1": 1.0,
+      "mrr_at_1": 1.0,
+      "ndcg_at_1": 1.0,
+      "recall_at_3": 0.8333333333333333,
+      "hit_rate_at_3": 1.0,
+      "precision_at_3": 0.8333333333333333,
+      "mrr_at_3": 1.0,
+      "ndcg_at_3": 0.8519590445170673,
+      "recall_at_5": 1.0,
+      "hit_rate_at_5": 1.0,
+      "precision_at_5": 0.6,
+      "mrr_at_5": 1.0,
+      "ndcg_at_5": 0.9530127177673411,
+      "recall_at_8": 1.0,
+      "hit_rate_at_8": 1.0,
+      "precision_at_8": 0.375,
+      "mrr_at_8": 1.0,
+      "ndcg_at_8": 0.9530127177673411,
+      "mrr": 1.0
+    },
+    "multi-cross-project": {
+      "queries": 2,
+      "recall_at_1": 0.29166666666666663,
+      "hit_rate_at_1": 1.0,
+      "precision_at_1": 1.0,
+      "mrr_at_1": 1.0,
+      "ndcg_at_1": 1.0,
+      "recall_at_3": 0.7083333333333333,
+      "hit_rate_at_3": 1.0,
+      "precision_at_3": 0.8333333333333333,
+      "mrr_at_3": 1.0,
+      "ndcg_at_3": 0.8826803184943108,
+      "recall_at_5": 1.0,
+      "hit_rate_at_5": 1.0,
+      "precision_at_5": 0.7,
+      "mrr_at_5": 1.0,
+      "ndcg_at_5": 0.9837339917445846,
+      "recall_at_8": 1.0,
+      "hit_rate_at_8": 1.0,
+      "precision_at_8": 0.4375,
+      "mrr_at_8": 1.0,
+      "ndcg_at_8": 0.9837339917445846,
+      "mrr": 1.0
+    },
+    "multi-current": {
+      "queries": 6,
+      "recall_at_1": 0.3611111111111111,
+      "hit_rate_at_1": 1.0,
+      "precision_at_1": 1.0,
+      "mrr_at_1": 1.0,
+      "ndcg_at_1": 1.0,
+      "recall_at_3": 0.7222222222222222,
+      "hit_rate_at_3": 1.0,
+      "precision_at_3": 0.6666666666666666,
+      "mrr_at_3": 1.0,
+      "ndcg_at_3": 0.7839863481723558,
+      "recall_at_5": 0.8888888888888888,
+      "hit_rate_at_5": 1.0,
+      "precision_at_5": 0.5,
+      "mrr_at_5": 1.0,
+      "ndcg_at_5": 0.8816124290954304,
+      "recall_at_8": 0.9444444444444445,
+      "hit_rate_at_8": 1.0,
+      "precision_at_8": 0.3333333333333333,
+      "mrr_at_8": 1.0,
+      "ndcg_at_8": 0.9076834694300281,
+      "mrr": 1.0
+    },
+    "multi-preference": {
+      "queries": 1,
+      "recall_at_1": 0.0,
+      "hit_rate_at_1": 0.0,
+      "precision_at_1": 0.0,
+      "mrr_at_1": 0.0,
+      "ndcg_at_1": 0.0,
+      "recall_at_3": 1.0,
+      "hit_rate_at_3": 1.0,
+      "precision_at_3": 0.6666666666666666,
+      "mrr_at_3": 0.5,
+      "ndcg_at_3": 0.6934264036172708,
+      "recall_at_5": 1.0,
+      "hit_rate_at_5": 1.0,
+      "precision_at_5": 0.4,
+      "mrr_at_5": 0.5,
+      "ndcg_at_5": 0.6934264036172708,
+      "recall_at_8": 1.0,
+      "hit_rate_at_8": 1.0,
+      "precision_at_8": 0.25,
+      "mrr_at_8": 0.5,
+      "ndcg_at_8": 0.6934264036172708,
+      "mrr": 0.5
+    },
+    "version": {
+      "queries": 2,
+      "recall_at_1": 1.0,
+      "hit_rate_at_1": 1.0,
+      "precision_at_1": 1.0,
+      "mrr_at_1": 1.0,
+      "ndcg_at_1": 1.0,
+      "recall_at_3": 1.0,
+      "hit_rate_at_3": 1.0,
+      "precision_at_3": 0.3333333333333333,
+      "mrr_at_3": 1.0,
+      "ndcg_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "hit_rate_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "mrr_at_5": 1.0,
+      "ndcg_at_5": 1.0,
+      "recall_at_8": 1.0,
+      "hit_rate_at_8": 1.0,
+      "precision_at_8": 0.125,
+      "mrr_at_8": 1.0,
+      "ndcg_at_8": 1.0,
+      "mrr": 1.0
+    }
+  },
+  "samples": 20,
+  "p50_ms": 67.30058400717098,
+  "p95_ms": 72.12937499571126,
+  "p99_ms": 75.71670900506433,
+  "max_ms": 75.71670900506433,
+  "failures": 0,
+  "timeouts": 0,
+  "throughput_per_s": 16.6942498662556,
+  "search_latency_ms_p50": 67.30058400717098,
+  "search_latency_ms_p95": 72.12937499571126,
+  "search_latency_ms_p99": 75.71670900506433,
+  "search_latency_ms_max": 75.71670900506433,
+  "diagnostic_search_latency": {
+    "samples": 20,
+    "p50_ms": 66.38308400579263,
+    "p95_ms": 72.28170899907127,
+    "p99_ms": 78.33558399579488,
+    "max_ms": 78.33558399579488,
+    "failures": 0,
+    "timeouts": 0,
+    "throughput_per_s": 16.614937085231897
+  },
+  "diagnostic_search_latency_ms_p50": 66.38308400579263,
+  "diagnostic_search_latency_ms_p95": 72.28170899907127,
+  "diagnostic_search_latency_ms_p99": 78.33558399579488,
+  "diagnostic_search_latency_ms_max": 78.33558399579488,
+  "upsert_wall_ms": 1591.9724169943947,
+  "upsert_docs": 30,
+  "upsert_docs_per_s": 18.84454760632051,
+  "latency_method": "Nearest-rank percentiles over independent top_k=8 production and top_k=10 diagnostic calls; errors abort rather than enter denominators.",
+  "embedding": {
+    "provider": "ollama",
+    "model": "qwen3-embedding:4b",
+    "dimensions": 2560
+  },
+  "embedding_endpoint_scope": "loopback",
+  "embedding_fingerprint": "8b5dffffa9f5477f8d0727a7b6b50e4b755e665a3ccb6ef0b500af46614a6b91",
+  "model_resident_before_initialize": true,
+  "ollama_residency_after_repeats": {
+    "loaded": true,
+    "digest": "df5bd2e3c74cd8d069d21dc038f1b359fcdc9458fce1c99bd43c9eb1518ff907"
+  },
+  "dataset_sha256": "dafe7949f1db9f19ecb5c313db496a2a41f7cdcfb9111a583bb5b23c82aea138",
+  "initialize_wall_ms": 55.69512500369456,
+  "stages": {
+    "initialize_document_embed": {
+      "samples": 1,
+      "p50_ms": 53.685416001826525,
+      "p95_ms": 53.685416001826525,
+      "p99_ms": 53.685416001826525,
+      "max_ms": 53.685416001826525,
+      "failures": 0,
+      "timeouts": 0,
+      "throughput_per_s": 18.627032711565043,
+      "samples_ms": [
+        53.685416001826525
+      ],
+      "texts": [
+        1
+      ],
+      "texts_total": 1
+    },
+    "initialize_qdrant_upsert": {
+      "samples": 1,
+      "p50_ms": 0.5682079936377704,
+      "p95_ms": 0.5682079936377704,
+      "p99_ms": 0.5682079936377704,
+      "max_ms": 0.5682079936377704,
+      "failures": 0,
+      "timeouts": 0,
+      "throughput_per_s": 1759.918922642779,
+      "samples_ms": [
+        0.5682079936377704
+      ]
+    },
+    "upsert_document_embed": {
+      "samples": 1,
+      "p50_ms": 1574.266625000746,
+      "p95_ms": 1574.266625000746,
+      "p99_ms": 1574.266625000746,
+      "max_ms": 1574.266625000746,
+      "failures": 0,
+      "timeouts": 0,
+      "throughput_per_s": 0.63521641386479,
+      "samples_ms": [
+        1574.266625000746
+      ],
+      "texts": [
+        30
+      ],
+      "texts_total": 30
+    },
+    "upsert_qdrant_upsert": {
+      "samples": 1,
+      "p50_ms": 14.248542007408105,
+      "p95_ms": 14.248542007408105,
+      "p99_ms": 14.248542007408105,
+      "max_ms": 14.248542007408105,
+      "failures": 0,
+      "timeouts": 0,
+      "throughput_per_s": 70.18261935011174,
+      "samples_ms": [
+        14.248542007408105
+      ]
+    },
+    "first_search_production_query_embed": {
+      "samples": 20,
+      "p50_ms": 66.58341600268614,
+      "p95_ms": 70.77950000530109,
+      "p99_ms": 74.6665830083657,
+      "max_ms": 74.6665830083657,
+      "failures": 0,
+      "timeouts": 0,
+      "throughput_per_s": 16.968332408777822,
+      "samples_ms": [
+        65.40962499275338,
+        67.2229170013452,
+        68.55995800287928,
+        41.75649999524467,
+        65.76695799594745,
+        66.58341600268614,
+        66.63962500169873,
+        74.6665830083657,
+        70.77950000530109,
+        69.04895899060648,
+        67.14591600757558,
+        69.57433400384616,
+        69.89587499992922,
+        41.68133399798535,
+        69.36620800115634,
+        40.88350001256913,
+        41.9306670082733,
+        40.906041002017446,
+        40.54020800685976,
+        40.308083000127226
+      ]
+    },
+    "first_search_production_qdrant_query": {
+      "samples": 20,
+      "p50_ms": 0.720083000487648,
+      "p95_ms": 1.2938340078108013,
+      "p99_ms": 2.6440840010764077,
+      "max_ms": 2.6440840010764077,
+      "failures": 0,
+      "timeouts": 0,
+      "throughput_per_s": 1106.2149407530421,
+      "samples_ms": [
+        0.9072079992620274,
+        0.815708001027815,
+        0.6998750031925738,
+        0.859958992805332,
+        0.6642079970333725,
+        0.6730419991072267,
+        2.6440840010764077,
+        0.9931669919751585,
+        1.2644579983316362,
+        0.7964590040501207,
+        1.2938340078108013,
+        0.6988750101299956,
+        0.6400419952115044,
+        0.845166010549292,
+        0.6807919999118894,
+        0.720083000487648,
+        0.887542002601549,
+        0.6603329966310412,
+        0.6635000027017668,
+        0.6713340117130429
+      ]
+    },
+    "first_search_diagnostic_query_embed": {
+      "samples": 20,
+      "p50_ms": 65.67475000338163,
+      "p95_ms": 71.18737499695271,
+      "p99_ms": 77.46562499960419,
+      "max_ms": 77.46562499960419,
+      "failures": 0,
+      "timeouts": 0,
+      "throughput_per_s": 16.872155474063426,
+      "samples_ms": [
+        65.27375000587199,
+        66.4858749951236,
+        67.21070800267626,
+        41.53120800037868,
+        65.52449999435339,
+        65.67475000338163,
+        71.18737499695271,
+        77.46562499960419,
+        70.01287500315811,
+        69.29762499930803,
+        65.89362499653362,
+        70.72125001286622,
+        70.19724999554455,
+        42.17225000320468,
+        69.71408300159965,
+        41.52862500632182,
+        42.236834007781,
+        40.75424998882227,
+        41.13791599229444,
+        41.364625009009615
+      ]
+    },
+    "first_search_diagnostic_qdrant_query": {
+      "samples": 20,
+      "p50_ms": 0.7224159926408902,
+      "p95_ms": 1.3410420069703832,
+      "p99_ms": 2.209625003160909,
+      "max_ms": 2.209625003160909,
+      "failures": 0,
+      "timeouts": 0,
+      "throughput_per_s": 1156.6319678305347,
+      "samples_ms": [
+        0.6697920034639537,
+        1.3410420069703832,
+        0.6774170033168048,
+        0.7224159926408902,
+        0.6824159936513752,
+        0.6623340013902634,
+        1.0379170125816017,
+        0.8161250007105991,
+        0.9750000026542693,
+        0.8098329999484122,
+        0.8981670107459649,
+        0.9143329953076318,
+        0.6697499920846894,
+        0.7702090078964829,
+        0.7265419990289956,
+        0.6957919977139682,
+        0.6703749968437478,
+        0.66562500433065,
+        2.209625003160909,
+        0.6768749881302938
+      ]
+    },
+    "warm_repeat_production_query_embed": {
+      "samples": 20,
+      "p50_ms": 66.28091700258665,
+      "p95_ms": 70.60766700305976,
+      "p99_ms": 72.85825000144541,
+      "max_ms": 72.85825000144541,
+      "failures": 0,
+      "timeouts": 0,
+      "throughput_per_s": 16.836749999469763,
+      "samples_ms": [
+        65.45237499813084,
+        66.99316699814517,
+        68.64441600919235,
+        43.1923340074718,
+        66.28091700258665,
+        67.76274999720044,
+        67.3920410044957,
+        72.85825000144541,
+        68.28345800749958,
+        67.16287499875762,
+        66.12187500286382,
+        68.88979200448375,
+        70.60766700305976,
+        42.70737498882227,
+        69.81520800036378,
+        41.973540995968506,
+        43.602207995718345,
+        46.5910420025466,
+        41.27387500193436,
+        42.2725420066854
+      ]
+    },
+    "warm_repeat_production_qdrant_query": {
+      "samples": 20,
+      "p50_ms": 0.7366250065388158,
+      "p95_ms": 1.06729099934455,
+      "p99_ms": 5.431000012322329,
+      "max_ms": 5.431000012322329,
+      "failures": 0,
+      "timeouts": 0,
+      "throughput_per_s": 994.4415163427426,
+      "samples_ms": [
+        0.6988340028328821,
+        0.675749994115904,
+        0.7846250082366168,
+        0.8144999883370474,
+        0.7366250065388158,
+        0.8605000039096922,
+        1.06729099934455,
+        0.6615000020246953,
+        0.6980830075917765,
+        0.8955419907579198,
+        0.6752500048605725,
+        0.7438750035362318,
+        0.6859999994048849,
+        0.7761250017210841,
+        0.7188330055214465,
+        0.670541005092673,
+        0.9574590076226741,
+        5.431000012322329,
+        0.6487500068033114,
+        0.910708011360839
+      ]
+    },
+    "warm_repeat_diagnostic_query_embed": {
+      "samples": 20,
+      "p50_ms": 65.94512499577831,
+      "p95_ms": 70.78937499318272,
+      "p99_ms": 72.86075000592973,
+      "max_ms": 72.86075000592973,
+      "failures": 0,
+      "timeouts": 0,
+      "throughput_per_s": 16.85256865756946,
+      "samples_ms": [
+        64.87808299425524,
+        72.86075000592973,
+        67.53258300886955,
+        42.141458005062304,
+        66.2582919903798,
+        67.0245410001371,
+        65.5239579937188,
+        69.72250000399072,
+        67.53733300138265,
+        67.55970801168587,
+        65.94512499577831,
+        68.80183400062378,
+        70.78937499318272,
+        42.84599999664351,
+        70.08633299847133,
+        41.077708010561764,
+        42.117334000067785,
+        47.48241699417122,
+        45.43633300636429,
+        41.14104199106805
+      ]
+    },
+    "warm_repeat_diagnostic_qdrant_query": {
+      "samples": 20,
+      "p50_ms": 0.7241669954964891,
+      "p95_ms": 0.993042005575262,
+      "p99_ms": 1.5823749999981374,
+      "max_ms": 1.5823749999981374,
+      "failures": 0,
+      "timeouts": 0,
+      "throughput_per_s": 1247.8486327164217,
+      "samples_ms": [
+        0.669040993670933,
+        0.9464579925406724,
+        0.6780419935239479,
+        0.7382089970633388,
+        0.993042005575262,
+        0.7037500035949051,
+        0.7309170032385737,
+        0.6682920065941289,
+        0.7188330055214465,
+        0.8082499989541247,
+        0.6714170012855902,
+        0.8489589963573962,
+        0.7241669954964891,
+        0.6651669973507524,
+        0.8872499893186614,
+        0.6606660026591271,
+        0.757250003516674,
+        1.5823749999981374,
+        0.8667909860378131,
+        0.708709005266428
+      ]
+    }
+  },
+  "warm_repeat_search": {
+    "status": "complete",
+    "production_top_k_8": {
+      "samples": 20,
+      "p50_ms": 67.09491700166836,
+      "p95_ms": 71.34570900234394,
+      "p99_ms": 73.57095800398383,
+      "max_ms": 73.57095800398383,
+      "failures": 0,
+      "timeouts": 0,
+      "throughput_per_s": 16.53751326292116
+    },
+    "diagnostic_top_k_10": {
+      "samples": 20,
+      "p50_ms": 66.66708400007337,
+      "p95_ms": 71.56441699771676,
+      "p99_ms": 73.86199999018572,
+      "max_ms": 73.86199999018572,
+      "failures": 0,
+      "timeouts": 0,
+      "throughput_per_s": 16.612496693028696
+    }
+  },
+  "search_config": {
+    "mode": "embedded",
+    "requested_production_top_k": 8,
+    "requested_diagnostic_top_k": 10,
+    "configured_top_k": 8,
+    "candidate_k": 24,
+    "hnsw_ef": 128,
+    "hnsw_ef_applied": false,
+    "exact": false,
+    "min_score": null,
+    "rerank": false
+  },
+  "process_memory_kb": {
+    "rss_kb": null,
+    "hwm_kb": 143616
+  },
+  "process_peak_rss_growth_kb": 1264,
+  "qdrant_client_version": "1.20.0",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "python": "3.14.7",
+  "dataset": "retrieval-multifact-pilot-v1.json",
+  "note": "Synthetic labeled retrieval cases; results are not a production recall guarantee. Production metrics use an explicit top_k=8 request; diagnostic depth-10 metrics use a separate request. The per-query depth comparison records whether the returned top-8 prefixes differ. Embedded mode does not apply hnsw_ef. Model residency is sampled before initialize and is not a lock against other Ollama clients."
+}
