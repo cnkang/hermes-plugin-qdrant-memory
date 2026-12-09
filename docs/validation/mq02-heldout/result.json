@@ -1,0 +1,2935 @@
+{
+  "sha": "f33f149ba50f16662a23dd65ca7bc87b282793c3",
+  "python": "3.14.7",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "dataset_sha256": "f8319f30e2b8081b66aef12dcb479a3229e2e2f1433f051ffb5d075da38d0fb2",
+  "model": {
+    "loaded": true,
+    "digest": "df5bd2e3c74cd8d069d21dc038f1b359fcdc9458fce1c99bd43c9eb1518ff907"
+  },
+  "candidate_k": 24,
+  "top_k": 8,
+  "summary": {
+    "A": {
+      "recall": 0.775,
+      "hit": 0.8,
+      "ndcg": 0.546588420377441,
+      "mrr": 0.48666666666666664,
+      "complete": 0.75,
+      "multi_complete": [
+        1,
+        4
+      ],
+      "no_answer_nonempty": [
+        6,
+        6
+      ],
+      "latency_ms": {
+        "samples": 26,
+        "p50_ms": 44.0492500201799,
+        "p95_ms": 74.57975001307204,
+        "p99_ms": 100.02424998674542,
+        "max_ms": 100.02424998674542,
+        "failures": 0,
+        "timeouts": 0,
+        "throughput_per_s": 21.317488426804278
+      },
+      "search_requests": 26
+    },
+    "B": {
+      "recall": 1.0,
+      "hit": 1.0,
+      "ndcg": 0.9401852332600583,
+      "mrr": 0.9321428571428572,
+      "complete": 1.0,
+      "multi_complete": [
+        4,
+        4
+      ],
+      "no_answer_nonempty": [
+        6,
+        6
+      ],
+      "latency_ms": {
+        "samples": 26,
+        "p50_ms": 45.37825001170859,
+        "p95_ms": 85.92412498546764,
+        "p99_ms": 86.80662501137704,
+        "max_ms": 86.80662501137704,
+        "failures": 0,
+        "timeouts": 0,
+        "throughput_per_s": 19.555944653849892
+      },
+      "search_requests": 26
+    },
+    "D": {
+      "recall": 1.0,
+      "hit": 1.0,
+      "ndcg": 0.9361712727174677,
+      "mrr": 0.9321428571428572,
+      "complete": 1.0,
+      "multi_complete": [
+        4,
+        4
+      ],
+      "no_answer_nonempty": [
+        6,
+        6
+      ],
+      "latency_ms": {
+        "samples": 26,
+        "p50_ms": 44.83525000978261,
+        "p95_ms": 108.16954198526219,
+        "p99_ms": 109.34987498330884,
+        "max_ms": 109.34987498330884,
+        "failures": 0,
+        "timeouts": 0,
+        "throughput_per_s": 18.905411792704317
+      },
+      "search_requests": 29
+    }
+  },
+  "results": [
+    {
+      "case": "h01",
+      "arm": "A",
+      "terms": [
+        "How long does it keep diagnostic traces?"
+      ],
+      "hits": [
+        [
+          "Vesper.ret",
+          "Mallow.ret",
+          "SaffronUI.ret",
+          "MallowKit.ret",
+          "LindenUI.ret",
+          "Ashlar.ret",
+          "AshlarUI.ret",
+          "Linden.ret"
+        ]
+      ],
+      "ranked": [
+        "Vesper.ret",
+        "Mallow.ret",
+        "SaffronUI.ret",
+        "MallowKit.ret",
+        "LindenUI.ret",
+        "Ashlar.ret",
+        "AshlarUI.ret",
+        "Linden.ret"
+      ],
+      "elapsed_ms": 46.63908400107175,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 0.125,
+      "ndcg": 0.31546487678572877
+    },
+    {
+      "case": "h01",
+      "arm": "B",
+      "terms": [
+        "Linden: How long does it keep diagnostic traces?"
+      ],
+      "hits": [
+        [
+          "Linden.ret",
+          "LindenUI.ret",
+          "LindenDB.ret",
+          "Vesper.ret",
+          "Mallow.ret",
+          "SaffronUI.ret",
+          "MallowKit.ret",
+          "AshlarUI.ret"
+        ]
+      ],
+      "ranked": [
+        "Linden.ret",
+        "LindenUI.ret",
+        "LindenDB.ret",
+        "Vesper.ret",
+        "Mallow.ret",
+        "SaffronUI.ret",
+        "MallowKit.ret",
+        "AshlarUI.ret"
+      ],
+      "elapsed_ms": 45.37825001170859,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h01",
+      "arm": "D",
+      "terms": [
+        "Linden: How long does it keep diagnostic traces?"
+      ],
+      "hits": [
+        [
+          "Linden.ret",
+          "LindenUI.ret",
+          "LindenDB.ret",
+          "Vesper.ret",
+          "Mallow.ret",
+          "SaffronUI.ret",
+          "MallowKit.ret",
+          "AshlarUI.ret"
+        ]
+      ],
+      "ranked": [
+        "Linden.ret",
+        "LindenUI.ret",
+        "LindenDB.ret",
+        "Vesper.ret",
+        "Mallow.ret",
+        "SaffronUI.ret",
+        "MallowKit.ret",
+        "AshlarUI.ret"
+      ],
+      "elapsed_ms": 50.675083009991795,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h02",
+      "arm": "B",
+      "terms": [
+        "LindenUI: 它批准的稳定版是什么？"
+      ],
+      "hits": [
+        [
+          "LindenUI.ver",
+          "Linden.ver",
+          "LindenDB.ver",
+          "SaffronUI.ver",
+          "LindenUI.ret",
+          "AshlarUI.ver",
+          "Linden.roll",
+          "LindenUI.roll"
+        ]
+      ],
+      "ranked": [
+        "LindenUI.ver",
+        "Linden.ver",
+        "LindenDB.ver",
+        "SaffronUI.ver",
+        "LindenUI.ret",
+        "AshlarUI.ver",
+        "Linden.roll",
+        "LindenUI.roll"
+      ],
+      "elapsed_ms": 57.81854098313488,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h02",
+      "arm": "D",
+      "terms": [
+        "LindenUI: 它批准的稳定版是什么？"
+      ],
+      "hits": [
+        [
+          "LindenUI.ver",
+          "Linden.ver",
+          "LindenDB.ver",
+          "SaffronUI.ver",
+          "LindenUI.ret",
+          "AshlarUI.ver",
+          "Linden.roll",
+          "LindenUI.roll"
+        ]
+      ],
+      "ranked": [
+        "LindenUI.ver",
+        "Linden.ver",
+        "LindenDB.ver",
+        "SaffronUI.ver",
+        "LindenUI.ret",
+        "AshlarUI.ver",
+        "Linden.roll",
+        "LindenUI.roll"
+      ],
+      "elapsed_ms": 61.000875022727996,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h02",
+      "arm": "A",
+      "terms": [
+        "它批准的稳定版是什么？"
+      ],
+      "hits": [
+        [
+          "Saffron.ver",
+          "Vesper.ver",
+          "Linden.ver",
+          "SaffronUI.ver",
+          "Ashlar.ver",
+          "LindenUI.ver",
+          "Pebble.ver",
+          "AshlarUI.ver"
+        ]
+      ],
+      "ranked": [
+        "Saffron.ver",
+        "Vesper.ver",
+        "Linden.ver",
+        "SaffronUI.ver",
+        "Ashlar.ver",
+        "LindenUI.ver",
+        "Pebble.ver",
+        "AshlarUI.ver"
+      ],
+      "elapsed_ms": 46.88454099232331,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 0.16666666666666666,
+      "ndcg": 0.3562071871080222
+    },
+    {
+      "case": "h03",
+      "arm": "D",
+      "terms": [
+        "LindenDB: Which file rolls it back?"
+      ],
+      "hits": [
+        [
+          "LindenDB.roll",
+          "Linden.roll",
+          "VesperDB.roll",
+          "LindenUI.roll",
+          "LindenDB.ret",
+          "LindenDB.decision",
+          "LindenDB.ver",
+          "Pebble.roll"
+        ]
+      ],
+      "ranked": [
+        "LindenDB.roll",
+        "Linden.roll",
+        "VesperDB.roll",
+        "LindenUI.roll",
+        "LindenDB.ret",
+        "LindenDB.decision",
+        "LindenDB.ver",
+        "Pebble.roll"
+      ],
+      "elapsed_ms": 53.34187499829568,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h03",
+      "arm": "A",
+      "terms": [
+        "Which file rolls it back?"
+      ],
+      "hits": [
+        [
+          "MallowKit.roll",
+          "Vesper.roll",
+          "AshlarUI.roll",
+          "SaffronUI.roll",
+          "VesperDB.roll",
+          "Ashlar.roll",
+          "Pebble.roll",
+          "Mallow.roll"
+        ]
+      ],
+      "ranked": [
+        "MallowKit.roll",
+        "Vesper.roll",
+        "AshlarUI.roll",
+        "SaffronUI.roll",
+        "VesperDB.roll",
+        "Ashlar.roll",
+        "Pebble.roll",
+        "Mallow.roll"
+      ],
+      "elapsed_ms": 43.24266701587476,
+      "gold_count": 1,
+      "complete": 0,
+      "recall": 0.0,
+      "hit": 0,
+      "mrr": 0,
+      "ndcg": 0.0
+    },
+    {
+      "case": "h03",
+      "arm": "B",
+      "terms": [
+        "LindenDB: Which file rolls it back?"
+      ],
+      "hits": [
+        [
+          "LindenDB.roll",
+          "Linden.roll",
+          "VesperDB.roll",
+          "LindenUI.roll",
+          "LindenDB.ret",
+          "LindenDB.decision",
+          "LindenDB.ver",
+          "Pebble.roll"
+        ]
+      ],
+      "ranked": [
+        "LindenDB.roll",
+        "Linden.roll",
+        "VesperDB.roll",
+        "LindenUI.roll",
+        "LindenDB.ret",
+        "LindenDB.decision",
+        "LindenDB.ver",
+        "Pebble.roll"
+      ],
+      "elapsed_ms": 55.357459001243114,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h04",
+      "arm": "A",
+      "terms": [
+        "这个项目选了哪条 checkpoint policy？"
+      ],
+      "hits": [
+        [
+          "Vesper.decision",
+          "MallowKit.decision",
+          "SaffronUI.decision",
+          "AshlarUI.decision",
+          "Pebble.decision",
+          "LindenUI.decision",
+          "VesperDB.decision",
+          "Ashlar.decision"
+        ]
+      ],
+      "ranked": [
+        "Vesper.decision",
+        "MallowKit.decision",
+        "SaffronUI.decision",
+        "AshlarUI.decision",
+        "Pebble.decision",
+        "LindenUI.decision",
+        "VesperDB.decision",
+        "Ashlar.decision"
+      ],
+      "elapsed_ms": 63.572708022547886,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h04",
+      "arm": "B",
+      "terms": [
+        "Vesper: 这个项目选了哪条 checkpoint policy？"
+      ],
+      "hits": [
+        [
+          "Vesper.decision",
+          "VesperDB.decision",
+          "Vesper.ver",
+          "Vesper.roll",
+          "VesperDB.ver",
+          "Vesper.ret",
+          "AshlarUI.decision",
+          "VesperDB.roll"
+        ]
+      ],
+      "ranked": [
+        "Vesper.decision",
+        "VesperDB.decision",
+        "Vesper.ver",
+        "Vesper.roll",
+        "VesperDB.ver",
+        "Vesper.ret",
+        "AshlarUI.decision",
+        "VesperDB.roll"
+      ],
+      "elapsed_ms": 53.376083000330254,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h04",
+      "arm": "D",
+      "terms": [
+        "Vesper: 这个项目选了哪条 checkpoint policy？"
+      ],
+      "hits": [
+        [
+          "Vesper.decision",
+          "VesperDB.decision",
+          "Vesper.ver",
+          "Vesper.roll",
+          "VesperDB.ver",
+          "Vesper.ret",
+          "AshlarUI.decision",
+          "VesperDB.roll"
+        ]
+      ],
+      "ranked": [
+        "Vesper.decision",
+        "VesperDB.decision",
+        "Vesper.ver",
+        "Vesper.roll",
+        "VesperDB.ver",
+        "Vesper.ret",
+        "AshlarUI.decision",
+        "VesperDB.roll"
+      ],
+      "elapsed_ms": 58.35900001693517,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h05",
+      "arm": "B",
+      "terms": [
+        "VesperDB: Which stable release is it on; which file rolls it back?"
+      ],
+      "hits": [
+        [
+          "VesperDB.ver",
+          "VesperDB.roll",
+          "Vesper.roll",
+          "VesperDB.ret",
+          "Vesper.ver",
+          "VesperDB.decision",
+          "LindenDB.roll",
+          "Vesper.ret"
+        ]
+      ],
+      "ranked": [
+        "VesperDB.ver",
+        "VesperDB.roll",
+        "Vesper.roll",
+        "VesperDB.ret",
+        "Vesper.ver",
+        "VesperDB.decision",
+        "LindenDB.roll",
+        "Vesper.ret"
+      ],
+      "elapsed_ms": 86.80662501137704,
+      "gold_count": 2,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h05",
+      "arm": "D",
+      "terms": [
+        "VesperDB: Which stable release is it on",
+        "VesperDB: which file rolls it back?"
+      ],
+      "hits": [
+        [
+          "VesperDB.ver",
+          "Vesper.ver",
+          "VesperDB.ret",
+          "VesperDB.roll",
+          "VesperDB.decision",
+          "Vesper.roll",
+          "LindenDB.ver",
+          "Vesper.ret"
+        ],
+        [
+          "VesperDB.roll",
+          "Vesper.roll",
+          "LindenDB.roll",
+          "VesperDB.ret",
+          "VesperDB.decision",
+          "VesperDB.ver",
+          "Pebble.roll",
+          "MallowKit.roll"
+        ]
+      ],
+      "ranked": [
+        "VesperDB.roll",
+        "VesperDB.ver",
+        "VesperDB.ret",
+        "Vesper.roll",
+        "VesperDB.decision",
+        "Vesper.ver",
+        "LindenDB.roll",
+        "LindenDB.ver"
+      ],
+      "elapsed_ms": 108.16954198526219,
+      "gold_count": 2,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h05",
+      "arm": "A",
+      "terms": [
+        "Which stable release is it on; which file rolls it back?"
+      ],
+      "hits": [
+        [
+          "Vesper.roll",
+          "MallowKit.roll",
+          "Pebble.roll",
+          "AshlarUI.roll",
+          "SaffronUI.roll",
+          "Ashlar.roll",
+          "Mallow.roll",
+          "Linden.roll"
+        ]
+      ],
+      "ranked": [
+        "Vesper.roll",
+        "MallowKit.roll",
+        "Pebble.roll",
+        "AshlarUI.roll",
+        "SaffronUI.roll",
+        "Ashlar.roll",
+        "Mallow.roll",
+        "Linden.roll"
+      ],
+      "elapsed_ms": 46.949999989010394,
+      "gold_count": 2,
+      "complete": 0,
+      "recall": 0.0,
+      "hit": 0,
+      "mrr": 0,
+      "ndcg": 0.0
+    },
+    {
+      "case": "h06",
+      "arm": "D",
+      "terms": [
+        "Saffron: 它的 traces 留几天",
+        "Saffron: 回退用哪个文件？"
+      ],
+      "hits": [
+        [
+          "Saffron.ret",
+          "SaffronUI.ret",
+          "Saffron.ver",
+          "Ashlar.ret",
+          "SaffronUI.ver",
+          "AshlarUI.ret",
+          "Saffron.roll",
+          "MallowKit.ret"
+        ],
+        [
+          "Saffron.roll",
+          "SaffronUI.roll",
+          "Vesper.roll",
+          "AshlarUI.roll",
+          "MallowKit.roll",
+          "Saffron.ver",
+          "Ashlar.roll",
+          "LindenUI.roll"
+        ]
+      ],
+      "ranked": [
+        "Saffron.roll",
+        "Saffron.ver",
+        "Saffron.ret",
+        "SaffronUI.ret",
+        "SaffronUI.roll",
+        "Vesper.roll",
+        "Ashlar.ret",
+        "AshlarUI.roll"
+      ],
+      "elapsed_ms": 109.34987498330884,
+      "gold_count": 2,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 0.9197207891481876
+    },
+    {
+      "case": "h06",
+      "arm": "A",
+      "terms": [
+        "它的 traces 留几天；回退用哪个文件？"
+      ],
+      "hits": [
+        [
+          "Vesper.roll",
+          "LindenUI.roll",
+          "SaffronUI.roll",
+          "VesperDB.roll",
+          "Linden.roll",
+          "AshlarUI.roll",
+          "Pebble.roll",
+          "MallowKit.roll"
+        ]
+      ],
+      "ranked": [
+        "Vesper.roll",
+        "LindenUI.roll",
+        "SaffronUI.roll",
+        "VesperDB.roll",
+        "Linden.roll",
+        "AshlarUI.roll",
+        "Pebble.roll",
+        "MallowKit.roll"
+      ],
+      "elapsed_ms": 60.388124984456226,
+      "gold_count": 2,
+      "complete": 0,
+      "recall": 0.0,
+      "hit": 0,
+      "mrr": 0,
+      "ndcg": 0.0
+    },
+    {
+      "case": "h06",
+      "arm": "B",
+      "terms": [
+        "Saffron: 它的 traces 留几天；回退用哪个文件？"
+      ],
+      "hits": [
+        [
+          "Saffron.ret",
+          "SaffronUI.ret",
+          "Saffron.roll",
+          "SaffronUI.roll",
+          "Saffron.ver",
+          "SaffronUI.ver",
+          "Ashlar.ret",
+          "AshlarUI.ret"
+        ]
+      ],
+      "ranked": [
+        "Saffron.ret",
+        "SaffronUI.ret",
+        "Saffron.roll",
+        "SaffronUI.roll",
+        "Saffron.ver",
+        "SaffronUI.ver",
+        "Ashlar.ret",
+        "AshlarUI.ret"
+      ],
+      "elapsed_ms": 85.92412498546764,
+      "gold_count": 2,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 0.9197207891481876
+    },
+    {
+      "case": "h07",
+      "arm": "A",
+      "terms": [
+        "What did the review decide for this project?"
+      ],
+      "hits": [
+        [
+          "MallowKit.decision",
+          "Mallow.decision",
+          "Saffron.decision",
+          "Ashlar.decision",
+          "Vesper.decision",
+          "SaffronUI.decision",
+          "Pebble.decision",
+          "AshlarUI.decision"
+        ]
+      ],
+      "ranked": [
+        "MallowKit.decision",
+        "Mallow.decision",
+        "Saffron.decision",
+        "Ashlar.decision",
+        "Vesper.decision",
+        "SaffronUI.decision",
+        "Pebble.decision",
+        "AshlarUI.decision"
+      ],
+      "elapsed_ms": 64.19245898723602,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 0.16666666666666666,
+      "ndcg": 0.3562071871080222
+    },
+    {
+      "case": "h07",
+      "arm": "B",
+      "terms": [
+        "SaffronUI: What did the review decide for this project?"
+      ],
+      "hits": [
+        [
+          "SaffronUI.ver",
+          "SaffronUI.ret",
+          "Saffron.ver",
+          "SaffronUI.roll",
+          "Saffron.ret",
+          "Saffron.roll",
+          "SaffronUI.decision",
+          "AshlarUI.ret"
+        ]
+      ],
+      "ranked": [
+        "SaffronUI.ver",
+        "SaffronUI.ret",
+        "Saffron.ver",
+        "SaffronUI.roll",
+        "Saffron.ret",
+        "Saffron.roll",
+        "SaffronUI.decision",
+        "AshlarUI.ret"
+      ],
+      "elapsed_ms": 65.41058400762267,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 0.14285714285714285,
+      "ndcg": 0.3333333333333333
+    },
+    {
+      "case": "h07",
+      "arm": "D",
+      "terms": [
+        "SaffronUI: What did the review decide for this project?"
+      ],
+      "hits": [
+        [
+          "SaffronUI.ver",
+          "SaffronUI.ret",
+          "Saffron.ver",
+          "SaffronUI.roll",
+          "Saffron.ret",
+          "Saffron.roll",
+          "SaffronUI.decision",
+          "AshlarUI.ret"
+        ]
+      ],
+      "ranked": [
+        "SaffronUI.ver",
+        "SaffronUI.ret",
+        "Saffron.ver",
+        "SaffronUI.roll",
+        "Saffron.ret",
+        "Saffron.roll",
+        "SaffronUI.decision",
+        "AshlarUI.ret"
+      ],
+      "elapsed_ms": 60.10745800449513,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 0.14285714285714285,
+      "ndcg": 0.3333333333333333
+    },
+    {
+      "case": "h08",
+      "arm": "B",
+      "terms": [
+        "Mallow: How long are its diagnostic traces retained?"
+      ],
+      "hits": [
+        [
+          "Mallow.ret",
+          "MallowKit.ret",
+          "Ashlar.ret",
+          "Saffron.ret",
+          "Linden.ret",
+          "Vesper.ret",
+          "SaffronUI.ret",
+          "AshlarUI.ret"
+        ]
+      ],
+      "ranked": [
+        "Mallow.ret",
+        "MallowKit.ret",
+        "Ashlar.ret",
+        "Saffron.ret",
+        "Linden.ret",
+        "Vesper.ret",
+        "SaffronUI.ret",
+        "AshlarUI.ret"
+      ],
+      "elapsed_ms": 55.77624999568798,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h08",
+      "arm": "D",
+      "terms": [
+        "Mallow: How long are its diagnostic traces retained?"
+      ],
+      "hits": [
+        [
+          "Mallow.ret",
+          "MallowKit.ret",
+          "Ashlar.ret",
+          "Saffron.ret",
+          "Linden.ret",
+          "Vesper.ret",
+          "SaffronUI.ret",
+          "AshlarUI.ret"
+        ]
+      ],
+      "ranked": [
+        "Mallow.ret",
+        "MallowKit.ret",
+        "Ashlar.ret",
+        "Saffron.ret",
+        "Linden.ret",
+        "Vesper.ret",
+        "SaffronUI.ret",
+        "AshlarUI.ret"
+      ],
+      "elapsed_ms": 46.95516699575819,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h08",
+      "arm": "A",
+      "terms": [
+        "How long are its diagnostic traces retained?"
+      ],
+      "hits": [
+        [
+          "Ashlar.ret",
+          "Vesper.ret",
+          "Linden.ret",
+          "Saffron.ret",
+          "Mallow.ret",
+          "LindenUI.ret",
+          "SaffronUI.ret",
+          "MallowKit.ret"
+        ]
+      ],
+      "ranked": [
+        "Ashlar.ret",
+        "Vesper.ret",
+        "Linden.ret",
+        "Saffron.ret",
+        "Mallow.ret",
+        "LindenUI.ret",
+        "SaffronUI.ret",
+        "MallowKit.ret"
+      ],
+      "elapsed_ms": 45.76654199627228,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 0.2,
+      "ndcg": 0.38685280723454163
+    },
+    {
+      "case": "h09",
+      "arm": "D",
+      "terms": [
+        "MallowKit: What version is stable there?"
+      ],
+      "hits": [
+        [
+          "MallowKit.ver",
+          "Mallow.ver",
+          "MallowKit.ret",
+          "MallowKit.roll",
+          "Mallow.roll",
+          "Mallow.ret",
+          "MallowKit.decision",
+          "SaffronUI.ver"
+        ]
+      ],
+      "ranked": [
+        "MallowKit.ver",
+        "Mallow.ver",
+        "MallowKit.ret",
+        "MallowKit.roll",
+        "Mallow.roll",
+        "Mallow.ret",
+        "MallowKit.decision",
+        "SaffronUI.ver"
+      ],
+      "elapsed_ms": 52.17904198798351,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h09",
+      "arm": "A",
+      "terms": [
+        "What version is stable there?"
+      ],
+      "hits": [
+        [
+          "Pebble.ver",
+          "Vesper.ver",
+          "SaffronUI.ver",
+          "AshlarUI.ver",
+          "Saffron.ver",
+          "Mallow.ver",
+          "VesperDB.ver",
+          "Linden.ver"
+        ]
+      ],
+      "ranked": [
+        "Pebble.ver",
+        "Vesper.ver",
+        "SaffronUI.ver",
+        "AshlarUI.ver",
+        "Saffron.ver",
+        "Mallow.ver",
+        "VesperDB.ver",
+        "Linden.ver"
+      ],
+      "elapsed_ms": 36.82125001796521,
+      "gold_count": 1,
+      "complete": 0,
+      "recall": 0.0,
+      "hit": 0,
+      "mrr": 0,
+      "ndcg": 0.0
+    },
+    {
+      "case": "h09",
+      "arm": "B",
+      "terms": [
+        "MallowKit: What version is stable there?"
+      ],
+      "hits": [
+        [
+          "MallowKit.ver",
+          "Mallow.ver",
+          "MallowKit.ret",
+          "MallowKit.roll",
+          "Mallow.roll",
+          "Mallow.ret",
+          "MallowKit.decision",
+          "SaffronUI.ver"
+        ]
+      ],
+      "ranked": [
+        "MallowKit.ver",
+        "Mallow.ver",
+        "MallowKit.ret",
+        "MallowKit.roll",
+        "Mallow.roll",
+        "Mallow.ret",
+        "MallowKit.decision",
+        "SaffronUI.ver"
+      ],
+      "elapsed_ms": 45.86483398452401,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h10",
+      "arm": "A",
+      "terms": [
+        "该项目的 rollback 文件叫什么？"
+      ],
+      "hits": [
+        [
+          "MallowKit.roll",
+          "Vesper.roll",
+          "AshlarUI.roll",
+          "SaffronUI.roll",
+          "Ashlar.roll",
+          "Pebble.roll",
+          "LindenUI.roll",
+          "Mallow.roll"
+        ]
+      ],
+      "ranked": [
+        "MallowKit.roll",
+        "Vesper.roll",
+        "AshlarUI.roll",
+        "SaffronUI.roll",
+        "Ashlar.roll",
+        "Pebble.roll",
+        "LindenUI.roll",
+        "Mallow.roll"
+      ],
+      "elapsed_ms": 27.660374995321035,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 0.2,
+      "ndcg": 0.38685280723454163
+    },
+    {
+      "case": "h10",
+      "arm": "B",
+      "terms": [
+        "Ashlar: 该项目的 rollback 文件叫什么？"
+      ],
+      "hits": [
+        [
+          "Ashlar.roll",
+          "AshlarUI.roll",
+          "Vesper.roll",
+          "MallowKit.roll",
+          "SaffronUI.roll",
+          "Ashlar.ver",
+          "Pebble.roll",
+          "Saffron.roll"
+        ]
+      ],
+      "ranked": [
+        "Ashlar.roll",
+        "AshlarUI.roll",
+        "Vesper.roll",
+        "MallowKit.roll",
+        "SaffronUI.roll",
+        "Ashlar.ver",
+        "Pebble.roll",
+        "Saffron.roll"
+      ],
+      "elapsed_ms": 42.29408400715329,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h10",
+      "arm": "D",
+      "terms": [
+        "Ashlar: 该项目的 rollback 文件叫什么？"
+      ],
+      "hits": [
+        [
+          "Ashlar.roll",
+          "AshlarUI.roll",
+          "Vesper.roll",
+          "MallowKit.roll",
+          "SaffronUI.roll",
+          "Ashlar.ver",
+          "Pebble.roll",
+          "Saffron.roll"
+        ]
+      ],
+      "ranked": [
+        "Ashlar.roll",
+        "AshlarUI.roll",
+        "Vesper.roll",
+        "MallowKit.roll",
+        "SaffronUI.roll",
+        "Ashlar.ver",
+        "Pebble.roll",
+        "Saffron.roll"
+      ],
+      "elapsed_ms": 44.88804200082086,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h11",
+      "arm": "B",
+      "terms": [
+        "AshlarUI: What is its approved checkpoint policy; what is its stable release?"
+      ],
+      "hits": [
+        [
+          "AshlarUI.ver",
+          "AshlarUI.decision",
+          "Ashlar.ver",
+          "AshlarUI.ret",
+          "AshlarUI.roll",
+          "SaffronUI.ver",
+          "Ashlar.roll",
+          "Ashlar.decision"
+        ]
+      ],
+      "ranked": [
+        "AshlarUI.ver",
+        "AshlarUI.decision",
+        "Ashlar.ver",
+        "AshlarUI.ret",
+        "AshlarUI.roll",
+        "SaffronUI.ver",
+        "Ashlar.roll",
+        "Ashlar.decision"
+      ],
+      "elapsed_ms": 71.6815409832634,
+      "gold_count": 2,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h11",
+      "arm": "D",
+      "terms": [
+        "AshlarUI: What is its approved checkpoint policy",
+        "AshlarUI: what is its stable release?"
+      ],
+      "hits": [
+        [
+          "AshlarUI.decision",
+          "AshlarUI.ver",
+          "AshlarUI.ret",
+          "AshlarUI.roll",
+          "Ashlar.decision",
+          "SaffronUI.decision",
+          "MallowKit.decision",
+          "LindenUI.decision"
+        ],
+        [
+          "AshlarUI.ver",
+          "Ashlar.ver",
+          "AshlarUI.ret",
+          "SaffronUI.ver",
+          "AshlarUI.roll",
+          "LindenUI.ver",
+          "AshlarUI.decision",
+          "Ashlar.roll"
+        ]
+      ],
+      "ranked": [
+        "AshlarUI.ver",
+        "AshlarUI.ret",
+        "AshlarUI.decision",
+        "AshlarUI.roll",
+        "Ashlar.ver",
+        "SaffronUI.ver",
+        "Ashlar.decision",
+        "SaffronUI.decision"
+      ],
+      "elapsed_ms": 85.72279100189917,
+      "gold_count": 2,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 0.9197207891481876
+    },
+    {
+      "case": "h11",
+      "arm": "A",
+      "terms": [
+        "What is its approved checkpoint policy; what is its stable release?"
+      ],
+      "hits": [
+        [
+          "MallowKit.decision",
+          "Vesper.decision",
+          "Vesper.ver",
+          "AshlarUI.decision",
+          "Pebble.ver",
+          "Mallow.ver",
+          "Saffron.ver",
+          "MallowKit.ver"
+        ]
+      ],
+      "ranked": [
+        "MallowKit.decision",
+        "Vesper.decision",
+        "Vesper.ver",
+        "AshlarUI.decision",
+        "Pebble.ver",
+        "Mallow.ver",
+        "Saffron.ver",
+        "MallowKit.ver"
+      ],
+      "elapsed_ms": 43.698790977941826,
+      "gold_count": 2,
+      "complete": 0,
+      "recall": 0.5,
+      "hit": 1,
+      "mrr": 0.25,
+      "ndcg": 0.2640681225725909
+    },
+    {
+      "case": "h12",
+      "arm": "D",
+      "terms": [
+        "Pebble: How many days does it retain traces?"
+      ],
+      "hits": [
+        [
+          "Pebble.ret",
+          "Pebble.ver",
+          "Pebble.roll",
+          "Vesper.ret",
+          "MallowKit.ret",
+          "VesperDB.ret",
+          "Ashlar.ret",
+          "Mallow.ret"
+        ]
+      ],
+      "ranked": [
+        "Pebble.ret",
+        "Pebble.ver",
+        "Pebble.roll",
+        "Vesper.ret",
+        "MallowKit.ret",
+        "VesperDB.ret",
+        "Ashlar.ret",
+        "Mallow.ret"
+      ],
+      "elapsed_ms": 44.27708298317157,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h12",
+      "arm": "A",
+      "terms": [
+        "How many days does it retain traces?"
+      ],
+      "hits": [
+        [
+          "Saffron.ret",
+          "Vesper.ret",
+          "Ashlar.ret",
+          "MallowKit.ret",
+          "SaffronUI.ret",
+          "Mallow.ret",
+          "AshlarUI.ret",
+          "Pebble.ret"
+        ]
+      ],
+      "ranked": [
+        "Saffron.ret",
+        "Vesper.ret",
+        "Ashlar.ret",
+        "MallowKit.ret",
+        "SaffronUI.ret",
+        "Mallow.ret",
+        "AshlarUI.ret",
+        "Pebble.ret"
+      ],
+      "elapsed_ms": 40.57633300544694,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 0.125,
+      "ndcg": 0.31546487678572877
+    },
+    {
+      "case": "h12",
+      "arm": "B",
+      "terms": [
+        "Pebble: How many days does it retain traces?"
+      ],
+      "hits": [
+        [
+          "Pebble.ret",
+          "Pebble.ver",
+          "Pebble.roll",
+          "Vesper.ret",
+          "MallowKit.ret",
+          "VesperDB.ret",
+          "Ashlar.ret",
+          "Mallow.ret"
+        ]
+      ],
+      "ranked": [
+        "Pebble.ret",
+        "Pebble.ver",
+        "Pebble.roll",
+        "Vesper.ret",
+        "MallowKit.ret",
+        "VesperDB.ret",
+        "Ashlar.ret",
+        "Mallow.ret"
+      ],
+      "elapsed_ms": 42.99962500226684,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h13",
+      "arm": "A",
+      "terms": [
+        "Switch to `LindenDB`: which version is stable?"
+      ],
+      "hits": [
+        [
+          "LindenDB.ver",
+          "Linden.ver",
+          "LindenUI.ver",
+          "LindenDB.ret",
+          "LindenDB.roll",
+          "VesperDB.ver",
+          "Linden.roll",
+          "LindenDB.decision"
+        ]
+      ],
+      "ranked": [
+        "LindenDB.ver",
+        "Linden.ver",
+        "LindenUI.ver",
+        "LindenDB.ret",
+        "LindenDB.roll",
+        "VesperDB.ver",
+        "Linden.roll",
+        "LindenDB.decision"
+      ],
+      "elapsed_ms": 42.64966701157391,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h13",
+      "arm": "B",
+      "terms": [
+        "Switch to `LindenDB`: which version is stable?"
+      ],
+      "hits": [
+        [
+          "LindenDB.ver",
+          "Linden.ver",
+          "LindenUI.ver",
+          "LindenDB.ret",
+          "LindenDB.roll",
+          "VesperDB.ver",
+          "Linden.roll",
+          "LindenDB.decision"
+        ]
+      ],
+      "ranked": [
+        "LindenDB.ver",
+        "Linden.ver",
+        "LindenUI.ver",
+        "LindenDB.ret",
+        "LindenDB.roll",
+        "VesperDB.ver",
+        "Linden.roll",
+        "LindenDB.decision"
+      ],
+      "elapsed_ms": 45.53445801138878,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h13",
+      "arm": "D",
+      "terms": [
+        "Switch to `LindenDB`: which version is stable?"
+      ],
+      "hits": [
+        [
+          "LindenDB.ver",
+          "Linden.ver",
+          "LindenUI.ver",
+          "LindenDB.ret",
+          "LindenDB.roll",
+          "VesperDB.ver",
+          "Linden.roll",
+          "LindenDB.decision"
+        ]
+      ],
+      "ranked": [
+        "LindenDB.ver",
+        "Linden.ver",
+        "LindenUI.ver",
+        "LindenDB.ret",
+        "LindenDB.roll",
+        "VesperDB.ver",
+        "Linden.roll",
+        "LindenDB.decision"
+      ],
+      "elapsed_ms": 43.60970901325345,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h14",
+      "arm": "B",
+      "terms": [
+        "换到 `VesperDB`，trace 保留多久？"
+      ],
+      "hits": [
+        [
+          "VesperDB.ret",
+          "Vesper.ret",
+          "LindenDB.ret",
+          "VesperDB.ver",
+          "VesperDB.roll",
+          "Pebble.ret",
+          "MallowKit.ret",
+          "SaffronUI.ret"
+        ]
+      ],
+      "ranked": [
+        "VesperDB.ret",
+        "Vesper.ret",
+        "LindenDB.ret",
+        "VesperDB.ver",
+        "VesperDB.roll",
+        "Pebble.ret",
+        "MallowKit.ret",
+        "SaffronUI.ret"
+      ],
+      "elapsed_ms": 44.877916981931776,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h14",
+      "arm": "D",
+      "terms": [
+        "换到 `VesperDB`，trace 保留多久？"
+      ],
+      "hits": [
+        [
+          "VesperDB.ret",
+          "Vesper.ret",
+          "LindenDB.ret",
+          "VesperDB.ver",
+          "VesperDB.roll",
+          "Pebble.ret",
+          "MallowKit.ret",
+          "SaffronUI.ret"
+        ]
+      ],
+      "ranked": [
+        "VesperDB.ret",
+        "Vesper.ret",
+        "LindenDB.ret",
+        "VesperDB.ver",
+        "VesperDB.roll",
+        "Pebble.ret",
+        "MallowKit.ret",
+        "SaffronUI.ret"
+      ],
+      "elapsed_ms": 45.17483300878666,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h14",
+      "arm": "A",
+      "terms": [
+        "换到 `VesperDB`，trace 保留多久？"
+      ],
+      "hits": [
+        [
+          "VesperDB.ret",
+          "Vesper.ret",
+          "LindenDB.ret",
+          "VesperDB.ver",
+          "VesperDB.roll",
+          "Pebble.ret",
+          "MallowKit.ret",
+          "SaffronUI.ret"
+        ]
+      ],
+      "ranked": [
+        "VesperDB.ret",
+        "Vesper.ret",
+        "LindenDB.ret",
+        "VesperDB.ver",
+        "VesperDB.roll",
+        "Pebble.ret",
+        "MallowKit.ret",
+        "SaffronUI.ret"
+      ],
+      "elapsed_ms": 45.850458001950756,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h15",
+      "arm": "D",
+      "terms": [
+        "Which file rolls back `LindenUI`?"
+      ],
+      "hits": [
+        [
+          "LindenUI.roll",
+          "Linden.roll",
+          "LindenDB.roll",
+          "AshlarUI.roll",
+          "SaffronUI.roll",
+          "Vesper.roll",
+          "LindenUI.ver",
+          "MallowKit.roll"
+        ]
+      ],
+      "ranked": [
+        "LindenUI.roll",
+        "Linden.roll",
+        "LindenDB.roll",
+        "AshlarUI.roll",
+        "SaffronUI.roll",
+        "Vesper.roll",
+        "LindenUI.ver",
+        "MallowKit.roll"
+      ],
+      "elapsed_ms": 44.03612497844733,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h15",
+      "arm": "A",
+      "terms": [
+        "Which file rolls back `LindenUI`?"
+      ],
+      "hits": [
+        [
+          "LindenUI.roll",
+          "Linden.roll",
+          "LindenDB.roll",
+          "AshlarUI.roll",
+          "SaffronUI.roll",
+          "Vesper.roll",
+          "LindenUI.ver",
+          "MallowKit.roll"
+        ]
+      ],
+      "ranked": [
+        "LindenUI.roll",
+        "Linden.roll",
+        "LindenDB.roll",
+        "AshlarUI.roll",
+        "SaffronUI.roll",
+        "Vesper.roll",
+        "LindenUI.ver",
+        "MallowKit.roll"
+      ],
+      "elapsed_ms": 44.0492500201799,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h15",
+      "arm": "B",
+      "terms": [
+        "Which file rolls back `LindenUI`?"
+      ],
+      "hits": [
+        [
+          "LindenUI.roll",
+          "Linden.roll",
+          "LindenDB.roll",
+          "AshlarUI.roll",
+          "SaffronUI.roll",
+          "Vesper.roll",
+          "LindenUI.ver",
+          "MallowKit.roll"
+        ]
+      ],
+      "ranked": [
+        "LindenUI.roll",
+        "Linden.roll",
+        "LindenDB.roll",
+        "AshlarUI.roll",
+        "SaffronUI.roll",
+        "Vesper.roll",
+        "LindenUI.ver",
+        "MallowKit.roll"
+      ],
+      "elapsed_ms": 43.47083400352858,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h16",
+      "arm": "A",
+      "terms": [
+        "For `Vesper`, what checkpoint policy did we adopt?"
+      ],
+      "hits": [
+        [
+          "Vesper.decision",
+          "VesperDB.decision",
+          "MallowKit.decision",
+          "AshlarUI.decision",
+          "SaffronUI.decision",
+          "Vesper.roll",
+          "Vesper.ret",
+          "LindenUI.decision"
+        ]
+      ],
+      "ranked": [
+        "Vesper.decision",
+        "VesperDB.decision",
+        "MallowKit.decision",
+        "AshlarUI.decision",
+        "SaffronUI.decision",
+        "Vesper.roll",
+        "Vesper.ret",
+        "LindenUI.decision"
+      ],
+      "elapsed_ms": 44.57499997806735,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h16",
+      "arm": "B",
+      "terms": [
+        "For `Vesper`, what checkpoint policy did we adopt?"
+      ],
+      "hits": [
+        [
+          "Vesper.decision",
+          "VesperDB.decision",
+          "MallowKit.decision",
+          "AshlarUI.decision",
+          "SaffronUI.decision",
+          "Vesper.roll",
+          "Vesper.ret",
+          "LindenUI.decision"
+        ]
+      ],
+      "ranked": [
+        "Vesper.decision",
+        "VesperDB.decision",
+        "MallowKit.decision",
+        "AshlarUI.decision",
+        "SaffronUI.decision",
+        "Vesper.roll",
+        "Vesper.ret",
+        "LindenUI.decision"
+      ],
+      "elapsed_ms": 44.211583997821435,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h16",
+      "arm": "D",
+      "terms": [
+        "For `Vesper`, what checkpoint policy did we adopt?"
+      ],
+      "hits": [
+        [
+          "Vesper.decision",
+          "VesperDB.decision",
+          "MallowKit.decision",
+          "AshlarUI.decision",
+          "SaffronUI.decision",
+          "Vesper.roll",
+          "Vesper.ret",
+          "LindenUI.decision"
+        ]
+      ],
+      "ranked": [
+        "Vesper.decision",
+        "VesperDB.decision",
+        "MallowKit.decision",
+        "AshlarUI.decision",
+        "SaffronUI.decision",
+        "Vesper.roll",
+        "Vesper.ret",
+        "LindenUI.decision"
+      ],
+      "elapsed_ms": 44.83525000978261,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h17",
+      "arm": "B",
+      "terms": [
+        "Check `Ashlar`: which version is stable?"
+      ],
+      "hits": [
+        [
+          "Ashlar.ver",
+          "AshlarUI.ver",
+          "SaffronUI.ver",
+          "Saffron.ver",
+          "Vesper.ver",
+          "Pebble.ver",
+          "VesperDB.ver",
+          "LindenUI.ver"
+        ]
+      ],
+      "ranked": [
+        "Ashlar.ver",
+        "AshlarUI.ver",
+        "SaffronUI.ver",
+        "Saffron.ver",
+        "Vesper.ver",
+        "Pebble.ver",
+        "VesperDB.ver",
+        "LindenUI.ver"
+      ],
+      "elapsed_ms": 43.52529099560343,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h17",
+      "arm": "D",
+      "terms": [
+        "Check `Ashlar`: which version is stable?"
+      ],
+      "hits": [
+        [
+          "Ashlar.ver",
+          "AshlarUI.ver",
+          "SaffronUI.ver",
+          "Saffron.ver",
+          "Vesper.ver",
+          "Pebble.ver",
+          "VesperDB.ver",
+          "LindenUI.ver"
+        ]
+      ],
+      "ranked": [
+        "Ashlar.ver",
+        "AshlarUI.ver",
+        "SaffronUI.ver",
+        "Saffron.ver",
+        "Vesper.ver",
+        "Pebble.ver",
+        "VesperDB.ver",
+        "LindenUI.ver"
+      ],
+      "elapsed_ms": 40.81233398756012,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h17",
+      "arm": "A",
+      "terms": [
+        "Check `Ashlar`: which version is stable?"
+      ],
+      "hits": [
+        [
+          "Ashlar.ver",
+          "AshlarUI.ver",
+          "SaffronUI.ver",
+          "Saffron.ver",
+          "Vesper.ver",
+          "Pebble.ver",
+          "VesperDB.ver",
+          "LindenUI.ver"
+        ]
+      ],
+      "ranked": [
+        "Ashlar.ver",
+        "AshlarUI.ver",
+        "SaffronUI.ver",
+        "Saffron.ver",
+        "Vesper.ver",
+        "Pebble.ver",
+        "VesperDB.ver",
+        "LindenUI.ver"
+      ],
+      "elapsed_ms": 40.25179200107232,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h18",
+      "arm": "D",
+      "terms": [
+        "How long are traces retained in `AshlarUI`?"
+      ],
+      "hits": [
+        [
+          "AshlarUI.ret",
+          "Ashlar.ret",
+          "SaffronUI.ret",
+          "LindenUI.ret",
+          "MallowKit.ret",
+          "Vesper.ret",
+          "AshlarUI.ver",
+          "Mallow.ret"
+        ]
+      ],
+      "ranked": [
+        "AshlarUI.ret",
+        "Ashlar.ret",
+        "SaffronUI.ret",
+        "LindenUI.ret",
+        "MallowKit.ret",
+        "Vesper.ret",
+        "AshlarUI.ver",
+        "Mallow.ret"
+      ],
+      "elapsed_ms": 40.35645900876261,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h18",
+      "arm": "A",
+      "terms": [
+        "How long are traces retained in `AshlarUI`?"
+      ],
+      "hits": [
+        [
+          "AshlarUI.ret",
+          "Ashlar.ret",
+          "SaffronUI.ret",
+          "LindenUI.ret",
+          "MallowKit.ret",
+          "Vesper.ret",
+          "AshlarUI.ver",
+          "Mallow.ret"
+        ]
+      ],
+      "ranked": [
+        "AshlarUI.ret",
+        "Ashlar.ret",
+        "SaffronUI.ret",
+        "LindenUI.ret",
+        "MallowKit.ret",
+        "Vesper.ret",
+        "AshlarUI.ver",
+        "Mallow.ret"
+      ],
+      "elapsed_ms": 40.96725000999868,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h18",
+      "arm": "B",
+      "terms": [
+        "How long are traces retained in `AshlarUI`?"
+      ],
+      "hits": [
+        [
+          "AshlarUI.ret",
+          "Ashlar.ret",
+          "SaffronUI.ret",
+          "LindenUI.ret",
+          "MallowKit.ret",
+          "Vesper.ret",
+          "AshlarUI.ver",
+          "Mallow.ret"
+        ]
+      ],
+      "ranked": [
+        "AshlarUI.ret",
+        "Ashlar.ret",
+        "SaffronUI.ret",
+        "LindenUI.ret",
+        "MallowKit.ret",
+        "Vesper.ret",
+        "AshlarUI.ver",
+        "Mallow.ret"
+      ],
+      "elapsed_ms": 40.016000013565645,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "case": "h19",
+      "arm": "A",
+      "terms": [
+        "Which rollback file and stable version are recorded for `SaffronUI`?"
+      ],
+      "hits": [
+        [
+          "SaffronUI.roll",
+          "Saffron.roll",
+          "SaffronUI.ver",
+          "AshlarUI.roll",
+          "LindenUI.roll",
+          "Vesper.roll",
+          "Pebble.roll",
+          "Ashlar.roll"
+        ]
+      ],
+      "ranked": [
+        "SaffronUI.roll",
+        "Saffron.roll",
+        "SaffronUI.ver",
+        "AshlarUI.roll",
+        "LindenUI.roll",
+        "Vesper.roll",
+        "Pebble.roll",
+        "Ashlar.roll"
+      ],
+      "elapsed_ms": 74.57975001307204,
+      "gold_count": 2,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 0.9197207891481876
+    },
+    {
+      "case": "h19",
+      "arm": "B",
+      "terms": [
+        "Which rollback file and stable version are recorded for `SaffronUI`?"
+      ],
+      "hits": [
+        [
+          "SaffronUI.roll",
+          "Saffron.roll",
+          "SaffronUI.ver",
+          "AshlarUI.roll",
+          "LindenUI.roll",
+          "Vesper.roll",
+          "Pebble.roll",
+          "Ashlar.roll"
+        ]
+      ],
+      "ranked": [
+        "SaffronUI.roll",
+        "Saffron.roll",
+        "SaffronUI.ver",
+        "AshlarUI.roll",
+        "LindenUI.roll",
+        "Vesper.roll",
+        "Pebble.roll",
+        "Ashlar.roll"
+      ],
+      "elapsed_ms": 73.68333300109953,
+      "gold_count": 2,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 0.9197207891481876
+    },
+    {
+      "case": "h19",
+      "arm": "D",
+      "terms": [
+        "Which rollback file and stable version are recorded for `SaffronUI`?"
+      ],
+      "hits": [
+        [
+          "SaffronUI.roll",
+          "Saffron.roll",
+          "SaffronUI.ver",
+          "AshlarUI.roll",
+          "LindenUI.roll",
+          "Vesper.roll",
+          "Pebble.roll",
+          "Ashlar.roll"
+        ]
+      ],
+      "ranked": [
+        "SaffronUI.roll",
+        "Saffron.roll",
+        "SaffronUI.ver",
+        "AshlarUI.roll",
+        "LindenUI.roll",
+        "Vesper.roll",
+        "Pebble.roll",
+        "Ashlar.roll"
+      ],
+      "elapsed_ms": 72.72199998260476,
+      "gold_count": 2,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 1.0,
+      "ndcg": 0.9197207891481876
+    },
+    {
+      "case": "h20",
+      "arm": "B",
+      "terms": [
+        "Which checkpoint policy applies to `Linden`?"
+      ],
+      "hits": [
+        [
+          "LindenUI.decision",
+          "Linden.decision",
+          "LindenDB.decision",
+          "Vesper.decision",
+          "MallowKit.decision",
+          "SaffronUI.decision",
+          "AshlarUI.decision",
+          "Mallow.decision"
+        ]
+      ],
+      "ranked": [
+        "LindenUI.decision",
+        "Linden.decision",
+        "LindenDB.decision",
+        "Vesper.decision",
+        "MallowKit.decision",
+        "SaffronUI.decision",
+        "AshlarUI.decision",
+        "Mallow.decision"
+      ],
+      "elapsed_ms": 45.31729200971313,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714575
+    },
+    {
+      "case": "h20",
+      "arm": "D",
+      "terms": [
+        "Which checkpoint policy applies to `Linden`?"
+      ],
+      "hits": [
+        [
+          "LindenUI.decision",
+          "Linden.decision",
+          "LindenDB.decision",
+          "Vesper.decision",
+          "MallowKit.decision",
+          "SaffronUI.decision",
+          "AshlarUI.decision",
+          "Mallow.decision"
+        ]
+      ],
+      "ranked": [
+        "LindenUI.decision",
+        "Linden.decision",
+        "LindenDB.decision",
+        "Vesper.decision",
+        "MallowKit.decision",
+        "SaffronUI.decision",
+        "AshlarUI.decision",
+        "Mallow.decision"
+      ],
+      "elapsed_ms": 41.82004198082723,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714575
+    },
+    {
+      "case": "h20",
+      "arm": "A",
+      "terms": [
+        "Which checkpoint policy applies to `Linden`?"
+      ],
+      "hits": [
+        [
+          "LindenUI.decision",
+          "Linden.decision",
+          "LindenDB.decision",
+          "Vesper.decision",
+          "MallowKit.decision",
+          "SaffronUI.decision",
+          "AshlarUI.decision",
+          "Mallow.decision"
+        ]
+      ],
+      "ranked": [
+        "LindenUI.decision",
+        "Linden.decision",
+        "LindenDB.decision",
+        "Vesper.decision",
+        "MallowKit.decision",
+        "SaffronUI.decision",
+        "AshlarUI.decision",
+        "Mallow.decision"
+      ],
+      "elapsed_ms": 44.27895799744874,
+      "gold_count": 1,
+      "complete": 1,
+      "recall": 1.0,
+      "hit": 1,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714575
+    },
+    {
+      "case": "h21",
+      "arm": "D",
+      "terms": [
+        "Linden: What is its license expiry date?"
+      ],
+      "hits": [
+        [
+          "Linden.ver",
+          "Linden.ret",
+          "LindenDB.ret",
+          "LindenDB.ver",
+          "LindenUI.ver",
+          "LindenUI.ret",
+          "Linden.roll",
+          "LindenDB.roll"
+        ]
+      ],
+      "ranked": [
+        "Linden.ver",
+        "Linden.ret",
+        "LindenDB.ret",
+        "LindenDB.ver",
+        "LindenUI.ver",
+        "LindenUI.ret",
+        "Linden.roll",
+        "LindenDB.roll"
+      ],
+      "elapsed_ms": 41.84770898427814,
+      "gold_count": 0,
+      "complete": null,
+      "recall": null,
+      "hit": null,
+      "mrr": null,
+      "ndcg": null
+    },
+    {
+      "case": "h21",
+      "arm": "A",
+      "terms": [
+        "What is its license expiry date?"
+      ],
+      "hits": [
+        [
+          "AshlarUI.ret",
+          "MallowKit.ret",
+          "Vesper.ret",
+          "VesperDB.ret",
+          "SaffronUI.ret",
+          "LindenUI.ret",
+          "Pebble.ret",
+          "Mallow.ret"
+        ]
+      ],
+      "ranked": [
+        "AshlarUI.ret",
+        "MallowKit.ret",
+        "Vesper.ret",
+        "VesperDB.ret",
+        "SaffronUI.ret",
+        "LindenUI.ret",
+        "Pebble.ret",
+        "Mallow.ret"
+      ],
+      "elapsed_ms": 28.81925000110641,
+      "gold_count": 0,
+      "complete": null,
+      "recall": null,
+      "hit": null,
+      "mrr": null,
+      "ndcg": null
+    },
+    {
+      "case": "h21",
+      "arm": "B",
+      "terms": [
+        "Linden: What is its license expiry date?"
+      ],
+      "hits": [
+        [
+          "Linden.ver",
+          "Linden.ret",
+          "LindenDB.ret",
+          "LindenDB.ver",
+          "LindenUI.ver",
+          "LindenUI.ret",
+          "Linden.roll",
+          "LindenDB.roll"
+        ]
+      ],
+      "ranked": [
+        "Linden.ver",
+        "Linden.ret",
+        "LindenDB.ret",
+        "LindenDB.ver",
+        "LindenUI.ver",
+        "LindenUI.ret",
+        "Linden.roll",
+        "LindenDB.roll"
+      ],
+      "elapsed_ms": 40.795749984681606,
+      "gold_count": 0,
+      "complete": null,
+      "recall": null,
+      "hit": null,
+      "mrr": null,
+      "ndcg": null
+    },
+    {
+      "case": "h22",
+      "arm": "A",
+      "terms": [
+        "Which one was agreed?"
+      ],
+      "hits": [
+        [
+          "SaffronUI.roll",
+          "LindenUI.roll",
+          "Vesper.roll",
+          "Linden.roll",
+          "AshlarUI.roll",
+          "MallowKit.roll",
+          "Saffron.roll",
+          "Mallow.roll"
+        ]
+      ],
+      "ranked": [
+        "SaffronUI.roll",
+        "LindenUI.roll",
+        "Vesper.roll",
+        "Linden.roll",
+        "AshlarUI.roll",
+        "MallowKit.roll",
+        "Saffron.roll",
+        "Mallow.roll"
+      ],
+      "elapsed_ms": 27.3701669939328,
+      "gold_count": 0,
+      "complete": null,
+      "recall": null,
+      "hit": null,
+      "mrr": null,
+      "ndcg": null
+    },
+    {
+      "case": "h22",
+      "arm": "B",
+      "terms": [
+        "Which one was agreed?"
+      ],
+      "hits": [
+        [
+          "SaffronUI.roll",
+          "LindenUI.roll",
+          "Vesper.roll",
+          "Linden.roll",
+          "AshlarUI.roll",
+          "MallowKit.roll",
+          "Saffron.roll",
+          "Mallow.roll"
+        ]
+      ],
+      "ranked": [
+        "SaffronUI.roll",
+        "LindenUI.roll",
+        "Vesper.roll",
+        "Linden.roll",
+        "AshlarUI.roll",
+        "MallowKit.roll",
+        "Saffron.roll",
+        "Mallow.roll"
+      ],
+      "elapsed_ms": 27.24266701261513,
+      "gold_count": 0,
+      "complete": null,
+      "recall": null,
+      "hit": null,
+      "mrr": null,
+      "ndcg": null
+    },
+    {
+      "case": "h22",
+      "arm": "D",
+      "terms": [
+        "Which one was agreed?"
+      ],
+      "hits": [
+        [
+          "SaffronUI.roll",
+          "LindenUI.roll",
+          "Vesper.roll",
+          "Linden.roll",
+          "AshlarUI.roll",
+          "MallowKit.roll",
+          "Saffron.roll",
+          "Mallow.roll"
+        ]
+      ],
+      "ranked": [
+        "SaffronUI.roll",
+        "LindenUI.roll",
+        "Vesper.roll",
+        "Linden.roll",
+        "AshlarUI.roll",
+        "MallowKit.roll",
+        "Saffron.roll",
+        "Mallow.roll"
+      ],
+      "elapsed_ms": 27.99566599423997,
+      "gold_count": 0,
+      "complete": null,
+      "recall": null,
+      "hit": null,
+      "mrr": null,
+      "ndcg": null
+    },
+    {
+      "case": "h23",
+      "arm": "B",
+      "terms": [
+        "Switch to another project: how long does it retain traces?"
+      ],
+      "hits": [
+        [
+          "MallowKit.ret",
+          "AshlarUI.ret",
+          "Vesper.ret",
+          "SaffronUI.ret",
+          "Saffron.ret",
+          "Pebble.ret",
+          "Mallow.ret",
+          "LindenUI.ret"
+        ]
+      ],
+      "ranked": [
+        "MallowKit.ret",
+        "AshlarUI.ret",
+        "Vesper.ret",
+        "SaffronUI.ret",
+        "Saffron.ret",
+        "Pebble.ret",
+        "Mallow.ret",
+        "LindenUI.ret"
+      ],
+      "elapsed_ms": 40.083416999550536,
+      "gold_count": 0,
+      "complete": null,
+      "recall": null,
+      "hit": null,
+      "mrr": null,
+      "ndcg": null
+    },
+    {
+      "case": "h23",
+      "arm": "D",
+      "terms": [
+        "Switch to another project: how long does it retain traces?"
+      ],
+      "hits": [
+        [
+          "MallowKit.ret",
+          "AshlarUI.ret",
+          "Vesper.ret",
+          "SaffronUI.ret",
+          "Saffron.ret",
+          "Pebble.ret",
+          "Mallow.ret",
+          "LindenUI.ret"
+        ]
+      ],
+      "ranked": [
+        "MallowKit.ret",
+        "AshlarUI.ret",
+        "Vesper.ret",
+        "SaffronUI.ret",
+        "Saffron.ret",
+        "Pebble.ret",
+        "Mallow.ret",
+        "LindenUI.ret"
+      ],
+      "elapsed_ms": 43.636957998387516,
+      "gold_count": 0,
+      "complete": null,
+      "recall": null,
+      "hit": null,
+      "mrr": null,
+      "ndcg": null
+    },
+    {
+      "case": "h23",
+      "arm": "A",
+      "terms": [
+        "Switch to another project: how long does it retain traces?"
+      ],
+      "hits": [
+        [
+          "MallowKit.ret",
+          "AshlarUI.ret",
+          "Vesper.ret",
+          "SaffronUI.ret",
+          "Saffron.ret",
+          "Pebble.ret",
+          "Mallow.ret",
+          "LindenUI.ret"
+        ]
+      ],
+      "ranked": [
+        "MallowKit.ret",
+        "AshlarUI.ret",
+        "Vesper.ret",
+        "SaffronUI.ret",
+        "Saffron.ret",
+        "Pebble.ret",
+        "Mallow.ret",
+        "LindenUI.ret"
+      ],
+      "elapsed_ms": 100.02424998674542,
+      "gold_count": 0,
+      "complete": null,
+      "recall": null,
+      "hit": null,
+      "mrr": null,
+      "ndcg": null
+    },
+    {
+      "case": "h24",
+      "arm": "D",
+      "terms": [
+        "它是哪一个版本？"
+      ],
+      "hits": [
+        [
+          "LindenUI.ver",
+          "SaffronUI.ver",
+          "Linden.ver",
+          "Pebble.ver",
+          "Vesper.ver",
+          "AshlarUI.ver",
+          "Saffron.ver",
+          "MallowKit.ver"
+        ]
+      ],
+      "ranked": [
+        "LindenUI.ver",
+        "SaffronUI.ver",
+        "Linden.ver",
+        "Pebble.ver",
+        "Vesper.ver",
+        "AshlarUI.ver",
+        "Saffron.ver",
+        "MallowKit.ver"
+      ],
+      "elapsed_ms": 28.949791012564674,
+      "gold_count": 0,
+      "complete": null,
+      "recall": null,
+      "hit": null,
+      "mrr": null,
+      "ndcg": null
+    },
+    {
+      "case": "h24",
+      "arm": "A",
+      "terms": [
+        "它是哪一个版本？"
+      ],
+      "hits": [
+        [
+          "LindenUI.ver",
+          "SaffronUI.ver",
+          "Linden.ver",
+          "Pebble.ver",
+          "Vesper.ver",
+          "AshlarUI.ver",
+          "Saffron.ver",
+          "MallowKit.ver"
+        ]
+      ],
+      "ranked": [
+        "LindenUI.ver",
+        "SaffronUI.ver",
+        "Linden.ver",
+        "Pebble.ver",
+        "Vesper.ver",
+        "AshlarUI.ver",
+        "Saffron.ver",
+        "MallowKit.ver"
+      ],
+      "elapsed_ms": 30.527458002325147,
+      "gold_count": 0,
+      "complete": null,
+      "recall": null,
+      "hit": null,
+      "mrr": null,
+      "ndcg": null
+    },
+    {
+      "case": "h24",
+      "arm": "B",
+      "terms": [
+        "它是哪一个版本？"
+      ],
+      "hits": [
+        [
+          "LindenUI.ver",
+          "SaffronUI.ver",
+          "Linden.ver",
+          "Pebble.ver",
+          "Vesper.ver",
+          "AshlarUI.ver",
+          "Saffron.ver",
+          "MallowKit.ver"
+        ]
+      ],
+      "ranked": [
+        "LindenUI.ver",
+        "SaffronUI.ver",
+        "Linden.ver",
+        "Pebble.ver",
+        "Vesper.ver",
+        "AshlarUI.ver",
+        "Saffron.ver",
+        "MallowKit.ver"
+      ],
+      "elapsed_ms": 37.89241600316018,
+      "gold_count": 0,
+      "complete": null,
+      "recall": null,
+      "hit": null,
+      "mrr": null,
+      "ndcg": null
+    },
+    {
+      "case": "h25",
+      "arm": "A",
+      "terms": [
+        "另一个新项目的主要负责人是谁？"
+      ],
+      "hits": [
+        [
+          "Vesper.roll",
+          "SaffronUI.roll",
+          "Linden.roll",
+          "LindenDB.roll",
+          "LindenUI.roll",
+          "MallowKit.roll",
+          "VesperDB.roll",
+          "MallowKit.ver"
+        ]
+      ],
+      "ranked": [
+        "Vesper.roll",
+        "SaffronUI.roll",
+        "Linden.roll",
+        "LindenDB.roll",
+        "LindenUI.roll",
+        "MallowKit.roll",
+        "VesperDB.roll",
+        "MallowKit.ver"
+      ],
+      "elapsed_ms": 47.763582988409325,
+      "gold_count": 0,
+      "complete": null,
+      "recall": null,
+      "hit": null,
+      "mrr": null,
+      "ndcg": null
+    },
+    {
+      "case": "h25",
+      "arm": "B",
+      "terms": [
+        "另一个新项目的主要负责人是谁？"
+      ],
+      "hits": [
+        [
+          "Vesper.roll",
+          "SaffronUI.roll",
+          "Linden.roll",
+          "LindenDB.roll",
+          "LindenUI.roll",
+          "MallowKit.roll",
+          "VesperDB.roll",
+          "MallowKit.ver"
+        ]
+      ],
+      "ranked": [
+        "Vesper.roll",
+        "SaffronUI.roll",
+        "Linden.roll",
+        "LindenDB.roll",
+        "LindenUI.roll",
+        "MallowKit.roll",
+        "VesperDB.roll",
+        "MallowKit.ver"
+      ],
+      "elapsed_ms": 47.239666018867865,
+      "gold_count": 0,
+      "complete": null,
+      "recall": null,
+      "hit": null,
+      "mrr": null,
+      "ndcg": null
+    },
+    {
+      "case": "h25",
+      "arm": "D",
+      "terms": [
+        "另一个新项目的主要负责人是谁？"
+      ],
+      "hits": [
+        [
+          "Vesper.roll",
+          "SaffronUI.roll",
+          "Linden.roll",
+          "LindenDB.roll",
+          "LindenUI.roll",
+          "MallowKit.roll",
+          "VesperDB.roll",
+          "MallowKit.ver"
+        ]
+      ],
+      "ranked": [
+        "Vesper.roll",
+        "SaffronUI.roll",
+        "Linden.roll",
+        "LindenDB.roll",
+        "LindenUI.roll",
+        "MallowKit.roll",
+        "VesperDB.roll",
+        "MallowKit.ver"
+      ],
+      "elapsed_ms": 40.98604200407863,
+      "gold_count": 0,
+      "complete": null,
+      "recall": null,
+      "hit": null,
+      "mrr": null,
+      "ndcg": null
+    },
+    {
+      "case": "h26",
+      "arm": "B",
+      "terms": [
+        "Pebble: Which signing ceremony was agreed for it?"
+      ],
+      "hits": [
+        [
+          "Pebble.ver",
+          "Pebble.roll",
+          "Pebble.ret",
+          "Pebble.decision",
+          "Mallow.ver",
+          "Mallow.roll",
+          "MallowKit.ver",
+          "LindenDB.roll"
+        ]
+      ],
+      "ranked": [
+        "Pebble.ver",
+        "Pebble.roll",
+        "Pebble.ret",
+        "Pebble.decision",
+        "Mallow.ver",
+        "Mallow.roll",
+        "MallowKit.ver",
+        "LindenDB.roll"
+      ],
+      "elapsed_ms": 46.940375003032386,
+      "gold_count": 0,
+      "complete": null,
+      "recall": null,
+      "hit": null,
+      "mrr": null,
+      "ndcg": null
+    },
+    {
+      "case": "h26",
+      "arm": "D",
+      "terms": [
+        "Pebble: Which signing ceremony was agreed for it?"
+      ],
+      "hits": [
+        [
+          "Pebble.ver",
+          "Pebble.roll",
+          "Pebble.ret",
+          "Pebble.decision",
+          "Mallow.ver",
+          "Mallow.roll",
+          "MallowKit.ver",
+          "LindenDB.roll"
+        ]
+      ],
+      "ranked": [
+        "Pebble.ver",
+        "Pebble.roll",
+        "Pebble.ret",
+        "Pebble.decision",
+        "Mallow.ver",
+        "Mallow.roll",
+        "MallowKit.ver",
+        "LindenDB.roll"
+      ],
+      "elapsed_ms": 43.458833009935915,
+      "gold_count": 0,
+      "complete": null,
+      "recall": null,
+      "hit": null,
+      "mrr": null,
+      "ndcg": null
+    },
+    {
+      "case": "h26",
+      "arm": "A",
+      "terms": [
+        "Which signing ceremony was agreed for it?"
+      ],
+      "hits": [
+        [
+          "Linden.roll",
+          "SaffronUI.roll",
+          "Saffron.roll",
+          "MallowKit.roll",
+          "LindenUI.roll",
+          "LindenDB.roll",
+          "Mallow.roll",
+          "Saffron.ver"
+        ]
+      ],
+      "ranked": [
+        "Linden.roll",
+        "SaffronUI.roll",
+        "Saffron.roll",
+        "MallowKit.roll",
+        "LindenUI.roll",
+        "LindenDB.roll",
+        "Mallow.roll",
+        "Saffron.ver"
+      ],
+      "elapsed_ms": 41.55616700882092,
+      "gold_count": 0,
+      "complete": null,
+      "recall": null,
+      "hit": null,
+      "mrr": null,
+      "ndcg": null
+    }
+  ]
+}
