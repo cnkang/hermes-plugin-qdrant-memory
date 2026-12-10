@@ -449,7 +449,7 @@ def test_offline_health_refuses_junction_profile(tmp_path):
 
     target, alias = tmp_path / "target", tmp_path / "alias"
     target.mkdir()
-    (target / "qdrant-memory.json").write_text("{}")
+    (target / "qdrant-memory.json").write_text('{"qdrant":{"mode":"embedded"}}')
     _junction(alias, target)
     try:
         assert offline_report(alias)["status"] == "blocked"

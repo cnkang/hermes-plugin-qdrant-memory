@@ -15,8 +15,26 @@ from qdrant_memory import cli, standalone
     ("contents", "status", "configured", "code"),
     [
         (None, "degraded", "not_run", 0),
-        ("{}", "configured", "pass", 0),
-        ('{"qdrant":{"mode":"cloud","api_key_env":"SYNTH_PRIVATE_NAME"}}', "configured", "pass", 0),
+        ("{}", "degraded", "not_run", 0),
+        ('{"unknown": 1}', "degraded", "not_run", 0),
+        ('{"qdrant":{"unused":1}}', "degraded", "not_run", 0),
+        ('{"qdrant":{"mode":"embedded"}}', "configured", "pass", 0),
+        ('{"qdrant":{"path":[]}}', "blocked", "fail", 1),
+        ('{"qdrant":{"path":1}}', "blocked", "fail", 1),
+        ('{"qdrant":{"path":{}}}', "blocked", "fail", 1),
+        ('{"qdrant":{"mode":"server","url":"file:///data"}}', "blocked", "fail", 1),
+        ('{"qdrant":{"mode":"cloud","url":"http://example.test"}}', "blocked", "fail", 1),
+        ('{"qdrant":{"mode":"server","url":"http://user@localhost"}}', "blocked", "fail", 1),
+        ('{"qdrant":{"mode":"server","url":"http://"}}', "blocked", "fail", 1),
+        ('{"qdrant":{"mode":"server","url":"http://bad host"}}', "blocked", "fail", 1),
+        ('{"qdrant":{"mode":"server","url":"http://localhost:zzz"}}', "blocked", "fail", 1),
+        ('{"qdrant":{"mode":"server","url":"https://example.test:6333"}}', "configured", "pass", 0),
+        (
+            '{"qdrant":{"mode":"cloud","api_key_env":"SYNTH_PRIVATE_NAME"}}',
+            "degraded",
+            "not_run",
+            0,
+        ),
         ('{"schema_version":28374}', "blocked", "fail", 1),
         ('{"SYNTH_PRIVATE_NAME":', "blocked", "fail", 1),
         ('{"embedding":[]}', "blocked", "fail", 1),
@@ -67,12 +85,15 @@ def test_health_rejects_nonregular_sidecar(tmp_path):
 
 def test_health_explicitly_disables_secret_resolution(tmp_path):
     """Never read scoped credentials to provide an offline assessment."""
-    (tmp_path / "qdrant-memory.json").write_text("{}")
+    (tmp_path / "qdrant-memory.json").write_text('{"qdrant":{"mode":"embedded"}}')
     calls = []
 
     def probe(home, *, resolve_secrets, json_reader):
-        assert json_reader(None) == {}
+        from qdrant_memory.config import validated_settings
+
+        cfg = validated_settings(json_reader(None))
         calls.append((home, resolve_secrets))
+        return cfg
 
     result = cli.run(
         argparse.Namespace(qdrant_command="health"), home=tmp_path, config_loader=probe
@@ -98,7 +119,9 @@ def test_health_rejects_changed_snapshot(tmp_path):
         alt = home / "other"
         alt.write_text("{}")
         alt.replace(path)
-        assert json_reader(path) == {}
+        from qdrant_memory.config import validated_settings
+
+        return validated_settings(json_reader(path))
 
     assert (
         cli.run(argparse.Namespace(qdrant_command="health"), home=tmp_path, config_loader=replace)[
@@ -110,7 +133,7 @@ def test_health_rejects_changed_snapshot(tmp_path):
 
 def test_health_missing_snapshot_cannot_validate_defaults(tmp_path):
     """A loader that fell back to defaults must not report configured."""
-    (tmp_path / "qdrant-memory.json").write_text("{}")
+    (tmp_path / "qdrant-memory.json").write_text('{"qdrant":{"mode":"embedded"}}')
     result = cli.run(
         argparse.Namespace(qdrant_command="health"),
         home=tmp_path,
@@ -121,7 +144,7 @@ def test_health_missing_snapshot_cannot_validate_defaults(tmp_path):
 
 def test_health_compares_timestamps_within_same_stat_surface(tmp_path, monkeypatch):
     """Identical file identity need not mean identical path/handle change timestamps."""
-    (tmp_path / "qdrant-memory.json").write_text("{}")
+    (tmp_path / "qdrant-memory.json").write_text('{"qdrant":{"mode":"embedded"}}')
     original = os.fstat
 
     def handle_stat(fd):
@@ -138,3 +161,53 @@ def test_health_compares_timestamps_within_same_stat_surface(tmp_path, monkeypat
         cli.run(argparse.Namespace(qdrant_command="health"), home=tmp_path)["status"]
         == "configured"
     )
+
+
+@pytest.mark.parametrize("invalid", [None, {}, [], {"schema_version": 1}])
+def test_health_rejects_invalid_loader_return(tmp_path, invalid):
+    """Consuming a snapshot alone is not evidence of valid configuration."""
+    (tmp_path / "qdrant-memory.json").write_text('{"qdrant":{"mode":"embedded"}}')
+
+    def loader(home, *, resolve_secrets, json_reader):
+        json_reader(None)
+        return invalid
+
+    assert (
+        cli.run(argparse.Namespace(qdrant_command="health"), home=tmp_path, config_loader=loader)[
+            "status"
+        ]
+        == "blocked"
+    )
+
+
+def test_health_converts_cache_expand_failure_to_redacted_block(tmp_path, monkeypatch):
+    """An unavailable home expansion must not escape the health JSON contract."""
+    from pathlib import Path
+
+    from qdrant_memory.local_model import DIMENSIONS, MODEL_NAME
+
+    cache = "~SYNTH_PRIVATE_NAME/cache"
+    (tmp_path / "qdrant-memory.json").write_text(
+        json.dumps(
+            {
+                "embedding": {
+                    "provider": "fastembed",
+                    "model": MODEL_NAME,
+                    "dimensions": DIMENSIONS,
+                    "model_cache_dir": cache,
+                }
+            }
+        )
+    )
+    expand = Path.expanduser
+
+    def expanduser(path):
+        if path.as_posix() == cache:
+            raise RuntimeError("SYNTH_PRIVATE_NAME")
+        return expand(path)
+
+    monkeypatch.setattr(Path, "expanduser", expanduser)
+    report = cli.run(argparse.Namespace(qdrant_command="health"), home=tmp_path)
+    assert report["status"] == "blocked"
+    assert report["ok"] is False
+    assert "SYNTH_PRIVATE_NAME" not in json.dumps(report)
