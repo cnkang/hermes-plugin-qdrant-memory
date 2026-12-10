@@ -421,7 +421,7 @@ def rescore(dataset_path, report_path, out_path):
     updated["precision"] = updated["admission_precision"]
     updated["positive_case_recall"] = updated["admission_recall"]
     out_path.write_text(
-        json.dumps(updated, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8"
+        json.dumps(updated, indent=2, ensure_ascii=True, default=str) + "\n", encoding="utf-8"
     )
     return 0 if status == "COMPLETE" else 1
 
@@ -447,7 +447,7 @@ def usage_from_response(response):
 def write_receipt(stream, event, **values):
     """Commit a UTF-8 JSON record to disk before doing anything fallible downstream."""
     if stream is not None:
-        stream.write(json.dumps({"event": event, **values}, ensure_ascii=False) + "\n")
+        stream.write(json.dumps({"event": event, **values}, ensure_ascii=True) + "\n")
         stream.flush()
         os.fsync(stream.fileno())
 
@@ -735,7 +735,7 @@ def main(argv=None):
                 row["rows"] = export_rows(case, row["rows"])
             report["rows_withheld"] = withheld
             report["latency_method"] += "; includes durable result receipt"
-        text = json.dumps(report, indent=2, ensure_ascii=False, default=str)
+        text = json.dumps(report, indent=2, ensure_ascii=True, default=str)
         if args.output:
             args.output.write_text(text + "\n", encoding="utf-8")
         else:
