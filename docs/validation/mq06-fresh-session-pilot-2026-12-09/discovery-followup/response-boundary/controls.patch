@@ -1,0 +1,78 @@
+--- request-probe.py
++++ response-probe.py
+@@ -7,7 +7,8 @@
+ host, out = Path(sys.argv[1]),Path(sys.argv[2])
+ fixture=json.loads((be.ROOT / "docs/validation/mq06-fresh-session-pilot-2026-12-09/scenario.json").read_text())
+ report={"host":be.revision(host),"runtime":be.revision(be.ROOT),"inference":"NOT RUN, inert localhost endpoint","arms":{}}
+-for eager in (False,True):
++for mode in ("valid_call","empty"):
++    eager=True
+     obs=[]
+     class Capture(BaseHTTPRequestHandler):
+         def log_message(self,*a): pass
+@@ -23,24 +24,55 @@
+             if self.path.endswith("/show"):return self.reply(200,{"model_info":{"qwen3.context_length":65536},"capabilities":["completion","tools"]})
+             if "messages" not in req: return self.reply(400,{"error":"Not implemented by capture endpoint"})
+             schemas=req.get("tools",[]); names=[t.get("function",t).get("name") for t in schemas]
+-            obs.append({"path":self.path,"tool_names":names,"schemas_digest":be.fingerprint(schemas),"memory_schemas":[t for n,t in zip(names,schemas) if n and "qdrant_memory_" in n],"pointers":[t for n,t in zip(names,schemas) if n in ("tool_search","tool_call")]})
+-            if self.path.endswith("/api/chat"):
+-                return self.reply(200,{"model":req.get("model"),"message":{"role":"assistant","content":"Observer."},"done":True,"done_reason":"stop"})
+-            obj={"id":"chatcmpl-capture-only","object":"chat.completion","created":1,"model":req.get("model","observer"),"choices":[{"index":0,"message":{"role":"assistant","content":"Observer."},"finish_reason":"stop"}]}
++            # Only retain shape and synthetic receipt flags, never prompt, output or reasoning text.
++            tool_msgs=[m for m in req["messages"] if m.get("role")=="tool"]
++            history=" ".join(str(m.get("content","")) for m in tool_msgs)
++            receipt=any(m.get("tool_call_id")=="call_known" and known in str(m.get("content",""))
++                        and fixture["value"] in str(m.get("content","")) for m in tool_msgs)
++            if self.path != "/v1/chat/completions":
++                return self.reply(400,{"error":"unexpected model protocol"})
++            call=mode=="valid_call" and not obs
++            finish="tool_calls" if call else "stop"
++            value=fixture["value"] if mode=="valid_call" and receipt else ""
++            fn={"name":"mcp__qmem__qdrant_memory_search","arguments":json.dumps({"query":"Project Bracken Lantern release-tracking label"})}
++            msg={"role":"assistant","content":None if call else value}
++            if call:msg["tool_calls"]=[{"id":"call_known","type":"function","function":fn}]
++            event={"path":self.path,"stream":bool(req.get("stream")), "direct_search_schema":fn["name"] in names,
++                   "inbound_tool_result_count":len(tool_msgs),"runtime_receipt_in_request":receipt,
++                   "foreign_result_in_request":foreign in history or be.FOREIGN_TEXT in history,
++                   "outbound":{"finish_reason":finish,"content_chars":len(value),"reasoning_present":False,"tool_call_count":int(call)}}
++            obs.append(event)
++            obj={"id":"chatcmpl-control","object":"chat.completion","created":1,"model":req.get("model"),"choices":[{"index":0,"message":msg,"finish_reason":finish}]}
+             if req.get("stream"):
+-                chunk={"id":"chatcmpl-capture-only","object":"chat.completion.chunk","created":1,"model":obj["model"],"choices":[{"index":0,"delta":{"role":"assistant","content":"Observer."},"finish_reason":"stop"}]}
+-                return self.reply(200,("data: "+json.dumps(chunk)+"\n\ndata: [DONE]\n\n").encode(),"text/event-stream")
++                delta=dict(msg)
++                if call:delta["tool_calls"]=[dict(msg["tool_calls"][0],index=0)]
++                def chunk(d,f):
++                    return {"id":obj["id"],"object":"chat.completion.chunk","created":1,"model":obj["model"],"choices":[{"index":0,"delta":d,"finish_reason":f}]}
++                frames=[chunk(delta,None),chunk({},finish)]
++                return self.reply(200,("".join("data: "+json.dumps(x)+"\n\n" for x in frames)+"data: [DONE]\n\n").encode(),"text/event-stream")
+             self.reply(200,obj)
+     with ThreadingHTTPServer(("127.0.0.1",0),Capture) as server, tempfile.TemporaryDirectory(prefix="mq6-wire-",dir="/tmp") as tmp, be.bypass_fixture_proxy(), be.fixture_embeddings("") as (url,_):
+         thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+         try:
+             root=Path(tmp); dest=root/"memory";profile=root/"hermes"
+-            be.seed_storage(dest,be.runtime_config(dest,url),{})
+-            args=SimpleNamespace(model="audit-qwen3-8b-yarn:64k",context=65536,host=host,skill_mode="none",eager_tools=eager,budget=16,max_turns=1)
++            ids,foreign = be.seed_storage(dest,be.runtime_config(dest,url),{"known":f"Project Bracken Lantern release-tracking label: {fixture['value']}."})
++            known=ids["known"]
++            before=be.snapshot(dest,"")
++            args=SimpleNamespace(model="audit-qwen3-8b-yarn:64k",context=65536,host=host,skill_mode="none",eager_tools=eager,budget=65,max_turns=4)
+             be.configure_host(args,root,profile,dest)
+             f=profile/"config.yaml";cfg=json.loads(f.read_text());cfg["model"]["base_url"]=f"http://127.0.0.1:{server.server_port}/v1";f.write_text(json.dumps(cfg))
+-            result=be.hermes_chat(args,root,profile,fixture["write"],be.host_environment(root,profile,None))
++            result=be.hermes_chat(args,root,profile,fixture["recall"],be.host_environment(root,profile,None))
+             events,error=be.read_mcp_trace(root/"mcp-trace.ndjson")
+-            report["arms"]["eager" if eager else "default"]={"requests":obs,"host_exit_code":result.exit_code,"diagnostic":be.host_diagnostic(result),"catalog_events":events,"audit_error":error}
++            after,err=be.final_snapshot(dest,"",result.gateway_stopped)
++            host_trace=be.trace_evidence(result.stdout,{"known":known},foreign,fixture["query_terms"])
++            answer=be.parse_stream(result.stdout)["text"]
++            import re
++            log=(profile/"logs/agent.log").read_text(errors="replace")
++            reason=re.findall(r"Turn ended: reason=(\w+)",log)
++            report["arms"][mode]={"wire":obs,"host_exit":result.exit_code,"host_end_reason":reason[-1] if reason else None,
++                "host_answer_exact":answer.strip().casefold()==fixture["value"].casefold(),"discovery_dispatch":events,
++                "host_delivered":host_trace["delivered"],"host_scope_leak":host_trace["scope_leak"],
++                "backend_audit_incomplete":error,"snapshot_error":err,
++                "scope_state_unchanged":bool(after and after["payloads"]==before["payloads"] and after["foreign"]==before["foreign"])}
+             out.write_text(json.dumps(report,indent=2)+"\n")
+         finally: server.shutdown();thread.join()

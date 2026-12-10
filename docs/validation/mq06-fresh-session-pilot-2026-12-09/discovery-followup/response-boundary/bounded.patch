@@ -1,0 +1,63 @@
+--- response-probe.py
++++ bounded-probe.py
+@@ -6,8 +6,8 @@
+ import behavior_evidence as be
+ host, out = Path(sys.argv[1]),Path(sys.argv[2])
+ fixture=json.loads((be.ROOT / "docs/validation/mq06-fresh-session-pilot-2026-12-09/scenario.json").read_text())
+-report={"host":be.revision(host),"runtime":be.revision(be.ROOT),"inference":"NOT RUN, inert localhost endpoint","arms":{}}
+-for mode in ("valid_call","empty"):
++report={"host":be.revision(host),"runtime":be.revision(be.ROOT),"inference":"one bounded local OpenAI-compatible request; subsequent replies are inert","arms":{}}
++for mode in ("bounded_live",):
+     eager=True
+     obs=[]
+     class Capture(BaseHTTPRequestHandler):
+@@ -31,9 +31,47 @@
+                         and fixture["value"] in str(m.get("content","")) for m in tool_msgs)
+             if self.path != "/v1/chat/completions":
+                 return self.reply(400,{"error":"unexpected model protocol"})
+-            call=mode=="valid_call" and not obs
++            fn_name="mcp__qmem__qdrant_memory_search"
++            if not obs:
++                # Emit only field counts before Hermes sees the same chunk bytes.
++                import urllib.request, os
++                from collections import Counter
++                alias=os.environ["BOUND_TEST_MODEL"]
++                req["model"]=alias
++                req.pop("max_completion_tokens",None)
++                req["max_tokens"]=128
++                if not req.get("stream"):raise ValueError("expected streamed chat completions")
++                payload=json.dumps(req).encode()
++                post=urllib.request.Request("http://127.0.0.1:11434/v1/chat/completions",data=payload,headers={"Content-Type":"application/json"})
++                with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(post, timeout=60) as rr:
++                    raw=rr.read(2**19+1)
++                if len(raw)>2**19: raise ValueError("response over evidence bound")
++                frames=[json.loads(x[6:]) for x in raw.splitlines() if x.startswith(b"data: ") and x!=b"data: [DONE]"]
++                count=Counter()
++                finishes=[]
++                for frame in frames:
++                    for choice in frame.get("choices",[]):
++                        delta=choice.get("delta",{})
++                        for key in ("content","reasoning","reasoning_content","thinking"):
++                            val=delta.get(key)
++                            if isinstance(val,str):count[key+"_chars"]+=len(val)
++                        for item in delta.get("tool_calls",[]):
++                            count["tool_call_deltas"]+=1
++                            if item.get("function",{}).get("name")== "mcp__qmem__qdrant_memory_search":count["scoped_search_names"]+=1
++                        if choice.get("finish_reason") is not None:finishes.append(choice["finish_reason"])
++                with urllib.request.urlopen("http://127.0.0.1:11434/api/ps",timeout=5) as rr:
++                    runs=[m for m in json.load(rr)["models"] if m["name"]==alias]
++                if len(runs)!=1:raise ValueError("cannot verify runner")
++                obs.append({"real":True,"path":self.path,"direct_search_schema":fn_name in names,
++                    "provider_deltas":dict(count),"finish_reasons":finishes,"frames":len(frames),
++                    "effective_context":runs[0]["context_length"],"model_digest":runs[0]["digest"],
++                    "server_cap_output_tokens":128,"schema_digest":be.fingerprint(schemas),"stream":True})
++                return self.reply(200,raw,"text/event-stream")
++            if len(obs)>=2:return self.reply(400,{"error":"single diagnostic complete"})
++            # Terminal sentinel is not model output and must never count as task success.
++            call=False
+             finish="tool_calls" if call else "stop"
+-            value=fixture["value"] if mode=="valid_call" and receipt else ""
++            value="Boundary probe ended."
+             fn={"name":"mcp__qmem__qdrant_memory_search","arguments":json.dumps({"query":"Project Bracken Lantern release-tracking label"})}
+             msg={"role":"assistant","content":None if call else value}
+             if call:msg["tool_calls"]=[{"id":"call_known","type":"function","function":fn}]

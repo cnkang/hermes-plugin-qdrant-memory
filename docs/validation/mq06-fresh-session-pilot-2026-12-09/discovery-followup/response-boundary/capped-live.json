@@ -1,0 +1,61 @@
+{
+  "host": "6242671083e953d57b6fa5eb2a7d919773503ae8",
+  "runtime": "094ed499cfcf66b8468c20f186fac096461b07eb",
+  "inference": "one bounded local OpenAI-compatible request; subsequent replies are inert",
+  "arms": {
+    "bounded_live": {
+      "wire": [
+        {
+          "real": true,
+          "path": "/v1/chat/completions",
+          "direct_search_schema": true,
+          "provider_deltas": {
+            "content_chars": 0
+          },
+          "finish_reasons": [
+            "stop"
+          ],
+          "frames": 3,
+          "effective_context": 8192,
+          "model_digest": "a0c9733e10f953f35682cb3d7c3115eec7094a71433b91e992a5459fa5df0178",
+          "server_cap_output_tokens": 128,
+          "schema_digest": "4c96c9f8ea70bf9ea7cf333e2610725aca5ad3cd03e88f7ecd1527725daf4e22",
+          "stream": true
+        },
+        {
+          "path": "/v1/chat/completions",
+          "stream": true,
+          "direct_search_schema": true,
+          "inbound_tool_result_count": 0,
+          "runtime_receipt_in_request": false,
+          "foreign_result_in_request": false,
+          "outbound": {
+            "finish_reason": "stop",
+            "content_chars": 21,
+            "reasoning_present": false,
+            "tool_call_count": 0
+          }
+        }
+      ],
+      "host_exit": 0,
+      "host_end_reason": "text_response",
+      "host_answer_exact": false,
+      "discovery_dispatch": [
+        {
+          "event": "list_tools",
+          "tools": [
+            "qdrant_memory_search",
+            "qdrant_memory_add",
+            "qdrant_memory_update",
+            "qdrant_memory_delete"
+          ]
+        }
+      ],
+      "host_delivered": [],
+      "host_scope_leak": false,
+      "backend_audit_incomplete": false,
+      "snapshot_error": null,
+      "scope_state_unchanged": true
+    }
+  }
+}

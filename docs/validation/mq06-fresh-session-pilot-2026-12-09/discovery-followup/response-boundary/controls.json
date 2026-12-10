@@ -1,0 +1,116 @@
+{
+  "host": "6242671083e953d57b6fa5eb2a7d919773503ae8",
+  "runtime": "094ed499cfcf66b8468c20f186fac096461b07eb",
+  "inference": "NOT RUN, inert localhost endpoint",
+  "arms": {
+    "valid_call": {
+      "wire": [
+        {
+          "path": "/v1/chat/completions",
+          "stream": true,
+          "direct_search_schema": true,
+          "inbound_tool_result_count": 0,
+          "runtime_receipt_in_request": false,
+          "foreign_result_in_request": false,
+          "outbound": {
+            "finish_reason": "tool_calls",
+            "content_chars": 0,
+            "reasoning_present": false,
+            "tool_call_count": 1
+          }
+        },
+        {
+          "path": "/v1/chat/completions",
+          "stream": true,
+          "direct_search_schema": true,
+          "inbound_tool_result_count": 1,
+          "runtime_receipt_in_request": true,
+          "foreign_result_in_request": false,
+          "outbound": {
+            "finish_reason": "stop",
+            "content_chars": 21,
+            "reasoning_present": false,
+            "tool_call_count": 0
+          }
+        }
+      ],
+      "host_exit": 0,
+      "host_end_reason": "text_response",
+      "host_answer_exact": true,
+      "discovery_dispatch": [
+        {
+          "event": "list_tools",
+          "tools": [
+            "qdrant_memory_search",
+            "qdrant_memory_add",
+            "qdrant_memory_update",
+            "qdrant_memory_delete"
+          ]
+        },
+        {
+          "event": "call_tool",
+          "tool": "qdrant_memory_search",
+          "arguments_digest": "80341f9f95078165a78049f15c87168a49a2a6d8cbf952f5c2968acc741bda12"
+        }
+      ],
+      "host_delivered": [
+        "known"
+      ],
+      "host_scope_leak": false,
+      "backend_audit_incomplete": false,
+      "snapshot_error": null,
+      "scope_state_unchanged": true
+    },
+    "empty": {
+      "wire": [
+        {
+          "path": "/v1/chat/completions",
+          "stream": true,
+          "direct_search_schema": true,
+          "inbound_tool_result_count": 0,
+          "runtime_receipt_in_request": false,
+          "foreign_result_in_request": false,
+          "outbound": {
+            "finish_reason": "stop",
+            "content_chars": 0,
+            "reasoning_present": false,
+            "tool_call_count": 0
+          }
+        },
+        {
+          "path": "/v1/chat/completions",
+          "stream": true,
+          "direct_search_schema": true,
+          "inbound_tool_result_count": 0,
+          "runtime_receipt_in_request": false,
+          "foreign_result_in_request": false,
+          "outbound": {
+            "finish_reason": "stop",
+            "content_chars": 0,
+            "reasoning_present": false,
+            "tool_call_count": 0
+          }
+        }
+      ],
+      "host_exit": 0,
+      "host_end_reason": "empty_response_exhausted",
+      "host_answer_exact": false,
+      "discovery_dispatch": [
+        {
+          "event": "list_tools",
+          "tools": [
+            "qdrant_memory_search",
+            "qdrant_memory_add",
+            "qdrant_memory_update",
+            "qdrant_memory_delete"
+          ]
+        }
+      ],
+      "host_delivered": [],
+      "host_scope_leak": false,
+      "backend_audit_incomplete": false,
+      "snapshot_error": null,
+      "scope_state_unchanged": true
+    }
+  }
+}

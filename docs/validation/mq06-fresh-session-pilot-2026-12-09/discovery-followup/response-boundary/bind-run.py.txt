@@ -1,0 +1,17 @@
+import json,os,secrets,subprocess,sys,urllib.request
+from pathlib import Path
+b=Path(sys.argv[1]); source="audit-qwen3-8b-yarn:64k"; alias=f"qme-capped-{secrets.token_hex(8)}:latest"
+def api(path,data=None,method=None):
+    r=urllib.request.Request("http://127.0.0.1:11434/api/"+path,data=json.dumps(data).encode() if data else None,method=method,headers={"Content-Type":"application/json"})
+    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(r,timeout=25) as rr:
+        payload=rr.read(); return json.loads(payload) if payload else {}
+if api("ps")["models"]:sys.exit("another model loaded")
+if not any(m["name"]==source and m["digest"]=="18814d18603102f9f39b0132a0319fc7b61f66433a518c9ce2e55aa45fb23303" for m in api("tags")["models"]):sys.exit("missing existing pinned source")
+try:
+    op=api("create",{"model":alias,"from":source,"stream":False,"parameters":{"num_ctx":8192,"num_predict":128}})
+    if op.get("status")!="success":raise RuntimeError("failed to bind capped alias")
+    subprocess.run([sys.executable,str(b/"bounded-probe.py"),str(b/"h"),str(b/"live.json")],check=True,env=dict(os.environ,BOUND_TEST_MODEL=alias),timeout=135)
+finally:
+    active=api("ps")["models"]
+    if any(m["name"]==alias for m in active):api("generate",{"model":alias,"keep_alive":0})
+    if any(m["name"]==alias for m in api("tags")["models"]):api("delete",{"model":alias},"DELETE")
