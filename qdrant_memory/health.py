@@ -4,6 +4,7 @@ import json
 import os
 import re
 import stat
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from .config import DEFAULTS, _loopback_host, validate, validate_url, validated_settings
@@ -70,10 +71,12 @@ def _explicit(values):
 
 def _offline_destination(cfg):
     q = cfg["qdrant"]
-    if "path" in q and (
-        not isinstance(q["path"], str) or not q["path"].strip() or "\x00" in q["path"]
-    ):
-        raise ValueError("Invalid explicit storage path")
+    if "path" in q:
+        path = q["path"]
+        if not isinstance(path, str) or not path.strip() or "\x00" in path:
+            raise ValueError("Invalid explicit storage path")
+        # Check home expansion as the Runtime does, without resolving or opening storage.
+        Path(path).expanduser()
     if q["mode"] == "embedded":
         return None
     for field in ("url_env", "api_key_env"):

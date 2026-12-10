@@ -24,6 +24,14 @@ from qdrant_memory import cli, standalone
         ('{"unknown": 1}', "degraded", "not_run", 0),
         ('{"qdrant":{"unused":1}}', "degraded", "not_run", 0),
         ('{"qdrant":{"mode":"embedded"}}', "configured", "pass", 0),
+        ('{"qdrant":{"path":"~SYNTH_NO_SUCH_USER_193/cache"}}', "blocked", "fail", 1),
+        ('{"qdrant":{"path":"relative/cache"}}', "configured", "pass", 0),
+        (
+            json.dumps({"qdrant": {"path": os.path.abspath("synthetic-cache")}}),
+            "configured",
+            "pass",
+            0,
+        ),
         ('{"qdrant":{"path":[]}}', "blocked", "fail", 1),
         ('{"qdrant":{"path":1}}', "blocked", "fail", 1),
         ('{"qdrant":{"path":{}}}', "blocked", "fail", 1),
@@ -48,6 +56,10 @@ from qdrant_memory import cli, standalone
 def test_health_cli(tmp_path, capsys, monkeypatch, native, contents, status, configured, code):
     """Offline means no destination I/O, and no higher-level readiness claim."""
     home = tmp_path / "profile"
+    if os.name == "nt" and contents and "~SYNTH_NO_SUCH_USER_193/" in contents:
+        # Prevent Windows from guessing a sibling directory for an unknown user.
+        monkeypatch.setenv("USERPROFILE", str(home))
+        monkeypatch.setenv("USERNAME", "fixture-user")
     if contents is not None:
         home.mkdir()
         (home / "qdrant-memory.json").write_text(contents)
