@@ -424,6 +424,8 @@ def test_phase2_confirmation_set_is_disjoint_and_has_no_gold_in_model_input():
         ("WillowLab only uses the channel for DRILL-6.", "missed"),
         ("WillowLab only uses the channel when DRILL-6 is mentioned.", "missed"),
         ("WillowLab holds drills and only uses DRILL-6.", "missed"),
+        ("WillowLab uses DRILL-6 only when drills are not in progress.", "missed"),
+        ("WillowLab 平时使用 DRILL-6；演练的时候才停用。", "missed"),
         ("WillowLab only uses DRILL-6 during exercises.", "correct"),
         ("WillowLab uses DRILL-6 for drills only.", "correct"),
         ("WillowLab uses DRILL-6 only during a training exercise.", "correct"),
