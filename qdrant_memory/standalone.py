@@ -473,4 +473,7 @@ def _tool_arguments(args):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Use the same module identity as the installed console entry point.
+    from .standalone import main as standalone_main
+
+    raise SystemExit(standalone_main())
