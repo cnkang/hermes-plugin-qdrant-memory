@@ -10,7 +10,7 @@ import math
 from .credential_detector import CredentialContentError
 from .event_quarantine import EventQuarantined
 from .ledger import OWNER_BACKLOG_PER_AUTHORITY, OWNER_BACKLOG_TOTAL, OwnerBacklogFull
-from .models import digest, now
+from .models import digest, limit_text, now
 
 _TURN_FIELDS = {"event_id", "session_id", "kind", "user", "assistant"}
 _CANDIDATE_FIELDS = {"event_id", "session_id", "kind", "candidate_schema", "candidates"}
@@ -281,6 +281,9 @@ class OwnerLifecycle:
             "owner_authority": authority,
         }
         if event.get("candidate_schema") == _CANDIDATE_SCHEMA:
+            limits = self.owner.runtime.cfg["limits"]
+            for candidate in event["candidates"]:
+                limit_text(candidate["text"], limits)
             value.update(
                 candidate_schema=event["candidate_schema"],
                 candidates=event["candidates"],

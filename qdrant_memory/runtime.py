@@ -8,7 +8,17 @@ from threading import RLock
 from .credential_detector import CREDENTIAL_REJECTED, CredentialContentError, contains_credential
 from .dedupe import decide, decide_explicit
 from .event_quarantine import EventQuarantined, ExtractionStageError, extraction_reason
-from .models import Scope, content_hash, enforce_limits, now, payload, point_id, scope_key
+from .models import (
+    PayloadLimitError,
+    Scope,
+    content_hash,
+    enforce_limits,
+    limit_text,
+    now,
+    payload,
+    point_id,
+    scope_key,
+)
 from .progress import report
 from .retry import run_with_retry
 
@@ -488,6 +498,11 @@ class Runtime:
         self.decisions["SKIP"] += 1
         self.ledger.increment("SKIP")
 
+    def _skip_owner_payload(self):
+        """Record a candidate rejected by the Owner's size policy."""
+        self.ledger.increment("owner_payload_limit_rejected")
+        self._count_decision("SKIP")
+
     def _apply_record_fields(self, event, old, identifier, value):
         """Add authoritative Owner record fields, skipping foreign boundaries."""
         from .owner_lifecycle import record_fields
@@ -505,8 +520,15 @@ class Runtime:
         """Dedupe, authorize and plan one UPSERT operation per candidate."""
         keys = []
         filters = self._event_filters(event)
+        owner_event = event.get("source") == "owner_lifecycle"
         for candidate in event["candidates"]:
             self.check_active()
+            if owner_event:
+                try:
+                    limit_text(candidate["text"], self.cfg["limits"])
+                except PayloadLimitError:
+                    self._skip_owner_payload()
+                    continue
             action, identifier, relation = self._decide_candidate(event, scope, candidate, filters)
             if action == "SKIP":
                 self._count_decision(action)
@@ -532,12 +554,19 @@ class Runtime:
                 updated_at=event["created_at"],
                 metadata={"write_origin": event["kind"], **relation},
             )
-            if event.get("source") == "owner_lifecycle" and not self._apply_record_fields(
-                event, old, identifier, value
-            ):
+            if owner_event and not self._apply_record_fields(event, old, identifier, value):
+                continue
+            try:
+                key = self.operation(identifier, "UPSERT", value)
+            except PayloadLimitError:
+                if not owner_event:
+                    raise
+                # The complete record includes Owner metadata. A size error here
+                # happens before enqueueing this operation, so the batch can continue.
+                self._skip_owner_payload()
                 continue
             self._count_decision(action)
-            keys.append(self.operation(identifier, "UPSERT", value))
+            keys.append(key)
         return keys
 
     def _prepare_builtin(self, event, scope):
