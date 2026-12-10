@@ -3,6 +3,8 @@
 import argparse
 import json
 import os
+import subprocess
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -211,3 +213,17 @@ def test_health_converts_cache_expand_failure_to_redacted_block(tmp_path, monkey
     assert report["status"] == "blocked"
     assert report["ok"] is False
     assert "SYNTH_PRIVATE_NAME" not in json.dumps(report)
+
+
+def test_module_entrypoint_matches_console_health(tmp_path):
+    """Running the module must not validate a normalized path instead of raw JSON."""
+    (tmp_path / "qdrant-memory.json").write_text('{"qdrant":{"path":[]}}')
+    result = subprocess.run(
+        [sys.executable, "-m", "qdrant_memory.standalone", "--home", str(tmp_path), "health"],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 1
+    assert json.loads(result.stdout)["status"] == "blocked"
