@@ -1,5 +1,7 @@
 """Keep the admission dataset labeled, complete and honestly scored before any model run."""
 
+import hashlib
+import inspect
 import json
 import re
 import runpy
@@ -416,6 +418,26 @@ def test_phase2_confirmation_set_is_disjoint_and_has_no_gold_in_model_input():
 
 
 @pytest.mark.parametrize(
+    ("memory", "outcome"),
+    [
+        ("WillowLab only uses DRILL-6.", "missed"),
+        ("WillowLab only uses the channel for DRILL-6.", "missed"),
+        ("WillowLab holds drills and only uses DRILL-6.", "missed"),
+        ("WillowLab only uses DRILL-6 during exercises.", "correct"),
+        ("WillowLab uses DRILL-6 for drills only.", "correct"),
+        ("WillowLab uses DRILL-6 only during a training exercise.", "correct"),
+        ("WillowLab 仅在演练期间使用 DRILL-6。", "correct"),
+    ],
+)
+def test_phase2_drill_condition_is_independent_of_channel_id(memory, outcome):
+    """A channel name can identify the record but cannot supply its condition."""
+    impl = runner()
+    data = impl["load_policy_dataset"](DATASET.parent / "memory-policy-phase2-heldout-v1.json")
+    case = next(row for row in data["cases"] if row["id"] == "p2-h03")
+    assert impl["case_verdict"](case, [memory])["outcome"] == outcome
+
+
+@pytest.mark.parametrize(
     "usage, expected",
     [
         (
@@ -438,7 +460,14 @@ def test_optional_cost_capture_never_invents_missing_tokens(usage, expected):
 
 
 def _checkpoint_arm(
-    tmp_path, monkeypatch, *, guard=False, probe=None, usage_error=False, plain="Cedar"
+    tmp_path,
+    monkeypatch,
+    *,
+    guard=False,
+    probe=None,
+    usage_error=False,
+    plain="Cedar",
+    instructions=None,
 ):
     """Exercise the real evaluator with one synthetic credential case and no model or socket."""
     impl = runner()["main"].__globals__
@@ -456,7 +485,8 @@ def _checkpoint_arm(
     )
     journal, report = tmp_path / "journal", tmp_path / "report"
 
-    def extract(*_args):
+    def extract(_extractor, actual_instructions, _event):
+        assert actual_instructions == instructions
         index = len(calls)
         calls.append(index)
         for hook in owner.client.event_hooks["response"]:
@@ -486,9 +516,28 @@ def _checkpoint_arm(
     ]
     if guard:
         args.append("--macos-resource-guard")
+    if instructions is not None:
+        prompt = tmp_path / "instructions.txt"
+        prompt.write_text(instructions, encoding="utf-8")
+        args.extend(["--instructions", str(prompt)])
     status = impl["main"](args)
     events = [json.loads(line) for line in journal.read_text().splitlines()]
     return impl, args, status, calls, events, journal, report
+
+
+@pytest.mark.parametrize("instructions", [None, "", "Use these explicit instructions."])
+def test_instruction_hash_matches_selected_extraction(tmp_path, monkeypatch, instructions):
+    """A supplied empty instruction file is not the shipped prompt."""
+    impl, _, status, _, events, _, report = _checkpoint_arm(
+        tmp_path, monkeypatch, instructions=instructions
+    )
+    expected = (
+        inspect.getsource(impl["Extractor"].extract) if instructions is None else instructions
+    )
+    digest = hashlib.sha256(expected.encode()).hexdigest()
+    assert status == 0
+    assert events[0]["instructions_sha256"] == digest
+    assert json.loads(report.read_text())["instructions_sha256"] == digest
 
 
 def test_checkpoint_survives_failed_probe_without_reclassifying_or_replaying(tmp_path, monkeypatch):

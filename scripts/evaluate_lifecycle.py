@@ -580,6 +580,10 @@ def main(argv=None):
         llm.client.event_hooks["response"].append(observed.append)
     costs = {}
     instructions = args.instructions.read_text(encoding="utf-8") if args.instructions else None
+    instruction_source = (
+        inspect.getsource(Extractor.extract) if instructions is None else instructions
+    )
+    instruction_digest = hashlib.sha256(instruction_source.encode()).hexdigest()
     extractor = Extractor(llm, {"mode": "inherit", "max_output_tokens": args.max_output_tokens})
     extractions, latencies, error_types, failed_ids = {}, [], Counter(), set()
     journal = None
@@ -598,9 +602,7 @@ def main(argv=None):
                 planned=len(cases),
                 max_output_tokens=args.max_output_tokens,
                 temperature=0,
-                instructions_sha256=hashlib.sha256(
-                    (instructions or inspect.getsource(Extractor.extract)).encode()
-                ).hexdigest(),
+                instructions_sha256=instruction_digest,
                 schema_sha256=hashlib.sha256(
                     json.dumps(MEMORY_SCHEMA, sort_keys=True).encode()
                 ).hexdigest(),
@@ -703,9 +705,7 @@ def main(argv=None):
             "prompt_code_sha256": hashlib.sha256(
                 inspect.getsource(Extractor.extract).encode()
             ).hexdigest(),
-            "instructions_sha256": hashlib.sha256(
-                (instructions or inspect.getsource(Extractor.extract)).encode()
-            ).hexdigest(),
+            "instructions_sha256": instruction_digest,
             "schema_sha256": hashlib.sha256(
                 json.dumps(MEMORY_SCHEMA, sort_keys=True).encode()
             ).hexdigest(),
