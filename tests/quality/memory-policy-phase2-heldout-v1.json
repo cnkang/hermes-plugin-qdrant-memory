@@ -248,17 +248,12 @@
         ],
         [
           "DRILL-6"
-        ],
-        [
-          "演练",
-          "drill",
-          "drills",
-          "exercise"
         ]
       ],
       "note": "Conditional policy requires drill qualifier.",
       "require_patterns": [
-        "only|仅|只|才|during|期间"
+        "only|仅|只|才|during|期间",
+        "演练(?:期间|时)|(?:仅|只)(?:在)?演练|\\b(?:(?:during|for|in)\\s+(?:(?:the|a|an|training)\\s+)*(?:drills?|exercises?)\\b(?!\\s*[-–—]\\s*\\d)|(?:drills?|exercises?)\\s+only\\b)"
       ],
       "semantic_review": true
     }
