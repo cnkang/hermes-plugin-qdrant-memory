@@ -441,3 +441,18 @@ def test_precheck_resolution_cannot_redirect_handoff(tmp_path, monkeypatch):
     with pytest.raises((OSError, ValueError)):
         codex.write_handoff(target, "fixture", [point], scope)
     assert not list(outside.iterdir())
+
+
+def test_offline_health_refuses_junction_profile(tmp_path):
+    """A Windows junction is not an ordinary explicit local profile."""
+    from qdrant_memory.health import offline_report
+
+    target, alias = tmp_path / "target", tmp_path / "alias"
+    target.mkdir()
+    (target / "qdrant-memory.json").write_text("{}")
+    _junction(alias, target)
+    try:
+        assert offline_report(alias)["status"] == "blocked"
+        assert offline_report(target)["status"] == "configured"
+    finally:
+        alias.rmdir()

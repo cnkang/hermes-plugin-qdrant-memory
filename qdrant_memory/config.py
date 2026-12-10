@@ -230,6 +230,15 @@ def validate_search_scope(cfg):
         raise ValueError("Private scope cannot use the shared namespace")
 
 
+def validated_settings(values, *, defaults=None, overrides=None):
+    """Validate an already parsed settings object without resolving paths or credentials."""
+    if not isinstance(values, dict):
+        raise ValueError("Plugin configuration must be an object")
+    cfg = merge(merge(defaults or DEFAULTS, values), overrides or {})
+    validate(cfg)
+    return cfg
+
+
 def load_config(
     home,
     overrides=None,
@@ -252,10 +261,7 @@ def load_config(
 
         json_reader = read_json_or_empty
     values = json_reader(path) if path.exists() else {}
-    if not isinstance(values, dict):
-        raise ValueError("Plugin configuration must be an object")
-    cfg = merge(merge(defaults or DEFAULTS, values), overrides or {})
-    validate(cfg)
+    cfg = validated_settings(values, defaults=defaults, overrides=overrides)
     q = cfg["qdrant"]
     storage = Path(q.get("path") or "qdrant-memory/qdrant").expanduser()
     q["path"] = str((storage if storage.is_absolute() else home / storage).resolve())
