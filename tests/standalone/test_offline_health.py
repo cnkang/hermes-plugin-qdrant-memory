@@ -17,6 +17,9 @@ from qdrant_memory import cli, standalone
     ("contents", "status", "configured", "code"),
     [
         (None, "degraded", "not_run", 0),
+        ('{"qdrant":{"mode":"cloud","url":"https://example.test"}}', "degraded", "not_run", 0),
+        ('{"qdrant":{"mode":"server","url":"http://example.test"}}', "degraded", "not_run", 0),
+        ('{"qdrant":{"mode":"server","url":"http://localhost:6333"}}', "configured", "pass", 0),
         ("{}", "degraded", "not_run", 0),
         ('{"unknown": 1}', "degraded", "not_run", 0),
         ('{"qdrant":{"unused":1}}', "degraded", "not_run", 0),

@@ -6,7 +6,7 @@ import re
 import stat
 from urllib.parse import urlsplit
 
-from .config import DEFAULTS, validate, validate_url, validated_settings
+from .config import DEFAULTS, _loopback_host, validate, validate_url, validated_settings
 from .version import VERSION
 
 
@@ -75,7 +75,7 @@ def _offline_destination(cfg):
     ):
         raise ValueError("Invalid explicit storage path")
     if q["mode"] == "embedded":
-        return True
+        return None
     for field in ("url_env", "api_key_env"):
         if (
             not isinstance(q[field], str)
@@ -86,7 +86,7 @@ def _offline_destination(cfg):
             raise ValueError("Invalid reference")
     url = q.get("url")
     if url is None:
-        return False
+        return "endpoint_unresolved"
     if not isinstance(url, str) or any(ch.isspace() or ord(ch) < 32 for ch in url):
         raise ValueError("Invalid endpoint")
     validate_url(url, cloud=q["mode"] == "cloud", api_key=q.get("api_key"))
@@ -99,7 +99,11 @@ def _offline_destination(cfg):
         for label in hostname.encode("idna").decode("ascii").rstrip(".").split(".")
     ):
         raise ValueError("Invalid endpoint host")
-    return True
+    if not q.get("api_key") and (
+        q["mode"] == "cloud" or (parts.scheme == "http" and not _loopback_host(hostname))
+    ):
+        return "credential_unresolved"
+    return None
 
 
 def _validate_snapshot(home, config_loader, reader):
@@ -170,7 +174,7 @@ def offline_report(home, *, config_loader=None):
         if not isinstance(cfg, dict) or not DEFAULTS.keys() <= cfg.keys():
             raise ValueError("Loader must return validated settings")
         validate(cfg)
-        known_destination = _offline_destination(cfg)
+        deferred_reason = _offline_destination(cfg)
         if not consumed or _stamp(entry) != _stamp(_entry(path)):
             raise ValueError("Settings changed during inspection")
     except (
@@ -190,10 +194,10 @@ def offline_report(home, *, config_loader=None):
             next_step="Check the selected profile and repair its settings; do not reset storage.",
         )
         return result
-    if not explicit or not known_destination:
+    if not explicit or deferred_reason:
         result.update(
             status="degraded",
-            reason="no_effective_settings" if not explicit else "endpoint_unresolved",
+            reason="no_effective_settings" if not explicit else deferred_reason,
             next_step="Confirm explicit settings and endpoint references for this profile; no secrets were resolved.",
         )
         return result
