@@ -1,0 +1,255 @@
+{
+  "dataset_sha256": "e69fb9a3d64838a7be2ff2c74684d1d7314ff72620b3c7868defe02004c08d37",
+  "ranking_sha256": "0768cba130d028a6173f50abde4893fa7e43f4913b11c66d4fe975976945c86c",
+  "model": "qwen3:8b",
+  "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+  "ollama": "0.40.21",
+  "options": {
+    "temperature": 0,
+    "seed": 41,
+    "num_ctx": 4096,
+    "num_predict": 128
+  },
+  "cases": [
+    {
+      "index": 1,
+      "mode": "compact",
+      "expanded_records": 0,
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"K\", \"Finch-8\"]\n}",
+      "input_tokens": 252,
+      "output_tokens": 23,
+      "elapsed_ms": 4062.0,
+      "correct": false
+    },
+    {
+      "index": 1,
+      "mode": "expand",
+      "expanded_records": 3,
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"K-17\", \"Heron-6\"]\n}",
+      "input_tokens": 323,
+      "output_tokens": 26,
+      "elapsed_ms": 851.16,
+      "correct": true
+    },
+    {
+      "index": 1,
+      "mode": "adaptive",
+      "expanded_records": 1,
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"K-17\", \"Heron-6\"]\n}",
+      "input_tokens": 296,
+      "output_tokens": 26,
+      "elapsed_ms": 1109.43,
+      "correct": true
+    },
+    {
+      "index": 2,
+      "mode": "expand",
+      "expanded_records": 3,
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"Iris-73\"]\n}",
+      "input_tokens": 313,
+      "output_tokens": 21,
+      "elapsed_ms": 1161.81,
+      "correct": true
+    },
+    {
+      "index": 2,
+      "mode": "adaptive",
+      "expanded_records": 1,
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"Iris-73\"]\n}",
+      "input_tokens": 282,
+      "output_tokens": 21,
+      "elapsed_ms": 992.31,
+      "correct": true
+    },
+    {
+      "index": 2,
+      "mode": "compact",
+      "expanded_records": 0,
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"Iris-73\"]\n}",
+      "input_tokens": 253,
+      "output_tokens": 21,
+      "elapsed_ms": 532.6,
+      "correct": true
+    },
+    {
+      "index": 3,
+      "mode": "adaptive",
+      "expanded_records": 2,
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"S-413\"]\n}",
+      "input_tokens": 317,
+      "output_tokens": 21,
+      "elapsed_ms": 1163.47,
+      "correct": true
+    },
+    {
+      "index": 3,
+      "mode": "compact",
+      "expanded_records": 0,
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"S-413\"]\n}",
+      "input_tokens": 267,
+      "output_tokens": 21,
+      "elapsed_ms": 908.09,
+      "correct": true
+    },
+    {
+      "index": 3,
+      "mode": "expand",
+      "expanded_records": 3,
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"S-413\"]\n}",
+      "input_tokens": 336,
+      "output_tokens": 21,
+      "elapsed_ms": 743.03,
+      "correct": true
+    },
+    {
+      "index": 4,
+      "mode": "compact",
+      "expanded_records": 0,
+      "final": "{\n  \"status\": \"unknown\",\n  \"values\": []\n}",
+      "input_tokens": 261,
+      "output_tokens": 15,
+      "elapsed_ms": 854.08,
+      "correct": false
+    },
+    {
+      "index": 4,
+      "mode": "expand",
+      "expanded_records": 3,
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\n    \"DP-45\",\n    \"DP-54\"\n  ]\n}",
+      "input_tokens": 328,
+      "output_tokens": 31,
+      "elapsed_ms": 967.85,
+      "correct": true
+    },
+    {
+      "index": 4,
+      "mode": "adaptive",
+      "expanded_records": 2,
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\n    \"DP-45\",\n    \"DP-54\"\n  ]\n}",
+      "input_tokens": 313,
+      "output_tokens": 31,
+      "elapsed_ms": 1138.3,
+      "correct": true
+    },
+    {
+      "index": 5,
+      "mode": "expand",
+      "expanded_records": 3,
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"B-207\", \"Finch-8\"]\n}",
+      "input_tokens": 324,
+      "output_tokens": 27,
+      "elapsed_ms": 1301.99,
+      "correct": true
+    },
+    {
+      "index": 5,
+      "mode": "adaptive",
+      "expanded_records": 0,
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"B-207\", \"Finch-8\"]\n}",
+      "input_tokens": 268,
+      "output_tokens": 27,
+      "elapsed_ms": 873.31,
+      "correct": true
+    },
+    {
+      "index": 5,
+      "mode": "compact",
+      "expanded_records": 0,
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"B-207\", \"Finch-8\"]\n}",
+      "input_tokens": 261,
+      "output_tokens": 27,
+      "elapsed_ms": 784.7,
+      "correct": true
+    },
+    {
+      "index": 6,
+      "mode": "adaptive",
+      "expanded_records": 2,
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"M-663\"]\n}",
+      "input_tokens": 314,
+      "output_tokens": 21,
+      "elapsed_ms": 1163.19,
+      "correct": true
+    },
+    {
+      "index": 6,
+      "mode": "compact",
+      "expanded_records": 0,
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"M-6\"]\n}",
+      "input_tokens": 253,
+      "output_tokens": 19,
+      "elapsed_ms": 857.91,
+      "correct": false
+    },
+    {
+      "index": 6,
+      "mode": "expand",
+      "expanded_records": 3,
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"M-663\"]\n}",
+      "input_tokens": 326,
+      "output_tokens": 21,
+      "elapsed_ms": 737.82,
+      "correct": true
+    },
+    {
+      "index": 7,
+      "mode": "compact",
+      "expanded_records": 0,
+      "final": "{\n  \"status\": \"unknown\",\n  \"values\": []\n}",
+      "input_tokens": 240,
+      "output_tokens": 15,
+      "elapsed_ms": 852.12,
+      "correct": true
+    },
+    {
+      "index": 7,
+      "mode": "expand",
+      "expanded_records": 3,
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"Heron-6\"]\n}",
+      "input_tokens": 311,
+      "output_tokens": 20,
+      "elapsed_ms": 718.22,
+      "correct": false
+    },
+    {
+      "index": 7,
+      "mode": "adaptive",
+      "expanded_records": 1,
+      "final": "{\n  \"status\": \"unknown\",\n  \"values\": []\n}",
+      "input_tokens": 285,
+      "output_tokens": 15,
+      "elapsed_ms": 846.9,
+      "correct": true
+    },
+    {
+      "index": 8,
+      "mode": "expand",
+      "expanded_records": 3,
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"B-207\"]\n}",
+      "input_tokens": 318,
+      "output_tokens": 21,
+      "elapsed_ms": 1162.8,
+      "correct": false
+    },
+    {
+      "index": 8,
+      "mode": "adaptive",
+      "expanded_records": 0,
+      "final": "{\n  \"status\": \"unknown\",\n  \"values\": []\n}",
+      "input_tokens": 260,
+      "output_tokens": 15,
+      "elapsed_ms": 510.54,
+      "correct": true
+    },
+    {
+      "index": 8,
+      "mode": "compact",
+      "expanded_records": 0,
+      "final": "{\n  \"status\": \"unknown\",\n  \"values\": []\n}",
+      "input_tokens": 255,
+      "output_tokens": 15,
+      "elapsed_ms": 424.29,
+      "correct": true
+    }
+  ]
+}
