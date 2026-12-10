@@ -128,17 +128,30 @@ def payload(
     }
 
 
+class PayloadLimitError(ValueError):
+    """Reject a memory that cannot fit the configured payload limits."""
+
+
+def limit_text(text, limits):
+    """Apply the configured UTF-8 size and truncation policy to memory text."""
+    encoded = text.encode()
+    bound = limits["max_text_bytes"]
+    if len(encoded) <= bound:
+        return text
+    if limits["oversize_policy"] != "truncate":
+        raise PayloadLimitError("Memory exceeds max_text_bytes")
+    truncated = encoded[:bound].decode("utf-8", errors="ignore")
+    if not normalize(truncated):
+        raise PayloadLimitError("Memory text must be nonempty after truncation")
+    return truncated
+
+
 def enforce_limits(value, limits):
     """Enforce UTF-8 byte limits, rejecting oversize data unless truncation is explicit."""
     value = dict(value)
-    if len(value["text"].encode()) > limits["max_text_bytes"]:
-        if limits["oversize_policy"] != "truncate":
-            raise ValueError("Memory exceeds max_text_bytes")
-        value["text"] = (
-            value["text"].encode()[: limits["max_text_bytes"]].decode("utf-8", errors="ignore")
-        )
-        if not normalize(value["text"]):
-            raise ValueError("Memory text must be nonempty after truncation")
+    text = limit_text(value["text"], limits)
+    if text != value["text"]:
+        value["text"] = text
         value["content_hash"] = content_hash(value["text"])
         value["metadata"] = {**value["metadata"], "truncated": True}
     for key, bound in (("metadata", "max_metadata_bytes"), (None, "max_payload_bytes")):
@@ -146,5 +159,5 @@ def enforce_limits(value, limits):
             len(json.dumps(value[key] if key else value, ensure_ascii=False).encode())
             > limits[bound]
         ):
-            raise ValueError(f"Memory exceeds {bound}")
+            raise PayloadLimitError(f"Memory exceeds {bound}")
     return value

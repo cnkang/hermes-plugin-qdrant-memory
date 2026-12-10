@@ -3,6 +3,8 @@
 import random
 import time
 
+from .models import PayloadLimitError
+
 
 def retryable(exc):
     """Classify transport and selected transient status failures without parsing messages."""
@@ -30,7 +32,7 @@ def retryable(exc):
 
 def safe_error(exc):
     """Return exception type and retryability without response text or credentials."""
-    error_type = type(exc).__name__
+    error_type = "ValueError" if isinstance(exc, PayloadLimitError) else type(exc).__name__
     result = {"type": error_type, "retryable": retryable(exc)}
     if error_type == "SharedRecoveryRequiredError":
         result["reason"] = "recovery_required"

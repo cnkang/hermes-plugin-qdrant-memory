@@ -13,8 +13,9 @@ from qdrant_memory.owner_lifecycle import (
     OwnerLifecycle,
 )
 from qdrant_memory.shared_service import SharedOwner
+from qdrant_memory.shared_state import SharedRecoveryRequiredError
 
-from ..helpers import runtime
+from ..helpers import config, runtime
 from .test_device_grants import grant
 
 
@@ -263,6 +264,112 @@ def test_preextracted_turn_rejects_unknown_schema_or_fields(tmp_path, change):
         with pytest.raises(ValueError, match="Invalid lifecycle event"):
             lifecycle.submit(token, {**event, **change})
         assert rt.ledger.stats()["events"].get("PENDING", 0) == 0
+    finally:
+        rt.ledger.close()
+        rt.store.close()
+
+
+def test_candidate_over_text_limit_leaves_other_principal_writable(tmp_path):
+    """Check configured byte limits before creating a lifecycle receipt."""
+    first, second = "a" * 40, "b" * 40
+    rt = runtime(tmp_path, cfg=config(limits={"max_text_bytes": 16}))
+    try:
+        owner = SharedOwner(rt, [grant(first, "mac"), grant(second, "linux")])
+        lifecycle = OwnerLifecycle(owner)
+        event = {
+            "event_id": "candidate-size",
+            "session_id": "s",
+            "kind": "turn_completed",
+            "candidate_schema": "qdrant-memory/extraction-v1",
+            "candidates": [
+                {
+                    "text": "猫が好きです",
+                    "category": [],
+                    "importance": 0.5,
+                    "replacement_intent": False,
+                }
+            ],
+        }
+        with pytest.raises(ValueError, match="max_text_bytes"):
+            lifecycle.submit(first, event)
+        assert lifecycle.inspect(first, event["event_id"])["status"] == "NOT_FOUND"
+        assert rt.ledger.stats()["events"] == {}
+        assert not owner.blocked
+        saved = owner.call(
+            second, "qdrant_memory_add", {"text": "cats sleep", "request_id": "next"}
+        )
+        assert saved["action"] == "ADD"
+    finally:
+        rt.ledger.close()
+        rt.store.close()
+
+
+def test_lifecycle_skips_candidate_over_complete_record_limit(tmp_path):
+    """The final payload limit applies to Owner metadata and category data too."""
+    token = "a" * 40
+    rt = runtime(tmp_path, cfg=config(limits={"max_payload_bytes": 1000}))
+    try:
+        owner = SharedOwner(rt, [grant(token, "mac")])
+        lifecycle = OwnerLifecycle(owner)
+        candidate = {"category": [], "importance": 0.5, "replacement_intent": False}
+        event = {
+            "event_id": "record-size",
+            "session_id": "s",
+            "kind": "turn_completed",
+            "candidate_schema": "qdrant-memory/extraction-v1",
+            "candidates": [
+                {**candidate, "text": "cats sleep"},
+                {**candidate, "text": "cats play", "category": ["猫" * 60] * 4},
+            ],
+        }
+        assert lifecycle.submit(token, event)["status"] == "COMMITTED"
+        assert not owner.blocked
+        assert rt.ledger.stats()["operations"] == {"COMMITTED": 1}
+        rows = owner.call(token, "qdrant_memory_search", {"query": "cats"})["memories"]
+        assert [row["text"] for row in rows] == ["cats sleep"]
+        assert rt.ledger.stats()["dedupe"]["owner_payload_limit_rejected"] == 1
+    finally:
+        rt.ledger.close()
+        rt.store.close()
+
+
+def test_lifecycle_uncertain_write_keeps_owner_interlock(tmp_path, monkeypatch):
+    """A lost acknowledgement keeps the durable operation and blocks later writes."""
+    first, second = "a" * 40, "b" * 40
+    rt = runtime(tmp_path, cfg=config(write={"max_attempts": 1}))
+    try:
+        owner = SharedOwner(rt, [grant(first, "mac"), grant(second, "linux")])
+        lifecycle = OwnerLifecycle(owner)
+        upsert = rt.store.upsert
+
+        def lose_acknowledgement(records):
+            upsert(records)
+            raise TimeoutError("write acknowledgement unavailable")
+
+        monkeypatch.setattr(rt.store, "upsert", lose_acknowledgement)
+        event = {
+            "event_id": "uncertain-write",
+            "session_id": "s",
+            "kind": "turn_completed",
+            "user": "cats sleep",
+            "assistant": "ack",
+        }
+        with pytest.raises(TimeoutError):
+            lifecycle.submit(first, event)
+        assert lifecycle.inspect(first, event["event_id"])["status"] == "FAILED"
+        assert rt.ledger.stats()["operations"] == {"FAILED": 1}
+        assert owner.blocked
+        with pytest.raises(SharedRecoveryRequiredError):
+            owner.call(second, "qdrant_memory_add", {"text": "dogs run", "request_id": "next"})
+
+        monkeypatch.setattr(rt.store, "upsert", upsert)
+        rt.ledger.retry_failed()
+        owner = SharedOwner(rt, [grant(first, "mac"), grant(second, "linux")])
+        lifecycle = OwnerLifecycle(owner)
+        assert lifecycle.recover() == 0
+        assert lifecycle.inspect(first, event["event_id"])["status"] == "COMMITTED"
+        saved = owner.call(second, "qdrant_memory_add", {"text": "dogs run", "request_id": "next"})
+        assert saved["action"] == "ADD"
     finally:
         rt.ledger.close()
         rt.store.close()
