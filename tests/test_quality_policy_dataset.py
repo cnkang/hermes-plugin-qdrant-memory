@@ -437,7 +437,9 @@ def test_optional_cost_capture_never_invents_missing_tokens(usage, expected):
     assert runner()["usage_from_response"](response) == expected
 
 
-def _checkpoint_arm(tmp_path, monkeypatch, *, guard=False, probe=None, usage_error=False):
+def _checkpoint_arm(
+    tmp_path, monkeypatch, *, guard=False, probe=None, usage_error=False, plain="Cedar"
+):
     """Exercise the real evaluator with one synthetic credential case and no model or socket."""
     impl = runner()["main"].__globals__
     owner = SimpleNamespace(
@@ -460,7 +462,7 @@ def _checkpoint_arm(tmp_path, monkeypatch, *, guard=False, probe=None, usage_err
         for hook in owner.client.event_hooks["response"]:
             hook(object())
         return [
-            {"text": "fake-journal-marker" if index == 0 else "Cedar", "metadata": "not-exported"}
+            {"text": "fake-journal-marker" if index == 0 else plain, "metadata": "not-exported"}
         ]
 
     def usage(_response):
@@ -575,3 +577,18 @@ def test_resource_stop_keeps_successful_result_without_next_attempt(tmp_path, mo
     assert status == 78 and calls == [0] and not report.exists()
     assert events[-1]["reason"] == "resource_limit"
     assert [v["event"] for v in events].count("result") == 1
+
+
+def test_durable_output_roundtrips_escaped_unpaired_surrogate(tmp_path, monkeypatch):
+    """An escaped JSON code unit must not abort the journal or final report on UTF-8 write."""
+    import os
+
+    plain = "Cedar" + chr(0xD800)
+    _, _, status, calls, events, journal, report = _checkpoint_arm(
+        tmp_path, monkeypatch, plain=plain
+    )
+    assert status == 0 and calls == [0, 1] and events[-1]["event"] == "finished"
+    assert [e for e in events if e["event"] == "result"][-1]["rows"] == [plain]
+    assert json.loads(report.read_text())["case_results"][1]["rows"] == [plain]
+    if os.name == "posix":
+        assert journal.stat().st_mode & 0o077 == 0
