@@ -2,9 +2,11 @@
 
 import json
 import os
+import re
 import stat
+from urllib.parse import urlsplit
 
-from .config import validated_settings
+from .config import DEFAULTS, validate, validate_url, validated_settings
 from .version import VERSION
 
 
@@ -33,6 +35,71 @@ def _entry(path):
     # On Windows lstat of the leaf alone can traverse a directory junction.
     with os.fdopen(_open_settings(path), "rb") as stream:
         return os.fstat(stream.fileno())
+
+
+def _explicit(values):
+    if not isinstance(values, dict):
+        raise ValueError("Settings must be an object")
+    extras = {
+        "qdrant": {"path"},
+        "llm": {"provider", "model", "base_url", "api_key"},
+        "embedding": {
+            "api_key",
+            "model_cache_dir",
+            "model_revision",
+            "inherit_fallback",
+            "query_instruction",
+            "document_instruction",
+            "normalization_version",
+        },
+    }
+    for key, val in values.items():
+        default = DEFAULTS.get(key)
+        if key == "shared_read" and val:
+            return True
+        if key in DEFAULTS and not isinstance(default, dict):
+            return True
+        if (
+            isinstance(default, dict)
+            and isinstance(val, dict)
+            and (default.keys() | extras.get(key, set())) & val.keys()
+        ):
+            return True
+    return False
+
+
+def _offline_destination(cfg):
+    q = cfg["qdrant"]
+    if "path" in q and (
+        not isinstance(q["path"], str) or not q["path"].strip() or "\x00" in q["path"]
+    ):
+        raise ValueError("Invalid explicit storage path")
+    if q["mode"] == "embedded":
+        return True
+    for field in ("url_env", "api_key_env"):
+        if (
+            not isinstance(q[field], str)
+            or not q[field].strip()
+            or "\x00" in q[field]
+            or "=" in q[field]
+        ):
+            raise ValueError("Invalid reference")
+    url = q.get("url")
+    if url is None:
+        return False
+    if not isinstance(url, str) or any(ch.isspace() or ord(ch) < 32 for ch in url):
+        raise ValueError("Invalid endpoint")
+    validate_url(url, cloud=q["mode"] == "cloud", api_key=q.get("api_key"))
+    parts = urlsplit(url)
+    hostname = parts.hostname or ""
+    if parts.username is not None or parts.port == 0 or parts.netloc.endswith(":"):
+        raise ValueError("Invalid endpoint authority")
+    if ":" not in hostname and not all(
+        re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?", label)
+        for label in hostname.encode("idna").decode("ascii").rstrip(".").split(".")
+    ):
+        raise ValueError("Invalid endpoint host")
+    return True
 
 
 def _validate_snapshot(home, config_loader, reader):
@@ -90,13 +157,20 @@ def offline_report(home, *, config_loader=None):
             if len(data) != entry.st_size or _stamp(os.fstat(stream.fileno())) != _stamp(opened):
                 raise ValueError("Settings changed while reading")
         consumed = False
+        explicit = False
 
         def read_snapshot(_path):
-            nonlocal consumed
+            nonlocal consumed, explicit
             consumed = True
-            return json.loads(data.decode("utf-8" if config_loader else "utf-8-sig"))
+            values = json.loads(data.decode("utf-8" if config_loader else "utf-8-sig"))
+            explicit = _explicit(values)
+            return values
 
-        _validate_snapshot(home, config_loader, read_snapshot)
+        cfg = _validate_snapshot(home, config_loader, read_snapshot)
+        if not isinstance(cfg, dict) or not DEFAULTS.keys() <= cfg.keys():
+            raise ValueError("Loader must return validated settings")
+        validate(cfg)
+        known_destination = _offline_destination(cfg)
         if not consumed or _stamp(entry) != _stamp(_entry(path)):
             raise ValueError("Settings changed during inspection")
     except (
@@ -105,7 +179,7 @@ def offline_report(home, *, config_loader=None):
         KeyError,
         AttributeError,
         OSError,
-        RecursionError,
+        RuntimeError,
         OverflowError,
     ):
         result["checks"]["configured"] = "fail"
@@ -114,6 +188,13 @@ def offline_report(home, *, config_loader=None):
             status="blocked",
             reason="settings_unreadable_or_invalid",
             next_step="Check the selected profile and repair its settings; do not reset storage.",
+        )
+        return result
+    if not explicit or not known_destination:
+        result.update(
+            status="degraded",
+            reason="no_effective_settings" if not explicit else "endpoint_unresolved",
+            next_step="Confirm explicit settings and endpoint references for this profile; no secrets were resolved.",
         )
         return result
     result["checks"]["configured"] = "pass"
