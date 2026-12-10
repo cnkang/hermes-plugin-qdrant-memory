@@ -105,6 +105,7 @@ endpoints, model availability, or catalog parity. Missing settings yield
 `degraded` (implicit defaults only); unreadable or invalid settings yield `blocked`
 and exit 1. `connected` and `verified` are always `not_run`: the command does not
 open storage, resolve secrets, run a model, initialize a profile or save a probe.
+On Windows, use a local drive path without directory junctions or other reparse points.
 To verify actual use, follow the separately authorized test below.
 
 ### Cross-session example
@@ -266,6 +267,7 @@ hermes plugins install https://github.com/cnkang/hermes-plugin-qdrant-memory --r
 不代表宿主已选用、凭据有效或服务可达。缺少配置时报告 `degraded`（只有隐式默认值），
 配置无效或不可读时报告 `blocked` 并以状态码 1 退出。`connected` 和 `verified`
 始终为 `not_run`：命令不会连接服务、解析密钥、运行模型、初始化或写入记忆。
+Windows 下请使用本地驱动器路径，避免目录联接或其他重解析点。
 如需验证实际使用，请另行授权下方的跨会话测试。
 
 #### 跨会话示例

@@ -4,7 +4,7 @@ import json
 import os
 import stat
 
-from .config import load_config
+from .config import validated_settings
 from .version import VERSION
 
 
@@ -17,6 +17,32 @@ def _stamp(entry):
         entry.st_mtime_ns,
         entry.st_ctime_ns,
     )
+
+
+def _open_settings(path):
+    if os.name == "nt":
+        from .windows_files import open_read
+
+        return open_read(path)
+    return os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+
+
+def _entry(path):
+    if os.name != "nt":
+        return path.lstat()
+    # On Windows lstat of the leaf alone can traverse a directory junction.
+    with os.fdopen(_open_settings(path), "rb") as stream:
+        return os.fstat(stream.fileno())
+
+
+def _validate_snapshot(home, config_loader, reader):
+    if config_loader is not None:
+        from .standalone import STANDALONE_DEFAULTS, load_standalone_config
+
+        if config_loader is not load_standalone_config:
+            return config_loader(home, resolve_secrets=False, json_reader=reader)
+        return validated_settings(reader(None), defaults=STANDALONE_DEFAULTS)
+    return validated_settings(reader(None))
 
 
 def offline_report(home, *, config_loader=None):
@@ -36,7 +62,7 @@ def offline_report(home, *, config_loader=None):
     path = home / "qdrant-memory.json"
     try:
         try:
-            entry = path.lstat()
+            entry = _entry(path)
         except FileNotFoundError:
             result.update(
                 status="degraded",
@@ -48,13 +74,7 @@ def offline_report(home, *, config_loader=None):
         if not stat.S_ISREG(entry.st_mode):
             raise ValueError("Not a regular settings file")
         limit = 1024 * 1024
-        flags = (
-            os.O_RDONLY
-            | getattr(os, "O_NOFOLLOW", 0)
-            | getattr(os, "O_NONBLOCK", 0)
-            | getattr(os, "O_BINARY", 0)
-        )
-        with os.fdopen(os.open(path, flags), "rb") as stream:
+        with os.fdopen(_open_settings(path), "rb") as stream:
             opened = os.fstat(stream.fileno())
             # Path and descriptor stat metadata may be represented differently
             # on Windows. Compare identity across APIs; compare change stamps
@@ -76,8 +96,8 @@ def offline_report(home, *, config_loader=None):
             consumed = True
             return json.loads(data.decode("utf-8" if config_loader else "utf-8-sig"))
 
-        (config_loader or load_config)(home, resolve_secrets=False, json_reader=read_snapshot)
-        if not consumed or _stamp(entry) != _stamp(path.lstat()):
+        _validate_snapshot(home, config_loader, read_snapshot)
+        if not consumed or _stamp(entry) != _stamp(_entry(path)):
             raise ValueError("Settings changed during inspection")
     except (
         ValueError,
