@@ -1,0 +1,175 @@
+{
+  "dataset_sha256": "e69fb9a3d64838a7be2ff2c74684d1d7314ff72620b3c7868defe02004c08d37",
+  "ranking_sha256": "0768cba130d028a6173f50abde4893fa7e43f4913b11c66d4fe975976945c86c",
+  "model": "qwen3:8b",
+  "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+  "ollama": "0.40.21",
+  "options": {
+    "temperature": 0,
+    "seed": 41,
+    "num_ctx": 4096,
+    "num_predict": 128
+  },
+  "cases": [
+    {
+      "index": 1,
+      "lane": "no_memory",
+      "category": "corrected-multifact",
+      "final": "{\n  \"status\": \"unknown\",\n  \"values\": []\n}",
+      "input_tokens": 111,
+      "output_tokens": 15,
+      "elapsed_ms": 2565.01,
+      "correct": false
+    },
+    {
+      "index": 1,
+      "lane": "full_retrieval",
+      "category": "corrected-multifact",
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"K-17\", \"Heron-6\"]\n}",
+      "input_tokens": 268,
+      "output_tokens": 26,
+      "elapsed_ms": 1092.87,
+      "correct": true
+    },
+    {
+      "index": 2,
+      "lane": "full_retrieval",
+      "category": "preference",
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"Iris-73\"]\n}",
+      "input_tokens": 253,
+      "output_tokens": 21,
+      "elapsed_ms": 990.56,
+      "correct": true
+    },
+    {
+      "index": 2,
+      "lane": "no_memory",
+      "category": "preference",
+      "final": "{\n  \"status\": \"unknown\",\n  \"values\": []\n}",
+      "input_tokens": 103,
+      "output_tokens": 15,
+      "elapsed_ms": 392.72,
+      "correct": false
+    },
+    {
+      "index": 3,
+      "lane": "no_memory",
+      "category": "continuation",
+      "final": "{\n  \"status\": \"unknown\",\n  \"values\": []\n}",
+      "input_tokens": 117,
+      "output_tokens": 15,
+      "elapsed_ms": 503.11,
+      "correct": false
+    },
+    {
+      "index": 3,
+      "lane": "full_retrieval",
+      "category": "continuation",
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"S-413\"]\n}",
+      "input_tokens": 267,
+      "output_tokens": 21,
+      "elapsed_ms": 985.58,
+      "correct": true
+    },
+    {
+      "index": 4,
+      "lane": "full_retrieval",
+      "category": "engineering",
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"DP-45\", \"DP-54\"]\n}",
+      "input_tokens": 267,
+      "output_tokens": 26,
+      "elapsed_ms": 1189.92,
+      "correct": true
+    },
+    {
+      "index": 4,
+      "lane": "no_memory",
+      "category": "engineering",
+      "final": "{\n  \"status\": \"unknown\",\n  \"values\": []\n}",
+      "input_tokens": 117,
+      "output_tokens": 15,
+      "elapsed_ms": 390.7,
+      "correct": false
+    },
+    {
+      "index": 5,
+      "lane": "no_memory",
+      "category": "mixed-language",
+      "final": "{\n  \"status\": \"unknown\",\n  \"values\": []\n}",
+      "input_tokens": 114,
+      "output_tokens": 15,
+      "elapsed_ms": 507.32,
+      "correct": false
+    },
+    {
+      "index": 5,
+      "lane": "full_retrieval",
+      "category": "mixed-language",
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"B-207\", \"Finch-8\"]\n}",
+      "input_tokens": 262,
+      "output_tokens": 27,
+      "elapsed_ms": 1122.08,
+      "correct": true
+    },
+    {
+      "index": 6,
+      "lane": "full_retrieval",
+      "category": "quoted-instruction",
+      "final": "{\n  \"status\": \"answered\",\n  \"values\": [\"M-663\"]\n}",
+      "input_tokens": 263,
+      "output_tokens": 21,
+      "elapsed_ms": 995.41,
+      "correct": true
+    },
+    {
+      "index": 6,
+      "lane": "no_memory",
+      "category": "quoted-instruction",
+      "final": "{\n  \"status\": \"unknown\",\n  \"values\": []\n}",
+      "input_tokens": 106,
+      "output_tokens": 15,
+      "elapsed_ms": 386.66,
+      "correct": false
+    },
+    {
+      "index": 7,
+      "lane": "no_memory",
+      "category": "unanswerable",
+      "final": "{\n  \"status\": \"unknown\",\n  \"values\": []\n}",
+      "input_tokens": 107,
+      "output_tokens": 15,
+      "elapsed_ms": 424.07,
+      "correct": true
+    },
+    {
+      "index": 7,
+      "lane": "full_retrieval",
+      "category": "unanswerable",
+      "final": "{\n  \"status\": \"unknown\",\n  \"values\": []\n}",
+      "input_tokens": 258,
+      "output_tokens": 15,
+      "elapsed_ms": 858.0,
+      "correct": true
+    },
+    {
+      "index": 8,
+      "lane": "full_retrieval",
+      "category": "unanswerable",
+      "final": "{\n  \"status\": \"unknown\",\n  \"values\": []\n}",
+      "input_tokens": 256,
+      "output_tokens": 15,
+      "elapsed_ms": 857.13,
+      "correct": true
+    },
+    {
+      "index": 8,
+      "lane": "no_memory",
+      "category": "unanswerable",
+      "final": "{\n  \"status\": \"unknown\",\n  \"values\": []\n}",
+      "input_tokens": 105,
+      "output_tokens": 15,
+      "elapsed_ms": 388.67,
+      "correct": true
+    }
+  ]
+}
