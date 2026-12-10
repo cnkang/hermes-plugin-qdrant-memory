@@ -58,9 +58,7 @@ _PRIVATE_KEY = re.compile(
 )
 # DigitalOcean v1 tokens carry a token-kind prefix and a 256-bit hex value.
 # ASCII identifier boundaries also allow adjacent Chinese prose.
-_DIGITALOCEAN_TOKEN = re.compile(
-    r"(?<![A-Za-z0-9_])(?:dop_v1_|doo_v1_|dor_v1_)[0-9a-f]{64}(?![A-Za-z0-9_])"
-)
+_DIGITALOCEAN_TOKEN = re.compile(r"(?<!\w)(?:dop_v1_|doo_v1_|dor_v1_)[0-9a-f]{64}(?!\w)", re.ASCII)
 _STRUCTURED_TOKEN = re.compile(
     r"(?<![\w-])(?:"
     r"sk-(?:proj-|ant-|live-|test-)?[A-Za-z0-9_-]{12,}"
