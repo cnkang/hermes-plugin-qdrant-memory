@@ -16,6 +16,7 @@ from agent.memory_provider import MemoryProvider, spawn_context_thread
 
 from .config import active_home, ledger_namespace, load_config
 from .config_schema import get_config_schema, save_config
+from .context_budget import MIXED_CONTEXT_CHARS, PRIVATE_MIXED_CHARS, fit_records
 from .credential_detector import CREDENTIAL_REJECTED, CredentialContentError, contains_credential
 from .embedding import build_embedder
 from .extraction import Extractor
@@ -739,12 +740,16 @@ class QdrantMemoryProvider(MemoryProvider):
         with runtime.lock:
             hits = runtime.store.search(query, scope)
             revision = runtime.recall_fence(scope)
-        text = "\n".join("- " + h.payload["text"] for h in hits)
+        records = tuple("- " + h.payload["text"] for h in hits)
+        private = (
+            "\n".join(records),
+            fit_records(records, max_chars=PRIVATE_MIXED_CHARS, separator="\n"),
+        )
         with self._condition:
             if revision is not None and self._recall_still_valid(
                 session, native, scope, generation, runtime, revision
             ):
-                self._cache[session] = (scope, text, revision)
+                self._cache[session] = (scope, private, revision)
             self._latencies.append((time.monotonic() - start) * 1000)
             self._latencies = self._latencies[-512:]
 
@@ -950,7 +955,7 @@ class QdrantMemoryProvider(MemoryProvider):
         if snapshot is None:
             return ""
         session, native, scope, generation, runtime, revision = snapshot
-        private = self._private_prefetch(snapshot)
+        private, bounded_private = self._private_prefetch(snapshot)
         if shared_recall is None:
             return private
         rows = self._read_shared(
@@ -958,7 +963,13 @@ class QdrantMemoryProvider(MemoryProvider):
             session,
             budget=shared_recall.settings.get("delivery_timeout_seconds", 0.05),
         )
-        # Policy I/O can overlap provider transitions and mutations.
+        if rows:
+            context = bounded_private + shared_recall.render(
+                rows, max_chars=MIXED_CONTEXT_CHARS - len(bounded_private)
+            )
+        else:
+            context = private
+        # Policy I/O and rendering can overlap provider transitions and mutations.
         readable = native is None or native.can_read(scope)
         with self._condition:
             if (
@@ -969,10 +980,7 @@ class QdrantMemoryProvider(MemoryProvider):
                 )
             ):
                 return ""
-        if rows:
-            private = private[:2000]
-            return private + shared_recall.render(rows, max_chars=4000 - len(private))
-        return private
+        return context
 
     def _read_shared(self, query, session, *, budget=None):
         """Do not let profile credentials cross a trusted human/session boundary."""
@@ -1013,10 +1021,10 @@ class QdrantMemoryProvider(MemoryProvider):
         if native is not None:
             try:
                 if not native.can_read(scope):
-                    return ""
+                    return "", ""
             except Exception:
                 if self._prefetch_invalidated():
-                    return ""
+                    return "", ""
                 raise
         return self._prefetch_cached(*snapshot)
 
@@ -1048,18 +1056,18 @@ class QdrantMemoryProvider(MemoryProvider):
         """Record the cache observation and fence delivery without taking Runtime.lock."""
         with self._condition:
             if not self._recall_still_valid(session, native, scope, generation, runtime, revision):
-                return ""
+                return "", ""
             cached = self._cache.get(session)
             if cached is not None and cached[0] == scope and cached[2] == revision:
                 self._cache_hits += 1
-                text = cached[1]
+                private = cached[1]
             else:
-                text = ""
+                private = ("", "")
             self.ledger.measure("prefetch_cache_hit_rate", self._cache_hits / self._cache_calls)
             # A mutation can start while metric persistence is in progress.
             if self._recall_still_valid(session, native, scope, generation, runtime, revision):
-                return text
-            return ""
+                return private
+            return "", ""
 
     def _recall_still_valid(self, session, native, scope, generation, runtime, revision):
         """Compare an attempt-scoped recall snapshot while holding the condition."""
