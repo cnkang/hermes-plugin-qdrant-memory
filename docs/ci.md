@@ -285,7 +285,8 @@ required security scan gate includes this job.
 `.github/workflows/platform-compat.yml` runs the local behavior and host lifecycle
 contracts on Ubuntu 24.04 LTS, macOS and Windows with Python 3.11 and 3.14. This matrix
 checks platform-specific embedded Qdrant storage behavior alongside the main
-behavior-contract jobs.
+behavior-contract jobs. Like the CI test lane, it installs the reviewed
+`qdrant-client` pin from `requirements.txt`, not the newest release in range.
 
 ## Staged soak workflow
 
