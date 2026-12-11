@@ -1,0 +1,5 @@
+{"fixture_sha256":"6331d3a2f3b263fa8e668df5763a5d5d1c418b28abac9d735e681e450f50dd3a","platform":"macOS-27.2.1-arm64-arm-64bit-Mach-O","python":"3.14.7","qdrant_client":"1.20.0"}
+{"distractors":100,"ledger_bytes":4333024,"open_and_recover_ms":7.808,"qdrant_bytes":127592,"session":1,"write_p50_ms":1.073,"write_p95_ms":1.41,"writes":100}
+{"distractors":360,"ledger_bytes":4624056,"open_and_recover_ms":3.803,"qdrant_bytes":414312,"session":2,"write_p50_ms":2.226,"write_p95_ms":3.671,"writes":260}
+{"distractors":360,"ledger_bytes":586432,"open_and_recover_ms":6.326,"qdrant_bytes":414312,"session":3,"writes":0}
+{"result":"PASS"}
