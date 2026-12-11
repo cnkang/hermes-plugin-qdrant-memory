@@ -39,6 +39,24 @@ CASES = [
 ]
 
 
+def _fsync_directory(directory):
+    """Persist a rename on platforms that support directory descriptors."""
+    flags = getattr(os, "O_DIRECTORY", 0) | os.O_RDONLY
+    try:
+        dir_fd = os.open(directory, flags)
+    except OSError:
+        # Windows and some sandboxed filesystems refuse directory descriptors.
+        return
+    try:
+        try:
+            os.fsync(dir_fd)
+        except OSError:
+            # Directory fsync is advisory; the atomic replace already succeeded.
+            return
+    finally:
+        os.close(dir_fd)
+
+
 def inline_cases():
     """Map the legacy inline tuples onto the labeled case shape."""
     return [
