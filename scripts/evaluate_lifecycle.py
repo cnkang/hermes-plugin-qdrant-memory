@@ -13,10 +13,13 @@ from collections import Counter
 from pathlib import Path
 from urllib.parse import urlsplit
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from qdrant_memory.credential_detector import contains_credential
 from qdrant_memory.extraction import MEMORY_SCHEMA, Extractor
 from qdrant_memory.owner_llm import OwnerLLM
 from qdrant_memory.quality_metrics import latency_summary, matches
+from scripts.evaluate import _fsync_directory
 
 ROOT = Path(__file__).resolve().parents[1]
 DATASET_VERSION = "anonymous-lifecycle-2026-10-20-v1"
@@ -607,6 +610,7 @@ def main(argv=None):
                     json.dumps(MEMORY_SCHEMA, sort_keys=True).encode()
                 ).hexdigest(),
             )
+            _fsync_directory(args.checkpoint_jsonl.parent)
         baseline = check_resources(journal, None) if args.macos_resource_guard else None
         if args.macos_resource_guard and baseline is None:
             return 78

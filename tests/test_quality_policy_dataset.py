@@ -3,8 +3,10 @@
 import hashlib
 import inspect
 import json
+import os
 import re
 import runpy
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -543,6 +545,29 @@ def _checkpoint_arm(
     status = impl["main"](args)
     events = [json.loads(line) for line in journal.read_text().splitlines()]
     return impl, args, status, calls, events, journal, report
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows cannot open directory descriptors")
+def test_checkpoint_syncs_start_file_and_directory_before_attempt(tmp_path, monkeypatch):
+    """Persist the journal name after the start receipt and before any attempt."""
+    fsync = os.fsync
+    journal = tmp_path / "journal"
+    syncs = []
+
+    def track_fsync(fd):
+        is_directory = stat.S_ISDIR(os.fstat(fd).st_mode)
+        events = [json.loads(line)["event"] for line in journal.read_text().splitlines()]
+        syncs.append((is_directory, events))
+        fsync(fd)
+
+    monkeypatch.setattr(os, "fsync", track_fsync)
+    _checkpoint_arm(tmp_path, monkeypatch)
+
+    assert syncs[:3] == [
+        (False, ["start"]),
+        (True, ["start"]),
+        (False, ["start", "attempt"]),
+    ]
 
 
 @pytest.mark.parametrize("instructions", [None, "", "Use these explicit instructions."])
