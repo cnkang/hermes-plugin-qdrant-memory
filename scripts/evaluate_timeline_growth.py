@@ -40,8 +40,21 @@ def check(rt, size, identifier, expected):
     hits = rt.store.search(QUERY, owner)
     foreign = rt.store.search(QUERY, other)
     wanted = [] if expected is None else [(identifier, expected)]
-    require([(str(hit.id), hit.payload["text"]) for hit in hits] == wanted, "ranking")
-    require(not foreign and rt.store.get(identifier, other) is None, "scope isolation")
+    for scope, results in ((owner, hits), (other, foreign)):
+        for hit in results:
+            require(all(hit.payload.get(k) == v for k, v in scope.as_dict().items()), "scope")
+
+    def sentinels(results):
+        return [
+            (str(hit.id), hit.payload["text"])
+            for hit in results
+            if str(hit.id) == identifier or hit.payload["text"] in (OLD, NEW)
+        ]
+
+    require(sentinels(hits) == wanted, "stale or missing sentinel")
+    if expected is not None:
+        require(str(hits[0].id) == identifier, "ranking")
+    require(not sentinels(foreign) and rt.store.get(identifier, other) is None, "scope isolation")
     require(rt.store.count(owner) == size // 2 + len(wanted), "owner count")
     require(rt.store.count(other) == size // 2, "other count")
     if expected is None:
@@ -80,7 +93,7 @@ def run(home, memories):
                 submit(rt, SCOPES[0], "Willow", phase, 0, statement)
                 if phase == 0:
                     hits = rt.store.search(QUERY, SCOPES[0])
-                    require(len(hits) == 1, "initial sentinel")
+                    require(hits and hits[0].payload["text"] == OLD, "initial sentinel")
                     identifier = str(hits[0].id)
             else:
                 dispatch(rt, "qdrant_memory_delete", {"id": identifier}, SCOPES[0], "delete")
