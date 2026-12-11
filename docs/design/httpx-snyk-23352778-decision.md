@@ -1,6 +1,6 @@
 # Security decision: SNYK-PYTHON-HTTPX-23352778 / CVE-2026-142228
 
-Status: **Runtime release BLOCKED** (as of 2026-12-08, Asia/Singapore)
+Status: **Runtime release BLOCKED** (rechecked 2026-12-10, Asia/Singapore)
 
 ## Advisory
 
@@ -41,18 +41,19 @@ of scope for this Snyk ID.
 
 ## Dependency paths in this repository
 
-Runtime dependency acceptance for this advisory is governed by the hashed
-requirement snapshots, not by the checked-in project `uv.lock`:
+Runtime dependency acceptance for this advisory is governed by the exported
+requirement snapshots (local and quality extras include hashes), not by the
+checked-in project `uv.lock`:
 
 | Path | Role | Current pin | Affected? |
 | --- | --- | --- | --- |
-| `requirements.txt` | PM-exported Runtime lock snapshot; Snyk Open Source scan input (`docs/ci.md`) | `httpx==0.29.0` | Yes |
+| `requirements.txt` | PM-exported Runtime pin snapshot; Snyk Open Source scan input (`docs/ci.md`) | `httpx==0.29.0` | Yes |
 | `requirements-local.txt` | Hashed local/optional Runtime extras snapshot | `httpx==0.29.0` | Yes |
 | `requirements-quality.txt` | Hashed quality/evaluation extras snapshot | `httpx==0.29.0` | Yes |
 | `pyproject.toml` / `plugin.yaml` | Declared lower/upper bounds for installs | `httpx>=0.28,<1` | Yes |
 | `uv.lock` | Separate project lock used by Hermes verify / local `uv` workflows; **not** the Runtime Snyk scan input | resolved **`0.28.1`** | Yes (older resolution; still in range) |
 | Transitive | `qdrant-client`, MCP / `httpx-sse` | pulled with the above | Yes |
-| Quality / MCP SDK 2.x | `httpx2==2.15.1` | Different package; confirm separately | Separate |
+| Quality / MCP SDK 2.x | `httpx2==2.18.1` | Separate package; see below | Separate |
 
 Do not read `uv.lock`'s `0.28.1` as evidence that Runtime CI still ships
 `0.28.1`. The authoritative Runtime pins for security scanning and hashed
@@ -61,6 +62,15 @@ installs are `requirements.txt` / `requirements-local.txt` /
 **not** leave the advisory range. The `uv.lock` skew remains a consistency debt
 to clear when a fixed httpx release is locked; refreshing it to `0.29.0` alone
 would not unblock release.
+
+**Separate quality snapshot:** MCP SDK 2.3.0 declares `httpx2>=2.10.0`.
+The former quality pin 2.15.1 was in the affected range of the maintainer's
+[GHSA-5r6f-m46c-mphm / CVE-2026-140868](https://github.com/pydantic/httpx2/security/advisories/GHSA-5r6f-m46c-mphm).
+The quality snapshot now uses published httpx2 2.18.1 (first fixed: 2.18.0)
+and its exact httpcore2 2.18.1 dependency. This changes neither the Runtime's
+httpx pin nor the release decision for either decoder advisory. Do not infer
+that the two distributions share an advisory or that every optional deployment
+uses this quality snapshot.
 
 ## Application exposure
 
