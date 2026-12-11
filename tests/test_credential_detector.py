@@ -9,6 +9,7 @@ from qdrant_memory.credential_detector import credential_reason
 PEM_MARKER = "-----" + "BEGIN PRIVATE KEY-----"
 SLACK_APP_FIXTURE = "-".join(("xapp", "1", "A0000000000", "1234567890123", "0123456789abcdef" * 4))
 SENDGRID_FIXTURE = ".".join(("SG", "FixtureOnly" * 2, ("FixtureOnly" * 4)[:43]))
+DIGITALOCEAN_FIXTURE = "dop_v1_" + "0123456789abcdef" * 4
 
 
 @pytest.mark.parametrize(
@@ -18,6 +19,15 @@ SENDGRID_FIXTURE = ".".join(("SG", "FixtureOnly" * 2, ("FixtureOnly" * 4)[:43]))
         (f"({SLACK_APP_FIXTURE})", "structured_token"),
         (f"Rotating fixture is xoxe.{SLACK_APP_FIXTURE}.", "structured_token"),
         (f"Test fixture {SENDGRID_FIXTURE}.", "structured_token"),
+        (f"测试{DIGITALOCEAN_FIXTURE}结束", "structured_token"),
+        (DIGITALOCEAN_FIXTURE.replace("dop_", "doo_"), "structured_token"),
+        (DIGITALOCEAN_FIXTURE.replace("dop_", "dor_"), "structured_token"),
+        ("DigitalOcean documents the dop_v1_ prefix.", None),
+        ("Use a SHA-256 digest " + "0123456789abcdef" * 4, None),
+        (DIGITALOCEAN_FIXTURE[:-1], None),
+        (DIGITALOCEAN_FIXTURE + "0", None),
+        ("embedded_" + DIGITALOCEAN_FIXTURE, None),
+        (DIGITALOCEAN_FIXTURE[:-1] + "g", None),
         ("Use the Slack xapp- prefix for this application.", None),
         ("See SG.docs.api-guide for the deployment note.", None),
         (SLACK_APP_FIXTURE.rsplit("-", 1)[0] + "-example", None),

@@ -9,6 +9,9 @@
 - Measure retrieval quality using independent production top-8 and diagnostic
   top-10 requests. Shared Evaluation reports both profiles separately and
   retains its historical depth-10 metrics and precision denominator.
+- Reject DigitalOcean v1 personal access, OAuth access and OAuth refresh
+  token literals (`dop_v1_`, `doo_v1_` or `dor_v1_` followed by 64 lowercase
+  hex characters) before admission. They are rejected, never redacted.
 - Recognize Slack app and SendGrid credential literals. Screen search arguments
   before sending them from private tools, Shared Client, SharedReader, Shared
   Owner, stdio bridges, or remote clients. Detach caller-owned argument snapshots
