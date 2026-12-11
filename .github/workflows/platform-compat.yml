@@ -58,6 +58,13 @@ jobs:
           requirements = Path(os.environ["RUNNER_TEMP"]) / "host-test-requirements.txt"
           project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
           entries = project["project"]["dependencies"] + project["dependency-groups"]["test"]
+          # Like ci.yml, install the reviewed client pin; the contracts assert it.
+          snapshot = (root / "requirements.txt").read_text(encoding="utf-8").splitlines()
+          pins = [line.strip() for line in snapshot if line.strip().startswith("qdrant-client==")]
+          # Without exactly one pin the lane would silently fall back to the range.
+          if len(pins) != 1:
+              raise SystemExit(f"requirements.txt must pin qdrant-client exactly once: {pins}")
+          entries += pins
           entries.append(f"hermes-plugin-qdrant-memory[mcp] @ {root.as_uri()}")
           requirements.write_text(
               requirements.read_text(encoding="utf-8").rstrip() + "\n" + "\n".join(entries) + "\n",
