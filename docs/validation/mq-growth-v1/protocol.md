@@ -26,3 +26,19 @@ has no passing result. Run once on disposable embedded storage, with no
 network or real models. This pilot measures deterministic state across
 sessions. Task benefit, model recall, crash survival and server scalability
 need separate evidence.
+
+## Amendment after initial execution
+
+The first run at 6609b2e stopped at the first populated checkpoint
+(`ValueError: initial sentinel`). The default search limit is eight with no
+minimum similarity. Diagnostic inspection found the correct record at rank
+one with score 1 and seven authorized distractors at score 0. All eight
+results in the other scope belonged to that scope. Keep v1 incomplete.
+
+Before rerunning, narrow the endpoint to scoped data integrity. Require the
+current sentinel at rank one, no stale sentinel anywhere in either result
+list, no sentinel in the other scope and exact scope metadata on every hit.
+After deletion require absence of both versions and the sentinel ID.
+Retain all counts, duplicate, identity and restart gates. This amendment
+allows legitimate distractors from the same scope. It does not evaluate
+abstention or change production search thresholds.
