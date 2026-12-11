@@ -42,3 +42,17 @@ After deletion require absence of both versions and the sentinel ID.
 Retain all counts, duplicate, identity and restart gates. This amendment
 allows legitimate distractors from the same scope. It does not evaluate
 abstention or change production search thresholds.
+
+## Observed result
+
+The amended run at 99bbb91 passed all three sessions. The first 100 explicit
+writes took 1.41 ms at p95. The next 260 took 3.671 ms at p95. Both values
+come from a single growing collection on the same machine. SQLite live file
+sizes include journals and can shrink on close. The first session timings
+include initial collection creation. See [checkpoint observations](amended.jsonl).
+
+Reproduce from the repository root in the repository test environment:
+
+```sh
+python -m scripts.evaluate_timeline_growth
+```
