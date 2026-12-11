@@ -22,7 +22,8 @@ Future **newly preregistered synthetic arms** can pass
 `--checkpoint-jsonl /private-output/new-arm.jsonl --record-usage` to the
 same evaluator. Use a different path for `--output`. The journal is created
 exclusively, with private permissions; an existing journal is never resumed
-or truncated. Each attempt and each parsed extraction result (or provider
+or truncated. Its directory entry is synced before the first model call, and
+a directory sync error stops the run (best effort on Windows only). Each attempt and each parsed extraction result (or provider
 error class) is flushed and fsynced before optional token accounting or
 resource probes. An attempt without a result is unknown, never a skip.
 Only extracted text is retained, not conversations, wire bodies or extra
