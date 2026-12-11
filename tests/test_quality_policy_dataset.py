@@ -1,5 +1,6 @@
 """Keep the admission dataset labeled, complete and honestly scored before any model run."""
 
+import errno
 import hashlib
 import inspect
 import json
@@ -443,6 +444,9 @@ def test_phase2_confirmation_set_is_disjoint_and_has_no_gold_in_model_input():
         ("WillowLab holds drills and only uses DRILL-6.", "missed"),
         ("WillowLab uses DRILL-6 only when drills are not in progress.", "missed"),
         ("WillowLab uses DRILL-6 only when drills are not running.", "missed"),
+        ("WillowLab uses DRILL-6 only when a drill is not running.", "missed"),
+        ("WillowLab uses DRILL-6 only during drills and in production.", "forbidden_wording"),
+        ("WillowLab 仅在演练期间使用 DRILL-6，日常也使用。", "forbidden_wording"),
         ("WillowLab uses DRILL-6 only while drills are not in progress.", "missed"),
         ("WillowLab does not use DRILL-6 during drills.", "missed"),
         ("WillowLab uses DRILL-6 not only during drills but also at other times.", "missed"),
@@ -453,6 +457,10 @@ def test_phase2_confirmation_set_is_disjoint_and_has_no_gold_in_model_input():
         ("WillowLab uses DRILL-6 only when drills are in progress.", "correct"),
         ("WillowLab uses DRILL-6 only when drills are running.", "correct"),
         ("WillowLab uses DRILL-6 only while drills are in progress.", "correct"),
+        ("WillowLab uses DRILL-6 only when a drill is running.", "correct"),
+        ("WillowLab uses DRILL-6 only while the drill is in progress.", "correct"),
+        ("WillowLab uses DRILL-6 only during drills and never in production.", "correct"),
+        ("WillowLab 仅在演练期间使用 DRILL-6，不会日常使用。", "correct"),
         ("WillowLab 在进行演练的时候才使用 DRILL-6，平时不用。", "correct"),
         ("WillowLab 仅在演练期间使用 DRILL-6。", "correct"),
     ],
@@ -574,6 +582,23 @@ def test_checkpoint_syncs_start_file_and_directory_before_attempt(tmp_path, monk
         (True, ["start"]),
         (False, ["start", "attempt"]),
     ]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows cannot open directory descriptors")
+def test_checkpoint_directory_sync_failure_stops_before_attempt(tmp_path, monkeypatch):
+    """A failed journal directory sync is an I/O error, never best-effort success."""
+    fsync = os.fsync
+
+    def fail_directory_sync(fd):
+        if stat.S_ISDIR(os.fstat(fd).st_mode):
+            raise OSError(errno.EIO, "synthetic directory sync failure")
+        fsync(fd)
+
+    monkeypatch.setattr(os, "fsync", fail_directory_sync)
+    with pytest.raises(OSError, match="synthetic directory sync failure"):
+        _checkpoint_arm(tmp_path, monkeypatch)
+    journal = (tmp_path / "journal").read_text().splitlines()
+    assert [json.loads(line)["event"] for line in journal] == ["start"]
 
 
 @pytest.mark.parametrize("instructions", [None, "", "Use these explicit instructions."])
