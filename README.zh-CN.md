@@ -7,6 +7,13 @@
 面向 AI Agent 的持久、可迁移、受权限控制的记忆。Hermes、MCP、CLI 和 Agent Skills
 复用同一 Qdrant 后端。独立 CLI 与 MCP 不需要 Hermes。
 
+## 为什么选择 Qdrant Memory？
+
+你可以让 Hermes 在新会话中记住偏好，也可以向另一个获准的 Agent 共享已确认的项目决策。
+数据存放位置、读取权限和处理数据的模型都由你选择。希望由服务商维护基础设施的团队也可以选择托管服务。
+参见[产品愿景（英文）](docs/vision.md)、[部署方案比较（英文）](docs/comparison.md)
+和[首次写入与跨会话验证](INSTALL.md#跨会话示例)。
+
 可选的 Shared Owner 提供跨 Agent、跨设备共享与自动提取。每个目的地保留一个写入者。
 参见[共享设置](docs/shared-memory/README.zh-CN.md)、[远程 Owner](docs/shared-memory/remote-owner.md)、
 [部署安全](docs/shared-memory/deployment-security.md)和[威胁模型](docs/shared-memory/threat-model-v1.md)。
