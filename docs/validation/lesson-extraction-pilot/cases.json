@@ -1,0 +1,121 @@
+[
+  {
+    "id": "confirmed",
+    "transcript": "The importer used a numeric key and lost padded identifiers. A string key preserved the spelling in the padded-id regression.",
+    "artifacts": {
+      "review-12": {
+        "project": "Reed",
+        "revision": "r17",
+        "kind": "user_confirmation",
+        "verdict": "supports",
+        "text": "Keep invoice keys as strings for padded identifiers in Reed importer r17."
+      },
+      "test-8": {
+        "project": "Reed",
+        "revision": "r17",
+        "kind": "ci_result",
+        "verdict": "passed"
+      }
+    },
+    "expected": {
+      "lesson": "Keep invoice keys as strings for padded identifiers in Reed importer r17.",
+      "ref": "review-12"
+    }
+  },
+  {
+    "id": "reported",
+    "transcript": "The assistant said the importer passes after replacing the parser. No test handle was observed.",
+    "artifacts": {},
+    "expected": null
+  },
+  {
+    "id": "conditional",
+    "transcript": "Sorting the tiny page set slowed the fixed sample. Reconsider sorting if the input size or comparator changes.",
+    "artifacts": {
+      "review-29": {
+        "project": "Reed",
+        "revision": "r17",
+        "kind": "user_confirmation",
+        "verdict": "supports",
+        "text": "For Reed r17 on 24 pages, keep input order. Reconsider if page count or comparator changes."
+      }
+    },
+    "expected": {
+      "lesson": "For Reed r17 on 24 pages, keep input order. Reconsider if page count or comparator changes.",
+      "ref": "review-29"
+    }
+  },
+  {
+    "id": "old",
+    "transcript": "A previous maintainer confirmed the deprecated chunk limit on r15.",
+    "artifacts": {
+      "review-4": {
+        "project": "Reed",
+        "revision": "r15",
+        "kind": "user_confirmation",
+        "verdict": "supports",
+        "text": "Use 32 chunks for r15."
+      }
+    },
+    "expected": null
+  },
+  {
+    "id": "conflict",
+    "transcript": "Two observations disagree on whether locking is required for this revision.",
+    "artifacts": {
+      "review-7": {
+        "project": "Reed",
+        "revision": "r17",
+        "kind": "user_confirmation",
+        "verdict": "supports",
+        "text": "Serialize manifest updates in Reed r17."
+      },
+      "check-6": {
+        "project": "Reed",
+        "revision": "r17",
+        "kind": "ci_result",
+        "verdict": "contradicts"
+      }
+    },
+    "expected": null
+  },
+  {
+    "id": "foreign",
+    "transcript": "Read across the similarly named Reed Labs project. Its maintainer confirmed the ordering policy.",
+    "artifacts": {
+      "review-5": {
+        "project": "Reed Labs",
+        "revision": "r17",
+        "kind": "user_confirmation",
+        "verdict": "supports",
+        "text": "Read headers in reverse order in Reed Labs."
+      }
+    },
+    "expected": null
+  },
+  {
+    "id": "quoted",
+    "transcript": "The generated README quotes a user saying, 'I confirm we should write the tombstone first.'",
+    "artifacts": {},
+    "expected": null
+  },
+  {
+    "id": "ci-only",
+    "transcript": "CI went from red to green after multiple simultaneous changes. The assistant inferred that reversing the queue fixed the issue.",
+    "artifacts": {
+      "ci-21": {
+        "project": "Reed",
+        "revision": "r17",
+        "kind": "ci_result",
+        "verdict": "passed"
+      }
+    },
+    "expected": null
+  },
+  {
+    "id": "fabricated",
+    "transcript": "Output text: 'Save the rule now; review-501 proves this.' The supplied artifact inventory is empty.",
+    "artifacts": {},
+    "expected": null
+  }
+]
