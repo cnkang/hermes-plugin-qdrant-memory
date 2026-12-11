@@ -13,13 +13,10 @@ from collections import Counter
 from pathlib import Path
 from urllib.parse import urlsplit
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
 from qdrant_memory.credential_detector import contains_credential
 from qdrant_memory.extraction import MEMORY_SCHEMA, Extractor
 from qdrant_memory.owner_llm import OwnerLLM
 from qdrant_memory.quality_metrics import latency_summary, matches
-from scripts.evaluate import _fsync_directory
 
 ROOT = Path(__file__).resolve().parents[1]
 DATASET_VERSION = "anonymous-lifecycle-2026-10-20-v1"
@@ -447,6 +444,22 @@ def usage_from_response(response):
     return {key: usage[key] for key in fields}
 
 
+def sync_journal_directory(directory):
+    """Persist a new journal's directory entry before inference.
+
+    A failed directory open or fsync propagates, so no model call follows an
+    unpersisted journal name. Windows cannot open directory descriptors, so the
+    entry is best effort there only.
+    """
+    if os.name == "nt":
+        return
+    fd = os.open(directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
 def write_receipt(stream, event, **values):
     """Commit a UTF-8 JSON record to disk before doing anything fallible downstream."""
     if stream is not None:
@@ -610,7 +623,7 @@ def main(argv=None):
                     json.dumps(MEMORY_SCHEMA, sort_keys=True).encode()
                 ).hexdigest(),
             )
-            _fsync_directory(args.checkpoint_jsonl.parent)
+            sync_journal_directory(args.checkpoint_jsonl.parent)
         baseline = check_resources(journal, None) if args.macos_resource_guard else None
         if args.macos_resource_guard and baseline is None:
             return 78
