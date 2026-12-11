@@ -7,6 +7,15 @@
 Durable, portable, permission-aware memory for AI agents. Hermes, MCP, CLI and
 Agent Skills use one Qdrant backend. The standalone CLI and MCP do not require Hermes.
 
+## Why Qdrant Memory?
+
+Keep a preference across Hermes sessions or share a confirmed project decision
+with another authorized agent. Choose where the data lives, who can read it and
+which model handles it. A managed memory service may better suit teams that
+want a provider to operate the infrastructure. See the [product vision](docs/vision.md)
+and [comparison of deployment choices](docs/comparison.md). To check your setup,
+follow the [first write and fresh-session recall](INSTALL.md#cross-session-example).
+
 An optional Shared Owner supports cross-agent and cross-device sharing and extraction.
 Keep one writer per destination. See [shared setup](docs/shared-memory/README.md),
 [remote Owner](docs/shared-memory/remote-owner.md),
