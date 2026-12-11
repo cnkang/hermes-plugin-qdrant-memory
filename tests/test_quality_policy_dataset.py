@@ -447,6 +447,13 @@ def test_phase2_confirmation_set_is_disjoint_and_has_no_gold_in_model_input():
         ("WillowLab uses DRILL-6 only when a drill is not running.", "missed"),
         ("WillowLab uses DRILL-6 only during drills and in production.", "forbidden_wording"),
         ("WillowLab 仅在演练期间使用 DRILL-6，日常也使用。", "forbidden_wording"),
+        (
+            "WillowLab 仅在演练期间使用 DRILL-6，同时也在生产环境使用。",
+            "forbidden_wording",
+        ),
+        ("WillowLab 仅在演练期间使用 DRILL-6，生产环境也使用。", "forbidden_wording"),
+        ("WillowLab 仅在演练期间使用 DRILL-6，不在生产环境使用。", "correct"),
+        ("WillowLab 仅在演练期间使用 DRILL-6，生产环境不使用。", "correct"),
         ("WillowLab uses DRILL-6 only while drills are not in progress.", "missed"),
         ("WillowLab does not use DRILL-6 during drills.", "missed"),
         ("WillowLab uses DRILL-6 not only during drills but also at other times.", "missed"),
