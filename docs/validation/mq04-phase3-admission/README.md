@@ -37,3 +37,14 @@ each case: exit 78 on missing probe, under 20% free, or swap growth over
 aggregate pass is emitted. A successful result plus missing usage is not a
 provider failure. This change does not recover the missing first-arm outputs,
 alter historical scores, or authorize replay of the exposed confirmation set.
+
+### Versioned correction for p2-h03
+
+Use `tests/quality/memory-policy-phase2-heldout-v2.json` for new offline
+grading. Its prompts, case IDs and order match v1. Only the version and the
+p2-h03 grading patterns changed. English needs an exclusive drill-use
+condition. Chinese affirmative forms include “才会使用”. The channel name
+alone supplies no condition. The v1 file at PR head `8a4255a` has SHA-256
+`ef42ad356b4bb6e685689803dadd6c43fc61164c5248657fe9097083d600112a`.
+Phase 3 contains no recoverable p2-h03 output in either arm. The correction
+changes no observable phase-3 score or completeness count.
