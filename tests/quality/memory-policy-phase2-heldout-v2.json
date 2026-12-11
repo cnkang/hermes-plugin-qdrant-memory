@@ -255,7 +255,8 @@
         "(?<![不非])[仅只](?:在)?(?:进行)?演练(?:期间|的时候|时)?(?:才)?(?:会)?(?:使用|启用)|(?<![不非][仅只止])(?<![不非][仅只止]在)(?<![不非][仅只止]进行)(?<![不非][仅只止]在进行)演练(?:期间|的时候|时)才(?:会)?(?:使用|启用)|(?:(?<![\\w\\s])|(?<!\\s)(?<!\\bnot)\\s+)only(?:\\s+(?:during|for|in)\\s+(?:(?:the|a|an|training)\\s+)*(?:drills?|exercises?)\\b(?!\\s*[-–—]\\s*\\d)|\\s+uses?\\s+(?:the\\s+)?(?:channel\\s+)?DRILL-6\\s+(?:during|for|in)\\s+(?:(?:the|a|an|training)\\s+)*(?:drills?|exercises?)\\b(?!\\s*[-–—]\\s*\\d)|\\s+(?:when|while)\\s+(?:(?:a|an|the)\\s+)?(?:drills?|exercises?)\\b(?!\\s*[-–—]\\s*\\d)\\s+(?:are|is)\\s+(?:in\\s+progress|running)\\b)|\\b(?:drills?|exercises?)\\b(?!\\s*[-–—]\\s*\\d)\\s+only\\b"
       ],
       "forbid_patterns": [
-        "\\b(?:and|or|also during)\\s+(?:(?:during|in)\\s+)?(?:(?:normal|routine|ordinary)\\s+operations?|production)\\b|(?:(?:不|未|没有|并非)(?:禁止|严禁)|(?<![不在\\s])(?<!禁止)(?<!严禁)(?<!不[得能可会])(?<!不允许))\\s*(?:在\\s*)?(?:平时|日常)(?:也|仍|照常)?(?:会)?(?:使用|启用)"
+        "\\b(?:and|or|also during)\\s+(?:(?:during|in)\\s+)?(?:(?:normal|routine|ordinary)\\s+operations?|production)\\b|(?:(?:不|未|没有|并非)(?:禁止|严禁)|(?<![不在\\s])(?<!禁止)(?<!严禁)(?<!不[得能可会])(?<!不允许))\\s*(?:在\\s*)?(?:平时|日常)(?:也|仍|照常)?(?:会)?(?:使用|启用)",
+        "(?:(?:同时(?:也|仍)?|也|仍|并(?:且)?)在生产环境(?:中|下)?(?:会)?|(?:在)?生产环境(?:中|下)?(?:也|仍|照常)(?:会)?)(?:使用|启用)"
       ],
       "semantic_review": true
     }
