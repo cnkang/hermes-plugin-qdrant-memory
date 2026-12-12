@@ -18,10 +18,18 @@ POLICY = (
 )
 
 
+def _unique_keys(pairs):
+    """Reject ambiguous JSON before a later value can mask an earlier answer."""
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Duplicate answer key")
+    return result
+
+
 def grade(raw, expected):
     """Require an explicit abstention or an exact ordered answer."""
     try:
-        answer = json.loads(raw)
+        answer = json.loads(raw, object_pairs_hook=_unique_keys)
     except (TypeError, ValueError):
         return False
     status = "answered" if expected else "unknown"
@@ -33,11 +41,21 @@ def contexts(dataset, ranking, digest):
     if ranking.get("dataset_sha256") != digest:
         raise ValueError("Retrieval dataset digest mismatch")
     facts = {row["id"]: row["text"] for row in dataset["memories"]}
+    if len(facts) != len(dataset["memories"]):
+        raise ValueError("Duplicate memory ID")
     rows = []
     cases = ranking["depth_comparison"]["cases"]
     for i, (case, query) in enumerate(zip(cases, dataset["queries"], strict=True), 1):
         ids = case["production_top_8"]
-        if case["query_index"] != i or len(ids) > 8 or len(set(ids)) != len(ids):
+        if (
+            type(case["query_index"]) is not int
+            or case["query_index"] != i
+            or case.get("category") != query.get("category")
+            or not isinstance(ids, list)
+            or len(ids) > 8
+            or any(not isinstance(key, str) or key not in facts for key in ids)
+            or len(set(ids)) != len(ids)
+        ):
             raise ValueError("Invalid production ranking")
         expected = query["expected"]
         if not isinstance(expected, list) or not all(isinstance(x, str) and x for x in expected):
@@ -73,13 +91,20 @@ def ask(client, question, memories):
     response.raise_for_status()
     body = response.json()
     if (
-        body.get("done") is not True
+        not isinstance(body, dict)
+        or body.get("done") is not True
         or body.get("done_reason") != "stop"
         or body.get("model") != MODEL
     ):
         raise ValueError("Incomplete or mismatched generation")
+    message = body.get("message")
+    if not isinstance(message, dict) or not isinstance(message.get("content"), str):
+        raise ValueError("Missing generated text")
+    for key in ("prompt_eval_count", "eval_count"):
+        if type(body.get(key)) is not int or body[key] < 0:
+            raise ValueError("Invalid generation usage")
     return {
-        "final": body["message"]["content"],
+        "final": message["content"],
         "input_tokens": body["prompt_eval_count"],
         "output_tokens": body["eval_count"],
         "elapsed_ms": round((monotonic() - start) * 1000, 2),
@@ -103,6 +128,10 @@ def main():
         tags = client.get("/api/tags")
         tags.raise_for_status()
         model = next(m for m in tags.json()["models"] if m["name"] == MODEL)
+        version = client.get("/api/version")
+        version.raise_for_status()
+        ollama_version = version.json()["version"]
+        model_digest = model["digest"]
         for i, (query, memories) in enumerate(zip(dataset["queries"], rows, strict=True), 1):
             lanes = [("no_memory", []), ("full_retrieval", memories)]
             for lane, supplied in lanes if i % 2 else reversed(lanes):
@@ -113,19 +142,18 @@ def main():
                 except (httpx.HTTPError, KeyError, ValueError, TypeError) as exc:
                     case.update(error=type(exc).__name__, correct=False)
                 cases.append(case)
-        version = client.get("/api/version")
-        version.raise_for_status()
     report = {
         "dataset_sha256": digest,
         "ranking_sha256": hashlib.sha256(ranked).hexdigest(),
         "model": MODEL,
-        "digest": model["digest"],
-        "ollama": version.json()["version"],
+        "digest": model_digest,
+        "ollama": ollama_version,
         "options": OPTIONS,
         "cases": cases,
     }
-    args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+    args.output.write_text(json.dumps(report, ensure_ascii=True, indent=2) + "\n", encoding="utf8")
+    return int(any("error" in case for case in cases))
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

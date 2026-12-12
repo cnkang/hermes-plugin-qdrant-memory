@@ -35,7 +35,9 @@ format, similar project names, a preference, an engineering lesson, a checkpoint
 mixed Chinese and English, an irrelevant quoted instruction and missing facts.
 An answer must contain the exact codes in the requested order. An unanswerable
 case requires an explicit structured unknown response. Missing or malformed
-output and provider failures earn zero credit.
+output and provider failures earn zero credit. The runner writes per-case errors
+and exits nonzero if any generation request fails; incorrect, completed
+answers alone do not indicate a failed execution.
 
 These cases test memory utilization under supplied context. They do not exercise
 host tool selection, autonomous capture, live cross-agent grants or deletion.
