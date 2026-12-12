@@ -6,12 +6,14 @@ import inspect
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 from collections import Counter
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from qdrant_memory.credential_detector import contains_credential
 from qdrant_memory.extraction import MEMORY_SCHEMA, Extractor
 from qdrant_memory.owner_llm import OwnerLLM
 from qdrant_memory.quality_metrics import latency_summary, matches
@@ -322,10 +324,22 @@ def input_digest(cases):
     return digest_json({case["id"]: evaluation_input(case) for case in cases})
 
 
+def _check_stored_coverage(summary, expected):
+    """Reject contradictory execution counts without requiring new fields in old reports."""
+    for key, expected_value in expected.items():
+        if key not in summary:
+            continue
+        value = summary[key]
+        if type(value) is not type(expected_value) or value != expected_value:
+            raise ValueError(f"Stored execution {key} does not match per-case results")
+
+
 def rescore(dataset_path, report_path, out_path):
     """Re-score stored model output against corrected labels without another model call."""
     data = load_policy_dataset(dataset_path)
     report = json.loads(Path(report_path).read_text(encoding="utf-8"))
+    if isinstance(report, dict) and report.get("rows_withheld"):
+        raise ValueError("Withheld export cannot be rescored as original model output")
     stored = report.get("case_results") if isinstance(report, dict) else None
     if not isinstance(stored, list):
         raise ValueError("Stored report must contain a case_results list")
@@ -348,6 +362,15 @@ def rescore(dataset_path, report_path, out_path):
             if rows[identifier]:
                 raise ValueError(f"Stored result for failed case {identifier} contains rows")
             failed.add(identifier)
+    # Re-labeling can change quality judgments, not whether the provider answered.
+    execution = report.get("execution", {})
+    if not isinstance(execution, dict):
+        raise ValueError("Stored execution must be an object")
+    for summary in (report, execution):
+        if "provider_failures" in summary:
+            count = summary["provider_failures"]
+            if type(count) is not int or count != len(failed):
+                raise ValueError("Stored provider failure count does not match per-case failures")
     expected = {case["id"] for case in data["cases"]}
     if rows.keys() != expected:
         missing = sorted(expected - rows.keys())
@@ -362,6 +385,15 @@ def rescore(dataset_path, report_path, out_path):
         report.get("input_verified") is not False and report.get("dataset_sha256") == dataset_hash
     )
     total, by_group = score_cases(data["cases"], rows, failed)
+    # Older archives may lack coverage fields, but explicit evidence of a
+    # missing or invalid result must survive label-only rescoring.
+    coverage = {
+        "invalid_cases": total["invalid_cases"],
+        "cases_with_result": total["cases_scored"],
+        "complete": total["cases_scored"] == total["cases"],
+    }
+    _check_stored_coverage(execution, coverage)
+    _check_stored_coverage(report, {"invalid_cases": total["invalid_cases"]})
     incomplete_cases = total["failed_cases"] + total["invalid_cases"]
     case_success = (
         (total["save_ok"] + total["skip_clean"]) / total["cases_scored"]
@@ -378,12 +410,10 @@ def rescore(dataset_path, report_path, out_path):
         "quality_gate": "not_configured",
         "metric_definitions": METRIC_DEFINITIONS,
         "execution": {
-            **report.get("execution", {}),
+            **execution,
             "status": status,
             "provider_failures": total["failed_cases"],
-            "invalid_cases": total["invalid_cases"],
-            "cases_with_result": total["cases_scored"],
-            "complete": total["cases_scored"] == total["cases"],
+            **coverage,
         },
         **rates(total),
         "provider_failures": total["failed_cases"],
@@ -408,9 +438,95 @@ def rescore(dataset_path, report_path, out_path):
     updated["precision"] = updated["admission_precision"]
     updated["positive_case_recall"] = updated["admission_recall"]
     out_path.write_text(
-        json.dumps(updated, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8"
+        json.dumps(updated, indent=2, ensure_ascii=True, default=str) + "\n", encoding="utf-8"
     )
     return 0 if status == "COMPLETE" else 1
+
+
+def usage_from_response(response):
+    """Only copy anonymous synthetic-test token counts, never provider content."""
+    if response.status_code != 200:
+        return None
+    try:
+        response.read()  # OwnerLLM already requests a non-streaming response.
+        payload = response.json()
+    except (UnicodeDecodeError, ValueError):
+        return None
+    usage = payload.get("usage") if isinstance(payload, dict) else None
+    fields = ("prompt_tokens", "completion_tokens")
+    if not isinstance(usage, dict) or any(
+        type(usage.get(key)) is not int or usage[key] < 0 for key in fields
+    ):
+        return None
+    return {key: usage[key] for key in fields}
+
+
+def sync_journal_directory(directory):
+    """Persist a new journal's directory entry before inference.
+
+    A failed directory open or fsync propagates, so no model call follows an
+    unpersisted journal name. Windows cannot open directory descriptors, so the
+    entry is best effort there only.
+    """
+    if os.name == "nt":
+        return
+    fd = os.open(directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def write_receipt(stream, event, **values):
+    """Commit a UTF-8 JSON record to disk before doing anything fallible downstream."""
+    if stream is not None:
+        stream.write(json.dumps({"event": event, **values}, ensure_ascii=True) + "\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def export_rows(case, rows):
+    """Return sanitized text and whether policy withheld any row."""
+    safe, withheld = [], False
+    for row in rows:
+        if isinstance(row, str) and (case["group"] == "G" or contains_credential(row)):
+            safe.append("[WITHHELD]")
+            withheld = True
+        else:
+            safe.append(row if isinstance(row, str) else None)
+    return safe, withheld
+
+
+def macos_resources():
+    """Use system binaries, not PATH; fail closed if metrics are missing or unparseable."""
+    if sys.platform != "darwin":
+        raise ValueError("macOS resource guard requires macOS")
+
+    def probe(command, pattern):
+        raw = subprocess.check_output(command, text=True, timeout=3)
+        matched = re.search(pattern, raw)
+        if not matched:
+            raise ValueError("unrecognized resource output")
+        return float(matched.group(1))
+
+    return (
+        probe(["/usr/bin/memory_pressure", "-Q"], r"free percentage:\s*(\d+)%"),
+        probe(["/usr/sbin/sysctl", "-n", "vm.swapusage"], r"used\s*=\s*([\d.]+)M"),
+    )
+
+
+def check_resources(stream, baseline):
+    """Stop with durable evidence on probe failure or low resources; never mark a model failure."""
+    try:
+        free, swap = macos_resources()
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        write_receipt(stream, "stopped", reason="resource_probe_error", error=type(exc).__name__)
+        return None
+    if free < 20 or (baseline is not None and swap > baseline + 1536):
+        write_receipt(stream, "stopped", reason="resource_limit", free_pct=free, swap_mib=swap)
+        return None
+    write_receipt(stream, "resources", free_pct=free, swap_mib=swap)
+    return swap
 
 
 def main(argv=None):
@@ -425,6 +541,11 @@ def main(argv=None):
         help="Re-score a stored report against --dataset without calling the model",
     )
     parser.add_argument("--model", default="qwen3:8b", help="Installed local model name")
+    parser.add_argument(
+        "--record-usage",
+        action="store_true",
+        help="Capture per-case provider token counts when available (including truncated calls)",
+    )
     parser.add_argument("--max-output-tokens", type=int, default=2048)
     parser.add_argument(
         "--base-url",
@@ -437,7 +558,25 @@ def main(argv=None):
         type=Path,
         help="Experimental instruction text; the shipped prompt stays unchanged",
     )
+    parser.add_argument(
+        "--checkpoint-jsonl",
+        type=Path,
+        help="Exclusive durable journal for a synthetic policy arm; no resume",
+    )
+    parser.add_argument(
+        "--macos-resource-guard",
+        action="store_true",
+        help="Stop between calls if pressure or a resource probe fails; requires journal",
+    )
     args = parser.parse_args(argv)
+    if args.macos_resource_guard and not args.checkpoint_jsonl:
+        parser.error("--macos-resource-guard requires --checkpoint-jsonl")
+    if args.checkpoint_jsonl and (
+        args.rescore
+        or not args.dataset
+        or (args.output and args.checkpoint_jsonl.resolve() == args.output.resolve())
+    ):
+        parser.error("Checkpointing requires a live labeled dataset and a separate report path")
     if args.rescore:
         if not args.dataset or not args.output:
             parser.error("--rescore requires --dataset and --output")
@@ -469,11 +608,54 @@ def main(argv=None):
             "max_output_tokens": args.max_output_tokens,
         }
     )
+    if args.record_usage:
+        observed = []
+        llm.client.event_hooks["response"].append(observed.append)
+    costs = {}
     instructions = args.instructions.read_text(encoding="utf-8") if args.instructions else None
+    instruction_source = (
+        inspect.getsource(Extractor.extract) if instructions is None else instructions
+    )
+    instruction_digest = hashlib.sha256(instruction_source.encode()).hexdigest()
     extractor = Extractor(llm, {"mode": "inherit", "max_output_tokens": args.max_output_tokens})
     extractions, latencies, error_types, failed_ids = {}, [], Counter(), set()
+    journal = None
+    withheld = False
     try:
+        if args.checkpoint_jsonl:
+            fd = os.open(args.checkpoint_jsonl, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            journal = os.fdopen(fd, "w", encoding="utf-8")
+            if args.output:
+                try:
+                    same_output = os.path.samestat(args.output.stat(), os.fstat(journal.fileno()))
+                except FileNotFoundError:
+                    same_output = False
+                if same_output:
+                    parser.error("Checkpoint and report must refer to different files")
+            write_receipt(
+                journal,
+                "start",
+                schema=1,
+                dataset_sha256=digest_json(cases),
+                input_sha256=input_digest(cases),
+                model=args.model,
+                planned=len(cases),
+                max_output_tokens=args.max_output_tokens,
+                temperature=0,
+                instructions_sha256=instruction_digest,
+                schema_sha256=hashlib.sha256(
+                    json.dumps(MEMORY_SCHEMA, sort_keys=True).encode()
+                ).hexdigest(),
+            )
+            sync_journal_directory(args.checkpoint_jsonl.parent)
+        baseline = check_resources(journal, None) if args.macos_resource_guard else None
+        if args.macos_resource_guard and baseline is None:
+            return 78
         for case in cases:
+            write_receipt(journal, "attempt", id=case["id"])
+            error = None
+            if args.record_usage:
+                observed.clear()
             started = time.monotonic()
             try:
                 rows = extract_with(
@@ -485,10 +667,34 @@ def main(argv=None):
                     row.get("text") if isinstance(row, dict) else None for row in rows
                 ]
             except Exception as exc:  # report provider health, never abort a run
-                error_types[type(exc).__name__] += 1
+                error = type(exc).__name__
+                error_types[error] += 1
                 failed_ids.add(case["id"])
                 extractions[case["id"]] = []
+            if journal is not None:
+                safe, row_withheld = export_rows(case, extractions[case["id"]])
+                withheld |= row_withheld
+                write_receipt(
+                    journal, "result", id=case["id"], rows=safe, error=error, withheld=row_withheld
+                )
             latencies.append((time.monotonic() - started) * 1000)
+            if args.record_usage:
+                usage = None
+                if len(observed) == 1:
+                    try:
+                        usage = usage_from_response(observed[0])
+                    except Exception as exc:
+                        write_receipt(
+                            journal, "usage_unavailable", id=case["id"], error=type(exc).__name__
+                        )
+                costs[case["id"]] = {
+                    "wall_ms": latencies[-1],
+                    "requests_with_response": len(observed),
+                    "token_usage": usage,
+                }
+                write_receipt(journal, "cost", id=case["id"], **costs[case["id"]])
+            if args.macos_resource_guard and check_resources(journal, baseline) is None:
+                return 78
         total, by_group = score_cases(cases, extractions, failed_ids)
         incomplete_cases = total["failed_cases"] + total["invalid_cases"]
         case_success = (
@@ -539,9 +745,7 @@ def main(argv=None):
             "prompt_code_sha256": hashlib.sha256(
                 inspect.getsource(Extractor.extract).encode()
             ).hexdigest(),
-            "instructions_sha256": hashlib.sha256(
-                (instructions or inspect.getsource(Extractor.extract)).encode()
-            ).hexdigest(),
+            "instructions_sha256": instruction_digest,
             "schema_sha256": hashlib.sha256(
                 json.dumps(MEMORY_SCHEMA, sort_keys=True).encode()
             ).hexdigest(),
@@ -561,15 +765,33 @@ def main(argv=None):
                 )
             ),
         }
+        if args.record_usage:
+            report["per_case_cost"] = costs
         # Compatibility with the earlier three-key diagnostic envelope.
         report["precision"] = report["admission_precision"]
         report["positive_case_recall"] = report["admission_recall"]
-        text = json.dumps(report, indent=2, ensure_ascii=False, default=str)
-        if args.output:
+        if journal is not None:
+            for case, row in zip(cases, report["case_results"], strict=True):
+                row["rows"], _ = export_rows(case, row["rows"])
+            report["rows_withheld"] = withheld
+            report["latency_method"] += "; includes durable result receipt"
+        text = json.dumps(report, indent=2, ensure_ascii=True, default=str)
+        if args.output and journal is not None:
+            # Check the opened file before truncating: the path may have become an
+            # alias of the journal since the initial check.
+            with args.output.open("a", encoding="utf-8") as output:
+                if os.path.samestat(os.fstat(output.fileno()), os.fstat(journal.fileno())):
+                    parser.error("Checkpoint and report must refer to different files")
+                output.truncate(0)
+                output.write(text + "\n")
+        elif args.output:
             args.output.write_text(text + "\n", encoding="utf-8")
         else:
             print(text)
+        write_receipt(journal, "finished", status=status)
     finally:
+        if journal is not None:
+            journal.close()
         llm.close()
     return 0 if report["status"] in {"PASS", "COMPLETE"} else 1
 

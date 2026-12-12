@@ -153,7 +153,7 @@ def test_candidates_and_owner_receipts_are_screened(service, monkeypatch):
     )
     safe = {**raw, "event_id": "safe", "user": "Prefer cats."}
     assert lifecycle.submit(token, safe)["status"] == "COMMITTED"
-    assert service.store.count() == 1
+    assert [point.payload["text"] for point in service.store.scroll()] == ["Cats are preferred."]
     _assert_absent(service.ledger)
 
 
