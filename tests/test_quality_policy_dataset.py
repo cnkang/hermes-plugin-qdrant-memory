@@ -394,6 +394,27 @@ def test_rescore_rejects_lost_provider_failure_marker(tmp_path, dataset, locatio
     assert not output.exists()
 
 
+@pytest.mark.parametrize(
+    "summary",
+    [
+        {"execution": {"complete": False}},
+        {"execution": {"complete": 1}},
+        {"execution": {"cases_with_result": 0}},
+        {"execution": {"invalid_cases": 1}},
+        {"execution": {"invalid_cases": False}},
+        {"invalid_cases": 1},
+    ],
+)
+def test_rescore_rejects_contradictory_execution_coverage(tmp_path, dataset, summary):
+    """Missing failure markers cannot promote recorded incomplete coverage to complete."""
+    stored = [{"id": case["id"], "rows": []} for case in dataset["cases"]]
+    source, output = tmp_path / "stored.json", tmp_path / "rescored.json"
+    source.write_text(json.dumps({"case_results": stored, **summary}))
+    with pytest.raises(ValueError, match="execution"):
+        runner()["rescore"](DATASET, source, output)
+    assert not output.exists()
+
+
 def test_phase2_confirmation_set_is_disjoint_and_has_no_gold_in_model_input():
     """Do not accidentally turn a development transcript into confirmation evidence."""
     impl = runner()
