@@ -51,7 +51,17 @@ come from a single growing collection on the same machine. SQLite live file
 sizes include journals and can shrink on close. The first session timings
 include initial collection creation. See [checkpoint observations](amended.jsonl).
 
-Reproduce from the repository root in the repository test environment:
+## Verification after the archived run
+
+The current evaluator also pins the ordered input texts independently of checkout
+line endings, compares every stored text and its user/agent scope with the
+fixture at each checkpoint, and checks the committed event keys on replay.
+These additional checks do not retroactively qualify the archived run.
+Replaying the same committed event tests idempotency, not the separate case
+of a previously unseen late event. For the original measurements, check out
+`99bbb91`; for the stronger checks, use the current evaluator.
+
+Run from the repository root in the repository test environment:
 
 ```sh
 python -m scripts.evaluate_timeline_growth
