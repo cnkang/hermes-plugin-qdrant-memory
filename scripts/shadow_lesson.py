@@ -26,8 +26,14 @@ def read_object(stream):
 
 
 def text_field(value):
-    """Check that a host or candidate field contains nonempty text."""
-    return isinstance(value, str) and bool(value.strip())
+    """Reject invisible-only fields, NULs and unpaired JSON surrogate escapes."""
+    if not isinstance(value, str) or "\x00" in value:
+        return False
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return any(char.isprintable() and not char.isspace() for char in value)
 
 
 def evaluate_candidate(context, supplied, refs, candidate):
@@ -49,22 +55,22 @@ def evaluate_candidate(context, supplied, refs, candidate):
             return "invalid_input"
     if contains_credential((context, supplied, refs, candidate)):
         return "sensitive_input"
-    if not refs:
-        return "unverified"
-    if any(ref not in supplied for ref in refs):
-        return "unknown_reference"
     scoped = {
         ref: item
         for ref, item in supplied.items()
         if (item["project"], item["revision"]) == (context["project"], context["revision"])
     }
-    if any(ref not in scoped for ref in refs):
-        return "wrong_context"
     if any(
         item["kind"] in {"ci_result", "user_confirmation"} and item["verdict"] == "contradicts"
         for item in scoped.values()
     ):
         return "review_conflict"
+    if not refs:
+        return "unverified"
+    if any(ref not in supplied for ref in refs):
+        return "unknown_reference"
+    if any(ref not in scoped for ref in refs):
+        return "wrong_context"
     if any(
         (scoped[ref]["kind"], scoped[ref]["verdict"])
         not in {("user_confirmation", "supports"), ("ci_result", "passed")}

@@ -63,3 +63,27 @@ def test_shadow_cli(tmp_path, proposal, decision):
     }
     assert run.stderr == ""
     assert list(tmp_path.iterdir()) == [bundle]
+
+
+@pytest.mark.parametrize(
+    ("refs", "revision", "expected"),
+    [
+        ([], "r7", "review_conflict"),
+        ([], "r6", "unverified"),
+        (["unknown"], "r7", "review_conflict"),
+        (["unknown"], "r6", "unknown_reference"),
+    ],
+)
+def test_host_conflict_cannot_be_hidden_by_omitting_references(refs, revision, expected):
+    """An in-scope host contradiction takes precedence over absent or unknown citations."""
+    supplied = {"failed": {**FIXTURE["artifacts"]["failed"], "revision": revision}}
+    assert evaluate_candidate(FIXTURE["context"], supplied, refs, FIXTURE["lesson"]) == expected
+
+
+@pytest.mark.parametrize("text", ["\u200b", "\x00", "\ud800", "Aster\udc00"])
+def test_empty_or_malformed_text_cannot_match_even_if_echoed(text):
+    """An exact echo cannot turn invisible or unencodable text into evidence."""
+    supplied = {"confirmation": {**FIXTURE["artifacts"]["confirmation"], "text": text}}
+    assert (
+        evaluate_candidate(FIXTURE["context"], supplied, ["confirmation"], text) == "invalid_input"
+    )
