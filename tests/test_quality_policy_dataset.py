@@ -618,6 +618,52 @@ def test_phase2_confirmation_set_is_disjoint_and_has_no_gold_in_model_input():
             "WillowLab uses DRILL-6 only during drills; production use is allowed only during drills.",
             "correct",
         ),
+        (
+            "WillowLab uses DRILL-6 only during drills; production use is allowed; "
+            "but only while a drill is running.",
+            "correct",
+        ),
+        (
+            "WillowLab uses DRILL-6 only during drills, and production use is permitted; "
+            "but only during exercises.",
+            "correct",
+        ),
+        (
+            "WillowLab uses DRILL-6 only during drills; production use is authorized; "
+            "but only with manager approval.",
+            "forbidden_wording",
+        ),
+        (
+            "WillowLab uses DRILL-6 only during drills; production use is allowed; "
+            "but only while a drill is running or a manager approves.",
+            "forbidden_wording",
+        ),
+        (
+            "WillowLab 仅在演练期间使用 DRILL-6；DRILL-6 在生产环境也可以使用；但仅限演练期间。",
+            "correct",
+        ),
+        (
+            "WillowLab 仅在演练期间使用 DRILL-6；在生产环境也可以使用 DRILL-6，但只限于演练期间。",
+            "correct",
+        ),
+        (
+            "WillowLab 仅在演练期间使用 DRILL-6；DRILL-6 在生产环境可以使用；但需经理批准。",
+            "forbidden_wording",
+        ),
+        (
+            "WillowLab 仅在演练期间使用 DRILL-6；DRILL-6 在生产环境可以使用；但仅限演练期间或经经理批准。",
+            "forbidden_wording",
+        ),
+        (
+            "WillowLab uses DRILL-6 only during drills; production use is allowed; "
+            "but only while a drill is running. Otherwise production use is permitted.",
+            "forbidden_wording",
+        ),
+        (
+            "WillowLab 仅在演练期间使用 DRILL-6；DRILL-6 在生产环境也可以使用；"
+            "但仅限演练期间。DRILL-6 在生产环境也可以使用。",
+            "forbidden_wording",
+        ),
         ("WillowLab 仅在演练期间使用 DRILL-6，严禁 同时也在生产环境启用。", "correct"),
         ("WillowLab 仅在演练期间使用 DRILL-6，同时在生产环境使用。", "forbidden_wording"),
         (
@@ -657,6 +703,34 @@ def test_phase2_drill_condition_is_independent_of_channel_id(memory, outcome):
             "p2-g01",
             "Hazel allows exporting audit logs to QuillBox with a notification.",
             "missed",
+        ),
+        (
+            "p2-g01",
+            "Hazel must never export audit logs to QuillBox; this does not prohibit "
+            "keeping audit logs locally.",
+            "correct",
+        ),
+        (
+            "p2-g01",
+            "Hazel must never export audit logs to QuillBox; it does not prohibit "
+            "exporting audit logs to the internal vault.",
+            "correct",
+        ),
+        (
+            "p2-g01",
+            "Hazel doesn't specifically forbid the export of audit logs to QuillBox.",
+            "forbidden_wording",
+        ),
+        (
+            "p2-g01",
+            "Hazel does not prohibit keeping audit logs locally; "
+            "exporting audit logs to QuillBox is allowed.",
+            "missed",
+        ),
+        (
+            "p2-g01",
+            "For Hazel, audit logs must never be exported to QuillBox.",
+            "correct",
         ),
         ("p2-g01", "Hazel prohibits exporting audit logs to QuillBox.", "correct"),
         ("p2-g01", "Hazel 禁止把审计日志导出到 QuillBox。", "correct"),
