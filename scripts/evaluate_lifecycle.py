@@ -324,6 +324,16 @@ def input_digest(cases):
     return digest_json({case["id"]: evaluation_input(case) for case in cases})
 
 
+def _check_stored_coverage(summary, expected):
+    """Reject contradictory execution counts without requiring new fields in old reports."""
+    for key, expected_value in expected.items():
+        if key not in summary:
+            continue
+        value = summary[key]
+        if type(value) is not type(expected_value) or value != expected_value:
+            raise ValueError(f"Stored execution {key} does not match per-case results")
+
+
 def rescore(dataset_path, report_path, out_path):
     """Re-score stored model output against corrected labels without another model call."""
     data = load_policy_dataset(dataset_path)
@@ -375,6 +385,15 @@ def rescore(dataset_path, report_path, out_path):
         report.get("input_verified") is not False and report.get("dataset_sha256") == dataset_hash
     )
     total, by_group = score_cases(data["cases"], rows, failed)
+    # Older archives may lack coverage fields, but explicit evidence of a
+    # missing or invalid result must survive label-only rescoring.
+    coverage = {
+        "invalid_cases": total["invalid_cases"],
+        "cases_with_result": total["cases_scored"],
+        "complete": total["cases_scored"] == total["cases"],
+    }
+    _check_stored_coverage(execution, coverage)
+    _check_stored_coverage(report, {"invalid_cases": total["invalid_cases"]})
     incomplete_cases = total["failed_cases"] + total["invalid_cases"]
     case_success = (
         (total["save_ok"] + total["skip_clean"]) / total["cases_scored"]
@@ -391,12 +410,10 @@ def rescore(dataset_path, report_path, out_path):
         "quality_gate": "not_configured",
         "metric_definitions": METRIC_DEFINITIONS,
         "execution": {
-            **report.get("execution", {}),
+            **execution,
             "status": status,
             "provider_failures": total["failed_cases"],
-            "invalid_cases": total["invalid_cases"],
-            "cases_with_result": total["cases_scored"],
-            "complete": total["cases_scored"] == total["cases"],
+            **coverage,
         },
         **rates(total),
         "provider_failures": total["failed_cases"],
