@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -25,6 +26,38 @@ def render(memories, mode):
     return rows + expanded, len(expanded)
 
 
+def validate_baseline(baseline, queries):
+    """Require the full-delivery comparator for every query before any model call."""
+    if baseline.get("model") != MODEL or baseline.get("options") != OPTIONS:
+        raise ValueError("Baseline generation environment mismatch")
+    seen = set()
+    for case in baseline["cases"]:
+        if case["lane"] != "full_retrieval":
+            continue
+        index = case.get("index")
+        if type(index) is not int or not 1 <= index <= len(queries) or index in seen:
+            raise ValueError("Baseline has invalid or duplicate query index")
+        query = queries[index - 1]
+        elapsed = case.get("elapsed_ms")
+        if (
+            "error" in case
+            or case.get("category") != query["category"]
+            or not isinstance(case.get("final"), str)
+            or case.get("correct") is not grade(case["final"], query["expected"])
+            or any(
+                type(case.get(k)) is not int or case[k] < 0
+                for k in ("input_tokens", "output_tokens")
+            )
+            or type(elapsed) not in (float, int)
+            or not math.isfinite(elapsed)
+            or elapsed < 0
+        ):
+            raise ValueError("Baseline has incomplete or inconsistent evidence")
+        seen.add(index)
+    if len(seen) != len(queries):
+        raise ValueError("Baseline missing full-retrieval cases")
+
+
 def main():
     """Use only the frozen development corpus and the baseline's loopback model."""
     fixture = (ROOT / "tests/quality/final-answer-heldout-v1.json").read_bytes()
@@ -38,6 +71,7 @@ def main():
         or baseline["ranking_sha256"] != hashlib.sha256(ranking).hexdigest()
     ):
         raise ValueError("Baseline input mismatch")
+    validate_baseline(baseline, dataset["queries"])
     modes = ["compact", "expand", "adaptive"]
     cases = []
     with httpx.Client(base_url="http://127.0.0.1:11434", trust_env=False, timeout=120) as client:
@@ -46,10 +80,9 @@ def main():
         model = next(m for m in tags.json()["models"] if m["name"] == MODEL)
         version = client.get("/api/version")
         version.raise_for_status()
-        if (model["digest"], version.json()["version"], OPTIONS) != (
+        if (model["digest"], version.json()["version"]) != (
             baseline["digest"],
             baseline["ollama"],
-            baseline["options"],
         ):
             raise ValueError("Baseline generation environment mismatch")
         for i, (query, memories) in enumerate(zip(dataset["queries"], rows, strict=True)):
@@ -66,7 +99,7 @@ def main():
         key: baseline[key]
         for key in ("dataset_sha256", "ranking_sha256", "model", "digest", "ollama", "options")
     }
-    json.dump(dict(report, cases=cases), sys.stdout, ensure_ascii=False, indent=2)
+    json.dump(dict(report, cases=cases), sys.stdout, ensure_ascii=True, indent=2)
     print()
     return int(any("error" in case for case in cases))
 
