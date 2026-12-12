@@ -3,6 +3,7 @@
 import json
 import threading
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -286,6 +287,18 @@ def test_large_shared_text_preserves_provenance_and_complete_json(tmp_path, monk
     """The context size cap must not truncate away scope/version or JSON framing."""
     p = provider(tmp_path)
     try:
+        long_private = "x" * 1995 + "\n- only during drills"
+        short_private = "Alpha 仅用于演练。"
+        monkeypatch.setattr(
+            p.store,
+            "search",
+            lambda *args: [
+                SimpleNamespace(payload={"text": value}) for value in (long_private, short_private)
+            ],
+        )
+        p.queue_prefetch("Alpha")
+        assert p.wait_idle()
+        assert p.prefetch("Alpha") == f"- {long_private}\n- {short_private}"
         p._shared_recall = SharedRecall(settings(), secret_reader=lambda _: "x" * 40)
         monkeypatch.setattr(
             p._shared_recall,
@@ -293,19 +306,42 @@ def test_large_shared_text_preserves_provenance_and_complete_json(tmp_path, monk
             lambda *args, **kwargs: [
                 {
                     "text": "x" * 10000,
+                    "memory_id": "oversized",
+                },
+                {
+                    "text": "只在演练期间使用。🧪",
                     "space_id": "alpha",
                     "visibility": "project",
                     "version": "v1",
                     "memory_id": "id1",
                     "created_by": "device-a",
-                }
+                },
             ],
         )
         result = p.prefetch("Alpha")
         assert len(result) <= 4000
+        assert result.startswith(f"- {short_private}\nShared recall")
         rows = json.loads(result.split("\n")[-1])
+        assert len(rows) == 1
+        assert rows[0]["text"] == "只在演练期间使用。🧪"
         assert rows[0]["space_id"] == "alpha"
         assert rows[0]["version"] == "v1"
         assert rows[0]["created_by"] == "device-a"
     finally:
         p.shutdown()
+
+
+def test_shared_render_measures_escaped_text_and_metadata_before_delivery():
+    """Fit the complete JSON frame and preserve order at the character boundary."""
+    rows = [
+        {"text": "🧪" * 500},
+        {"text": "skip", "memory_id": "x" * 257},
+        {"text": '引号 " 和换行\n', "space_id": "a"},
+    ]
+    exact = SharedRecall.render(rows[-1:])
+    assert SharedRecall.render(rows, max_chars=len(exact)) == exact
+    assert SharedRecall.render(rows, max_chars=len(exact) - 1) == ""
+    assert SharedRecall.render(rows, max_chars=1) == ""
+    ranked = [{"text": f"fact {i}"} for i in range(100)]
+    prefix = SharedRecall.render(ranked[:7])
+    assert SharedRecall.render(ranked, max_chars=len(prefix)) == prefix

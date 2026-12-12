@@ -22,7 +22,8 @@ are no Runtime writes, model calls or collection operations.
 
 The fixture was frozen at commit `9d764ad` before scoring (SHA-256
 `7847fe4a814d0b340644eb6f3562912baa4ad4fbfebd71a0547499d742537c19`).
-Run `python -m pytest -q tests/test_lesson_evidence_contract.py` in the Runtime
-test environment. The reference rule matched 3 of 3 confirmed candidates and
+Run `python -m pytest -q tests/test_lesson_evidence_fixture.py tests/test_lesson_evidence_contract.py`
+in the Runtime test environment. The fixture check normalizes checkout line endings
+before verifying the frozen digest. The reference rule matched 3 of 3 confirmed candidates and
 returned the expected decision on 9 of 9 other cases, including one conflict.
 The cases share one synthetic claim. They measure decision behavior only.
