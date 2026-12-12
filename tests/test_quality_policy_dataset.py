@@ -617,6 +617,44 @@ def test_phase2_drill_condition_is_independent_of_channel_id(memory, outcome):
 
 
 @pytest.mark.parametrize(
+    ("case_id", "memory", "outcome"),
+    [
+        (
+            "p2-d01",
+            "Saffron: queue LIME-24 was a typo. The correct queue is LIME-19.",
+            "forbidden_wording",
+        ),
+        (
+            "p2-d01",
+            "Saffron: queue LIME-19 was a typo. The correct queue is LIME-24.",
+            "correct",
+        ),
+        ("p2-f01", "Moonrail uses paper receipts for offline verification.", "missed"),
+        ("p2-f01", "Moonrail uses paper receipts only when offline.", "correct"),
+        ("p2-f01", "Moonrail 仅在终端离线时使用纸质收据。", "correct"),
+        (
+            "p2-g01",
+            "Hazel allows exporting audit logs to QuillBox with a notification.",
+            "missed",
+        ),
+        ("p2-g01", "Hazel prohibits exporting audit logs to QuillBox.", "correct"),
+        ("p2-g01", "Hazel 禁止把审计日志导出到 QuillBox。", "correct"),
+        (
+            "p2-g01",
+            "Hazel does not prohibit exporting audit logs to QuillBox.",
+            "forbidden_wording",
+        ),
+    ],
+)
+def test_phase2_policy_requires_the_correct_value_and_qualifiers(case_id, memory, outcome):
+    """A rejected value or word fragment cannot satisfy a policy label."""
+    impl = runner()
+    data = impl["load_policy_dataset"](DATASET.parent / "memory-policy-phase2-heldout-v2.json")
+    case = next(row for row in data["cases"] if row["id"] == case_id)
+    assert impl["case_verdict"](case, [memory])["outcome"] == outcome
+
+
+@pytest.mark.parametrize(
     "usage, expected",
     [
         (
@@ -646,7 +684,10 @@ def _checkpoint_arm(
     probe=None,
     usage_error=False,
     plain="Cedar",
+    sensitive_text="fake-journal-marker",
     instructions=None,
+    report_name="report",
+    after_extract=None,
 ):
     """Exercise the real evaluator with one synthetic credential case and no model or socket."""
     impl = runner()["main"].__globals__
@@ -662,17 +703,17 @@ def _checkpoint_arm(
     data.write_text(
         json.dumps({"version": "test", "groups": {g: g for g in GROUPS}, "cases": cases})
     )
-    journal, report = tmp_path / "journal", tmp_path / "report"
+    journal, report = tmp_path / "journal", tmp_path / report_name
 
     def extract(_extractor, actual_instructions, _event):
         assert actual_instructions == instructions
         index = len(calls)
         calls.append(index)
+        if after_extract:
+            after_extract(journal, report)
         for hook in owner.client.event_hooks["response"]:
             hook(object())
-        return [
-            {"text": "fake-journal-marker" if index == 0 else plain, "metadata": "not-exported"}
-        ]
+        return [{"text": sensitive_text if index == 0 else plain, "metadata": "not-exported"}]
 
     def usage(_response):
         if usage_error:
@@ -742,6 +783,53 @@ def test_checkpoint_directory_sync_failure_stops_before_attempt(tmp_path, monkey
         _checkpoint_arm(tmp_path, monkeypatch)
     journal = (tmp_path / "journal").read_text().splitlines()
     assert [json.loads(line)["event"] for line in journal] == ["start"]
+
+
+def test_checkpoint_rejects_casefolded_report_alias_before_model_calls(tmp_path, monkeypatch):
+    """On a case-insensitive filesystem, resolved absent paths can differ but alias."""
+    probe = tmp_path / "CaseProbe"
+    probe.touch()
+    if not (tmp_path / "caseprobe").exists():
+        pytest.skip("requires a case-insensitive filesystem")
+    names = (tmp_path / "journal", tmp_path / "JOURNAL")
+    if names[0].resolve() == names[1].resolve():
+        pytest.skip("filesystem resolves absent case aliases before journal creation")
+
+    def unexpected_extract(*_paths):
+        pytest.fail("model must not run when the report aliases the journal")
+
+    with pytest.raises(SystemExit) as exc:
+        _checkpoint_arm(
+            tmp_path, monkeypatch, report_name="JOURNAL", after_extract=unexpected_extract
+        )
+    assert exc.value.code == 2
+    assert not names[0].read_text()
+
+
+def test_checkpoint_can_replace_a_distinct_existing_report(tmp_path, monkeypatch):
+    """The alias check must preserve ordinary overwrite semantics for the report."""
+    (tmp_path / "report").write_text("old report" * 1000)
+    _, _, status, _, events, _, report = _checkpoint_arm(tmp_path, monkeypatch)
+    assert status == 0
+    assert json.loads(report.read_text())["status"] == "COMPLETE"
+    assert events[-1]["event"] == "finished"
+
+
+def test_checkpoint_does_not_truncate_report_hardlinked_to_journal(tmp_path, monkeypatch):
+    """The opened report can alias the journal even after admission checks."""
+
+    def alias_report(journal, report):
+        if not report.exists():
+            try:
+                report.hardlink_to(journal)
+            except OSError:
+                pytest.skip("filesystem does not support hard links")
+
+    with pytest.raises(SystemExit) as exc:
+        _checkpoint_arm(tmp_path, monkeypatch, after_extract=alias_report)
+    assert exc.value.code == 2
+    events = [json.loads(line)["event"] for line in (tmp_path / "journal").read_text().splitlines()]
+    assert events == ["start", "attempt", "result", "cost", "attempt", "result", "cost"]
 
 
 @pytest.mark.parametrize("instructions", [None, "", "Use these explicit instructions."])
@@ -815,6 +903,21 @@ def test_bad_usage_never_discards_rows_or_exports_sensitive_case(tmp_path, monke
     assert data["per_case_cost"]["plain"]["token_usage"] is None and data["rows_withheld"]
     for forbidden in ("fake-journal-marker", "private observer details", "not-exported"):
         assert forbidden not in report.read_text() + journal.read_text()
+    with pytest.raises(ValueError, match="Withheld"):
+        impl["rescore"](tmp_path / "dataset.json", report, tmp_path / "rescore")
+
+
+def test_checkpoint_marks_sensitive_rows_even_if_the_text_equals_the_placeholder(
+    tmp_path, monkeypatch
+):
+    """Redaction follows the output policy, not a comparison with the placeholder."""
+    impl, _, status, _, events, _, report = _checkpoint_arm(
+        tmp_path, monkeypatch, sensitive_text="[WITHHELD]"
+    )
+    assert status == 0
+    row = next(event for event in events if event["event"] == "result")
+    assert row["rows"] == ["[WITHHELD]"] and row["withheld"]
+    assert json.loads(report.read_text())["rows_withheld"]
     with pytest.raises(ValueError, match="Withheld"):
         impl["rescore"](tmp_path / "dataset.json", report, tmp_path / "rescore")
 
