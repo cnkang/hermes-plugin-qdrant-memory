@@ -1,0 +1,3 @@
+# The final-answer evaluator authenticates these inputs by SHA-256 over raw bytes.
+/tests/quality/final-answer-heldout-v1.json text eol=lf
+/docs/validation/mq-final-answer-2026-12-10/*-ranking.json text eol=lf
