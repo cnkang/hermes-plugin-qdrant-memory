@@ -226,3 +226,77 @@ def test_device_server_version_probe_retries_startup(monkeypatch, capsys, tmp_pa
         runpy.run_path(str(probe_path))
         assert attempts == 2
         assert "Confirmed Qdrant Server 1.20.2" in capsys.readouterr().out
+
+
+def compose_platform_requirements(monkeypatch, tmp_path, workspace):
+    """Run the Local contracts composer and parse its output as pm.build_env does."""
+    from packaging.requirements import Requirement
+
+    document = YAML(typ="safe").load(
+        (ROOT / ".github/workflows/platform-compat.yml").read_text(encoding="utf-8")
+    )
+    steps = document["jobs"]["local-contracts"]["steps"]
+    run = next(
+        step["run"]
+        for step in steps
+        if step.get("name") == "Build isolated test environment with Hermes PM"
+    )
+    composer = run.split("<<'PY'\n", 1)[1].split("\nPY\n", 1)[0]
+    composer_path = tmp_path / "compose.py"
+    composer_path.write_text(composer, encoding="utf-8")
+    runner_temp = tmp_path / "runner-temp"
+    runner_temp.mkdir()
+    exported = runner_temp / "host-test-requirements.txt"
+    exported.write_text("# exported host lock\nhttpx==0.28.1\n", encoding="utf-8")
+    monkeypatch.setenv("GITHUB_WORKSPACE", str(workspace))
+    monkeypatch.setenv("RUNNER_TEMP", str(runner_temp))
+    runpy.run_path(str(composer_path))
+    lines = exported.read_text(encoding="utf-8-sig").splitlines()
+    return [
+        Requirement(line.strip())
+        for line in lines
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
+
+
+def platform_workspace(tmp_path, requirements):
+    """Copy the files the composer reads, with a chosen requirements snapshot."""
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    (workspace / "pyproject.toml").write_bytes((ROOT / "pyproject.toml").read_bytes())
+    (workspace / "requirements.txt").write_text(requirements, encoding="utf-8")
+    return workspace
+
+
+def test_local_contracts_install_the_reviewed_client_pin(monkeypatch, tmp_path):
+    """The range plus the snapshot pin must admit only the controlled client."""
+    requirements = compose_platform_requirements(monkeypatch, tmp_path, ROOT)
+    clients = [item for item in requirements if item.name == "qdrant-client"]
+    assert sorted(str(item.specifier) for item in clients) == ["<2,>=1.15", "==1.20.0"]
+    combined = clients[0].specifier & clients[1].specifier
+    assert list(combined.filter(["1.20.0", "1.20.1", "1.21.0"])) == [CONTROLLED_CLIENT]
+    assert requirements[0].name == "httpx"
+    assert requirements[-1].name == "hermes-plugin-qdrant-memory"
+
+
+@pytest.mark.parametrize(
+    "snapshot",
+    ["anyio==4.16.0\n", "qdrant-client==1.20.0\nqdrant-client==1.20.1\n"],
+    ids=["missing", "duplicated"],
+)
+def test_local_contracts_refuse_an_ambiguous_client_snapshot(monkeypatch, tmp_path, snapshot):
+    """A missing or repeated pin must stop the build, not fall back to the range."""
+    workspace = platform_workspace(tmp_path, snapshot)
+    with pytest.raises(SystemExit, match="pin qdrant-client exactly once"):
+        compose_platform_requirements(monkeypatch, tmp_path, workspace)
+
+
+def test_local_contracts_follow_the_snapshot_pin(monkeypatch, tmp_path):
+    """The lane installs whatever the reviewed snapshot pins, not a copied literal."""
+    workspace = platform_workspace(tmp_path, "anyio==4.16.0\n  qdrant-client==1.15.1  \n")
+    requirements = compose_platform_requirements(monkeypatch, tmp_path, workspace)
+    assert [
+        str(item.specifier)
+        for item in requirements
+        if item.name == "qdrant-client" and str(item.specifier).startswith("==")
+    ] == ["==1.15.1"]
