@@ -26,8 +26,14 @@ def read_object(stream):
 
 
 def text_field(value):
-    """Check that a host or candidate field contains nonempty text."""
-    return isinstance(value, str) and bool(value.strip())
+    """Reject invisible-only fields, NULs and unpaired JSON surrogate escapes."""
+    if not isinstance(value, str) or "\x00" in value:
+        return False
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return any(char.isprintable() and not char.isspace() for char in value)
 
 
 def evaluate_candidate(context, supplied, refs, candidate):

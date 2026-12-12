@@ -20,7 +20,9 @@ jq '{lesson, refs: ["confirmation"]}' tests/quality/lesson-evidence-v1.json | \
 
 Expected output is `{"purpose": "qdrant-memory.lesson", "shadow_decision": "match"}`.
 A matching candidate must retain the entire confirmed text. A host-classified
-contradiction requires review. A CI pass alone cannot confirm a recommendation.
+contradiction in the current project and revision requires review even if
+the candidate omits or invents citations. Invalid or sensitive inputs are
+rejected first. A CI pass alone cannot confirm a recommendation.
 The command screens inputs with the existing credential detector. It emits only
 the purpose and decision. It has no loader in the Runtime, store, ledger,
 model call, configuration switch or network client. The caller controls input
