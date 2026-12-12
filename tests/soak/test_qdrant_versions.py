@@ -15,8 +15,8 @@ from ruamel.yaml import YAML
 from scripts.soak.prepare import QDRANT_IMAGE
 
 ROOT = Path(__file__).resolve().parents[2]
-CLIENT_PIN = "qdrant-client==1.20.0"
-CONTROLLED_CLIENT = "1.20.0"
+CONTROLLED_CLIENT = "1.20.1"
+CLIENT_PIN = f"qdrant-client=={CONTROLLED_CLIENT}"
 SERVER_VERSION = "1.20.1"
 DEVICE_COMPAT_SERVER = {
     "version": "1.20.2",
@@ -119,6 +119,24 @@ def test_controlled_lock_resolves_and_the_lane_installed_it():
     }
     assert resolved == {CONTROLLED_CLIENT}
     assert installed_version("qdrant-client") == CONTROLLED_CLIENT
+
+
+@pytest.mark.parametrize("snapshot", ["requirements-local.txt", "requirements-quality.txt"])
+def test_hashed_snapshots_match_the_reviewed_client_artifacts(snapshot):
+    """Keep the isolated installers on the same client and exact PyPI files."""
+    lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
+    (client,) = [package for package in lock["package"] if package["name"] == "qdrant-client"]
+    expected = {client["sdist"]["hash"], *(wheel["hash"] for wheel in client["wheels"])}
+    lines = (ROOT / snapshot).read_text(encoding="utf-8").splitlines()
+    (index,) = [i for i, line in enumerate(lines) if line.startswith("qdrant-client==")]
+    assert lines[index].split()[0] == CLIENT_PIN
+    hashes = set()
+    for line in lines[index + 1 :]:
+        fields = line.split()
+        if not fields or not fields[0].startswith("--hash="):
+            break
+        hashes.add(fields[0].removeprefix("--hash="))
+    assert hashes == expected
 
 
 def test_public_declarations_share_one_runtime_range():
@@ -272,7 +290,10 @@ def test_local_contracts_install_the_reviewed_client_pin(monkeypatch, tmp_path):
     """The range plus the snapshot pin must admit only the controlled client."""
     requirements = compose_platform_requirements(monkeypatch, tmp_path, ROOT)
     clients = [item for item in requirements if item.name == "qdrant-client"]
-    assert sorted(str(item.specifier) for item in clients) == ["<2,>=1.15", "==1.20.0"]
+    assert sorted(str(item.specifier) for item in clients) == [
+        "<2,>=1.15",
+        f"=={CONTROLLED_CLIENT}",
+    ]
     combined = clients[0].specifier & clients[1].specifier
     assert list(combined.filter(["1.20.0", "1.20.1", "1.21.0"])) == [CONTROLLED_CLIENT]
     assert requirements[0].name == "httpx"
