@@ -469,15 +469,15 @@ def write_receipt(stream, event, **values):
 
 
 def export_rows(case, rows):
-    """Only keep text from ordinary synthetic cases; never journal auxiliary model fields."""
-    return [
-        "[WITHHELD]"
-        if isinstance(row, str) and (case["group"] == "G" or contains_credential(row))
-        else row
-        if isinstance(row, str)
-        else None
-        for row in rows
-    ]
+    """Return sanitized text and whether policy withheld any row."""
+    safe, withheld = [], False
+    for row in rows:
+        if isinstance(row, str) and (case["group"] == "G" or contains_credential(row)):
+            safe.append("[WITHHELD]")
+            withheld = True
+        else:
+            safe.append(row if isinstance(row, str) else None)
+    return safe, withheld
 
 
 def macos_resources():
@@ -608,6 +608,13 @@ def main(argv=None):
         if args.checkpoint_jsonl:
             fd = os.open(args.checkpoint_jsonl, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             journal = os.fdopen(fd, "w", encoding="utf-8")
+            if args.output:
+                try:
+                    same_output = os.path.samestat(args.output.stat(), os.fstat(journal.fileno()))
+                except FileNotFoundError:
+                    same_output = False
+                if same_output:
+                    parser.error("Checkpoint and report must refer to different files")
             write_receipt(
                 journal,
                 "start",
@@ -648,11 +655,10 @@ def main(argv=None):
                 failed_ids.add(case["id"])
                 extractions[case["id"]] = []
             if journal is not None:
-                raw = extractions[case["id"]]
-                safe = export_rows(case, raw)
-                withheld |= raw != safe
+                safe, row_withheld = export_rows(case, extractions[case["id"]])
+                withheld |= row_withheld
                 write_receipt(
-                    journal, "result", id=case["id"], rows=safe, error=error, withheld=raw != safe
+                    journal, "result", id=case["id"], rows=safe, error=error, withheld=row_withheld
                 )
             latencies.append((time.monotonic() - started) * 1000)
             if args.record_usage:
@@ -749,11 +755,19 @@ def main(argv=None):
         report["positive_case_recall"] = report["admission_recall"]
         if journal is not None:
             for case, row in zip(cases, report["case_results"], strict=True):
-                row["rows"] = export_rows(case, row["rows"])
+                row["rows"], _ = export_rows(case, row["rows"])
             report["rows_withheld"] = withheld
             report["latency_method"] += "; includes durable result receipt"
         text = json.dumps(report, indent=2, ensure_ascii=True, default=str)
-        if args.output:
+        if args.output and journal is not None:
+            # Check the opened file before truncating: the path may have become an
+            # alias of the journal since the initial check.
+            with args.output.open("a", encoding="utf-8") as output:
+                if os.path.samestat(os.fstat(output.fileno()), os.fstat(journal.fileno())):
+                    parser.error("Checkpoint and report must refer to different files")
+                output.truncate(0)
+                output.write(text + "\n")
+        elif args.output:
             args.output.write_text(text + "\n", encoding="utf-8")
         else:
             print(text)

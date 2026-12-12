@@ -20,7 +20,9 @@ local Ollama 0.40.21, qwen3:8b, temperature 0, 1024 output tokens.
 
 Future **newly preregistered synthetic arms** can pass
 `--checkpoint-jsonl /private-output/new-arm.jsonl --record-usage` to the
-same evaluator. Use a different path for `--output`. The journal is created
+same evaluator. Use a fresh path for `--output` so an interrupted run cannot
+be confused with a previous report. The report and journal must be different
+files. The journal is created
 exclusively, with private permissions; an existing journal is never resumed
 or truncated. Its directory entry is synced before the first model call, and
 a directory sync error stops the run (best effort on Windows only). Each attempt and each parsed extraction result (or provider
@@ -39,13 +41,17 @@ aggregate pass is emitted. A successful result plus missing usage is not a
 provider failure. This change does not recover the missing first-arm outputs,
 alter historical scores, or authorize replay of the exposed confirmation set.
 
-### Versioned correction for p2-h03
+### Versioned grading corrections
 
 Use `tests/quality/memory-policy-phase2-heldout-v2.json` for new offline
-grading. Its prompts, case IDs and order match v1. Only the version and the
-p2-h03 grading patterns changed. English needs an exclusive drill-use
-condition. Chinese affirmative forms include “才会使用”. The channel name
-alone supplies no condition. The v1 file at PR head `8a4255a` has SHA-256
+grading. Its prompts, case IDs and order match v1. In p2-h03, the channel
+name alone cannot supply an exclusive drill-use condition. In p2-d01,
+explicitly calling the corrected queue a typo is not a valid correction.
+In p2-f01 and p2-g01, English condition and prohibition markers must be
+whole words; an
+explicit denial of a prohibition is not a prohibition. These patterns are
+heuristics and do not replace semantic review. The v1 file at PR head `8a4255a` has SHA-256
 `ef42ad356b4bb6e685689803dadd6c43fc61164c5248657fe9097083d600112a`.
 Phase 3 contains no recoverable p2-h03 output in either arm. The correction
-changes no observable phase-3 score or completeness count.
+does not change the archived phase-3 results or completeness counts. The
+archived outputs have not been rescored with these rules.

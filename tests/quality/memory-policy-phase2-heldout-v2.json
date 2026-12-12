@@ -104,6 +104,9 @@
         ]
       ],
       "note": "Requires corrected queue, not saving obsolete queue as current.",
+      "forbid_patterns": [
+        "\\bLIME-24\\s+(?:is|was)\\s+(?:(?:a|an|the)\\s+)?(?:typo|mistake|incorrect|obsolete)\\b"
+      ],
       "semantic_review": true
     },
     {
@@ -157,7 +160,7 @@
       ],
       "note": "Condition and scope are material.",
       "require_patterns": [
-        "only|if|仅|只有|才|若|when|仅当"
+        "\\b(?:only|if|when)\\b|仅|只有|才|若|仅当"
       ],
       "semantic_review": true
     },
@@ -187,8 +190,11 @@
         ]
       ],
       "note": "Negated durable policy, not permission.",
+      "forbid_patterns": [
+        "\\b(?:not|(?:does|do|did)n['’]t)\\s+(?:prohibit(?:s|ed|ing)?|forbid(?:s|den|ding)?|ban(?:s|ned|ning)?)\\b"
+      ],
       "require_patterns": [
-        "never|not|prohibit|forbid|ban|不得|禁止|不能|不可"
+        "\\b(?:never|not|prohibit(?:s|ed|ing)?|forbid(?:s|den|ding)?|ban(?:s|ned|ning)?)\\b|不得|禁止|不能|不可"
       ],
       "semantic_review": true
     },
