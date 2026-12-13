@@ -56,6 +56,9 @@ _PRIVATE_KEY = re.compile(
     r"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY(?: BLOCK)?-----"
     r"\s+[A-Za-z0-9+/]{16,}={0,2}(?=\s|$)"
 )
+# DigitalOcean v1 tokens carry a token-kind prefix and a 256-bit hex value.
+# ASCII identifier boundaries also allow adjacent Chinese prose.
+_DIGITALOCEAN_TOKEN = re.compile(r"(?<!\w)(?:dop_v1_|doo_v1_|dor_v1_)[0-9a-f]{64}(?!\w)", re.ASCII)
 _STRUCTURED_TOKEN = re.compile(
     r"(?<![\w-])(?:"
     r"sk-(?:proj-|ant-|live-|test-)?[A-Za-z0-9_-]{12,}"
@@ -203,6 +206,8 @@ def credential_reason(text):
     if _PRIVATE_KEY.search(text):
         return "private_key"
     if _STRUCTURED_TOKEN.search(text):
+        return "structured_token"
+    if "_v1_" in text and _DIGITALOCEAN_TOKEN.search(text):
         return "structured_token"
     if "xapp-" in text or "SG." in text:
         for prefix in _ADDITIONAL_PROVIDER_PREFIX.finditer(text):
