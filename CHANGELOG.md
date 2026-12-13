@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Protect corrected memories when a new ADD resolves to an occupied point.
+  Exact-ID updates can still revert a correction. Ambiguous older writes
+  remain available for [operator review](docs/operations.md#occupied-memory-ids)
+  rather than overwriting the current record.
+
 - Upgrade the controlled Qdrant Python client to 1.20.1, including its
   local-storage read hardening and standard JSON REST decoding. The public
   client range and tested server images remain unchanged. Older embedded
