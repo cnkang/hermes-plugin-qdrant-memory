@@ -147,7 +147,14 @@ env_vars = ["QDRANT_MEMORY_SHARED_TOKEN"]
 ```
 
 This is an explicit external MCP registration, not a change to a managed bundle.
-DSH bundle and WorkBuddy managed installers still launch their private profiles.
+It does not enroll an existing private DSH or WorkBuddy profile in shared memory.
+Do not install or update to DSH npm Bundle `0.2.0-rc.6`: its entry point
+requires the missing `native/index.js`. Avoid unpinned installs, `latest` and
+`next` until a new artifact is independently verified. Keep working installs
+and their data intact. Never enable the [Python/uvx overlay](https://github.com/cnkang/qdrant-memory-mcp/blob/e4603d05758dc6a2ce2a898ef1b9cb8cc4f49040/docs/dsh-integration.md)
+alongside the Bundle in one profile; that separate, explicitly authorized
+route supplies tools only, not automatic capture or recall.
+
 The repository's companion MCP distribution contains separate preview config
 examples. Host UI/native bundle import acceptance remains a follow-up.
 
