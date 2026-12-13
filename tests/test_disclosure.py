@@ -17,7 +17,10 @@ def runner(monkeypatch):
     return runpy.run_path(str(ROOT / "scripts/evaluate_disclosure.py"))["main"].__globals__
 
 
-@pytest.mark.parametrize("problem", ["model", "missing", "duplicate", "error", "grade", "tokens"])
+@pytest.mark.parametrize(
+    "problem",
+    ["model", "missing", "duplicate", "error", "grade", "tokens", "options", "key", "digest"],
+)
 def test_invalid_archived_baseline_stops_before_generation(tmp_path, monkeypatch, problem):
     """Input digests alone cannot certify a complete, matched control lane."""
     module = runner(monkeypatch)
@@ -33,13 +36,20 @@ def test_invalid_archived_baseline_stops_before_generation(tmp_path, monkeypatch
         rows[0]["error"] = "Timeout"
     elif problem == "grade":
         rows[0]["final"] = '{"status":"unknown","values":[]}'
-    else:
+    elif problem == "tokens":
         rows[0]["input_tokens"] = -1
-    (tmp_path / "answers.json").write_text(json.dumps(data), encoding="utf-8")
+    elif problem == "options":
+        data["options"]["temperature"] = False
+    elif problem == "digest":
+        data["digest"] = None
+    raw = json.dumps(data)
+    if problem == "key":
+        raw = raw.replace('"correct": true', '"correct": false, "correct": true', 1)
+    (tmp_path / "answers.json").write_text(raw, encoding="utf-8")
     (tmp_path / "main-ranking.json").write_bytes((ARCHIVE / "main-ranking.json").read_bytes())
     monkeypatch.setitem(module, "ARCHIVE", tmp_path)
     monkeypatch.setattr(module["httpx"], "Client", lambda **kw: pytest.fail("unexpected client"))
-    with pytest.raises(ValueError, match="Baseline"):
+    with pytest.raises(ValueError, match="Baseline|Duplicate"):
         module["main"]()
 
 
