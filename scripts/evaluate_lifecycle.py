@@ -355,7 +355,12 @@ def rescore(dataset_path, report_path, out_path):
         if identifier in rows:
             raise ValueError(f"Duplicate stored result for case {identifier}")
         invalid = sum(not isinstance(row, str) or not row.strip() for row in result["rows"])
-        if result.get("invalid_rows", invalid) != invalid:
+        recorded_invalid = result.get("invalid_rows", invalid)
+        if (
+            type(recorded_invalid) is not int
+            or recorded_invalid != invalid
+            or (result.get("outcome") == "invalid_output" and not invalid)
+        ):
             raise ValueError(f"Stored result for case {identifier} is missing its invalid rows")
         rows[identifier] = result["rows"]
         if result.get("outcome") == "provider_failed":
@@ -371,6 +376,14 @@ def rescore(dataset_path, report_path, out_path):
             count = summary["provider_failures"]
             if type(count) is not int or count != len(failed):
                 raise ValueError("Stored provider failure count does not match per-case failures")
+    if "error_types" in report:
+        errors = report["error_types"]
+        if (
+            not isinstance(errors, dict)
+            or any(type(count) is not int or count < 0 for count in errors.values())
+            or sum(errors.values()) != len(failed)
+        ):
+            raise ValueError("Stored execution error counts do not match per-case failures")
     expected = {case["id"] for case in data["cases"]}
     if rows.keys() != expected:
         missing = sorted(expected - rows.keys())
@@ -393,7 +406,15 @@ def rescore(dataset_path, report_path, out_path):
         "complete": total["cases_scored"] == total["cases"],
     }
     _check_stored_coverage(execution, coverage)
-    _check_stored_coverage(report, {"invalid_cases": total["invalid_cases"]})
+    _check_stored_coverage(
+        report, {"invalid_cases": total["invalid_cases"], "invalid_rows": total["invalid_rows"]}
+    )
+    # Older successful policy runs used PASS instead of COMPLETE. Neither
+    # label can be inferred from rows alone if the archive recorded a failure.
+    if coverage["complete"]:
+        for summary in (report, execution):
+            if "status" in summary and summary["status"] not in ("PASS", "COMPLETE"):
+                raise ValueError("Stored execution status contradicts complete per-case results")
     incomplete_cases = total["failed_cases"] + total["invalid_cases"]
     case_success = (
         (total["save_ok"] + total["skip_clean"]) / total["cases_scored"]
