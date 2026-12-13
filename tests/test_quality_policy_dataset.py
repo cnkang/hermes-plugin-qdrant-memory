@@ -209,8 +209,16 @@ def test_rescore_keeps_explicit_empty_results_and_provider_failures(tmp_path, da
         {"id": case["id"], "rows": [" "] if case == invalid else []} for case in dataset["cases"]
     ]
     next(row for row in stored if row["id"] == failed["id"])["outcome"] = "provider_failed"
+    next(row for row in stored if row["id"] == invalid["id"])["outcome"] = "invalid_output"
     source, output = tmp_path / "source.json", tmp_path / "output.json"
-    source.write_text(json.dumps({"case_results": stored}), encoding="utf-8")
+    report = {
+        "case_results": stored,
+        "error_types": {"ReadTimeout": 1},
+        "invalid_rows": 1,
+        "status": "FAIL",
+        "execution": {"status": "FAIL"},
+    }
+    source.write_text(json.dumps(report), encoding="utf-8")
     assert runner()["rescore"](DATASET, source, output) == 1
     result = json.loads(output.read_text(encoding="utf-8"))
     assert result["execution"] == {
@@ -403,6 +411,11 @@ def test_rescore_rejects_lost_provider_failure_marker(tmp_path, dataset, locatio
         {"execution": {"invalid_cases": 1}},
         {"execution": {"invalid_cases": False}},
         {"invalid_cases": 1},
+        {"invalid_rows": 1},
+        {"execution": {"status": "FAIL"}},
+        {"status": "FAIL", "mode": "policy-admission"},
+        {"error_types": {"ReadTimeout": 1}},
+        {"error_types": {"ReadTimeout": False}},
     ],
 )
 def test_rescore_rejects_contradictory_execution_coverage(tmp_path, dataset, summary):
@@ -412,6 +425,22 @@ def test_rescore_rejects_contradictory_execution_coverage(tmp_path, dataset, sum
     source.write_text(json.dumps({"case_results": stored, **summary}))
     with pytest.raises(ValueError, match="execution"):
         runner()["rescore"](DATASET, source, output)
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("evidence", [{"outcome": "invalid_output"}, {"invalid_rows": False}])
+def test_rescore_cli_rejects_lost_invalid_output_on_skip(tmp_path, dataset, evidence):
+    """A missing invalid row must not become a clean rejection in a legacy archive."""
+    stored = [{"id": case["id"], "rows": []} for case in dataset["cases"]]
+    skip_id = next(case["id"] for case in dataset["cases"] if case["expect"] == "skip")
+    next(row for row in stored if row["id"] == skip_id).update(evidence)
+    source, output = tmp_path / "stored.json", tmp_path / "rescored.json"
+    source.write_text(json.dumps({"case_results": stored}), encoding="utf-8")
+    with pytest.raises(SystemExit) as exc:
+        runner()["main"](
+            ["--dataset", str(DATASET), "--rescore", str(source), "--output", str(output)]
+        )
+    assert exc.value.code == 2
     assert not output.exists()
 
 
