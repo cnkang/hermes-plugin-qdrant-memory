@@ -481,6 +481,9 @@ class SharedOwner:
                 if candidate is not None and self.belongs(candidate.payload, grant)
                 else None
             )
+        if old is None and self.runtime.store.read_payload(identifier) is not None:
+            self.runtime.ledger.increment(COLLISION)
+            raise SharedConflictError("The requested target is unavailable")
         return old
 
     @staticmethod
