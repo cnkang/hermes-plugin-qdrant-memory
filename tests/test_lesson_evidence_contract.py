@@ -92,3 +92,18 @@ def test_empty_or_malformed_text_cannot_match_even_if_echoed(text):
     assert (
         evaluate_candidate(FIXTURE["context"], supplied, ["confirmation"], text) == "invalid_input"
     )
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [{}, {"text": None}, {"text": 42}, {"text": "\u200b"}, {"text": "\x00"}, {"text": "\ud800"}],
+)
+def test_invalid_supporting_confirmation_cannot_borrow_a_match(extra):
+    """One valid citation cannot make a second malformed confirmation valid."""
+    confirmed = FIXTURE["artifacts"]["confirmation"]
+    other = {key: value for key, value in confirmed.items() if key != "text"}
+    supplied = {"confirmation": confirmed, "other": {**other, **extra}}
+    assert (
+        evaluate_candidate(FIXTURE["context"], supplied, list(supplied), FIXTURE["lesson"])
+        == "invalid_input"
+    )

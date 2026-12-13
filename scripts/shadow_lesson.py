@@ -61,6 +61,13 @@ def evaluate_candidate(context, supplied, refs, candidate):
         if (item["project"], item["revision"]) == (context["project"], context["revision"])
     }
     if any(
+        item["kind"] == "user_confirmation"
+        and item["verdict"] == "supports"
+        and not text_field(item.get("text"))
+        for item in scoped.values()
+    ):
+        return "invalid_input"
+    if any(
         item["kind"] in {"ci_result", "user_confirmation"} and item["verdict"] == "contradicts"
         for item in scoped.values()
     ):
