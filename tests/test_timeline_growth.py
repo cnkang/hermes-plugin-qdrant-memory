@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from qdrant_memory.runtime import Runtime
 from scripts import evaluate_timeline_growth as growth
 
 
@@ -44,6 +45,33 @@ def test_growth_rejects_false_passes(fault, monkeypatch, capsys):
     monkeypatch.setattr(growth, "fill", fill)
     reason = "replay identity" if fault == "replay" else "scoped corpus"
     with pytest.raises(ValueError, match=reason):
+        growth.main()
+    assert '"result": "PASS"' not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("fault", ["add", "duplicate", "delete"])
+def test_growth_rejects_wrong_mutation_identity(fault, monkeypatch, capsys):
+    """Correct final contents cannot excuse returning another user's point ID."""
+    real_add, real_dispatch = Runtime.add, growth.dispatch
+    other_id = None
+
+    def add(rt, text, scope, *args, **kwargs):
+        nonlocal other_id
+        result = real_add(rt, text, scope, *args, **kwargs)
+        if scope == growth.SCOPES[1]:
+            other_id = result["id"]
+        elif other_id and (fault, result["action"]) in {("add", "ADD"), ("duplicate", "SKIP")}:
+            return {**result, "id": other_id}
+        return result
+
+    def dispatch(*args):
+        result = real_dispatch(*args)
+        return {**result, "id": other_id}
+
+    monkeypatch.setattr(Runtime, "add", add)
+    if fault == "delete":
+        monkeypatch.setattr(growth, "dispatch", dispatch)
+    with pytest.raises(ValueError, match=f"{fault} identity"):
         growth.main()
     assert '"result": "PASS"' not in capsys.readouterr().out
 
