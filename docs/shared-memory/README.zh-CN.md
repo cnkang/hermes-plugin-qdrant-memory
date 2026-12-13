@@ -133,9 +133,14 @@ args = ["shared-mcp", "--url", "http://127.0.0.1:8765"]
 env_vars = ["QDRANT_MEMORY_SHARED_TOKEN"]
 ```
 
-这是显式的外部 MCP 注册，不是对受管 bundle 的修改。DSH bundle 和 WorkBuddy 托管安装器
-仍启动各自的私有 profile。仓库附带的 MCP 分发包含单独的预览配置示例。宿主 UI 或原生
-bundle 导入的验收仍是后续工作。
+这是显式的外部 MCP 注册，不修改受管 Bundle，也不会将现有 DSH 或 WorkBuddy 私有
+profile 接入共享记忆。请勿安装或更新到 DSH npm Bundle `0.2.0-rc.6`：入口依赖的
+`native/index.js` 缺失。新发行包通过独立验证前，请勿使用未固定版本的安装命令、
+`latest` 或 `next`。保留现有可用安装及数据。不要在同一 profile 同时启用 Bundle 和
+[Python/uvx overlay](https://github.com/cnkang/qdrant-memory-mcp/blob/e4603d05758dc6a2ce2a898ef1b9cb8cc4f49040/docs/dsh-integration.zh-CN.md)；
+后者需要另行授权，仅提供显式工具，不自动捕获或召回。
+
+仓库附带的 MCP 分发包含单独的预览配置示例。宿主 UI 或原生 Bundle 导入的验收仍是后续工作。
 
 **Hermes 兼容性：** Native Provider 默认保持私有，并执行现有的自动提取/预取。
 Runtime 0.5.0 可显式启用 Native Owner 共享提取，配置见[远程 Owner 指南](remote-owner.md)。仅对未启用 qdrant-memory Native Provider 接口的 Hermes
