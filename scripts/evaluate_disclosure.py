@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 import httpx
-from evaluate_final_answers import MODEL, OPTIONS, ask, contexts, grade
+from evaluate_final_answers import MODEL, OPTIONS, ask, contexts, grade, model_identity, parse_json
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "docs/validation/mq-final-answer-2026-12-10"
@@ -28,7 +28,16 @@ def render(memories, mode):
 
 def validate_baseline(baseline, queries):
     """Require the full-delivery comparator for every query before any model call."""
-    if baseline.get("model") != MODEL or baseline.get("options") != OPTIONS:
+    options = baseline.get("options")
+    if (
+        baseline.get("model") != MODEL
+        or options != OPTIONS
+        or any(type(options[key]) is not type(value) for key, value in OPTIONS.items())
+        or any(
+            not isinstance(baseline.get(k), str) or not baseline[k].strip()
+            for k in ("digest", "ollama")
+        )
+    ):
         raise ValueError("Baseline generation environment mismatch")
     seen = set()
     for case in baseline["cases"]:
@@ -61,11 +70,11 @@ def validate_baseline(baseline, queries):
 def main():
     """Use only the frozen development corpus and the baseline's loopback model."""
     fixture = (ROOT / "tests/quality/final-answer-heldout-v1.json").read_bytes()
-    dataset = json.loads(fixture)
+    dataset = parse_json(fixture)
     ranking = (ARCHIVE / "main-ranking.json").read_bytes()
-    baseline = json.loads((ARCHIVE / "answers.json").read_text())
+    baseline = parse_json((ARCHIVE / "answers.json").read_bytes())
     digest = hashlib.sha256(fixture).hexdigest()
-    rows = contexts(dataset, json.loads(ranking), digest)
+    rows = contexts(dataset, parse_json(ranking), digest)
     if (
         baseline["dataset_sha256"] != digest
         or baseline["ranking_sha256"] != hashlib.sha256(ranking).hexdigest()
@@ -75,15 +84,7 @@ def main():
     modes = ["compact", "expand", "adaptive"]
     cases = []
     with httpx.Client(base_url="http://127.0.0.1:11434", trust_env=False, timeout=120) as client:
-        tags = client.get("/api/tags")
-        tags.raise_for_status()
-        model = next(m for m in tags.json()["models"] if m["name"] == MODEL)
-        version = client.get("/api/version")
-        version.raise_for_status()
-        if (model["digest"], version.json()["version"]) != (
-            baseline["digest"],
-            baseline["ollama"],
-        ):
+        if model_identity(client) != (baseline["digest"], baseline["ollama"]):
             raise ValueError("Baseline generation environment mismatch")
         for i, (query, memories) in enumerate(zip(dataset["queries"], rows, strict=True)):
             for mode in modes[i % 3 :] + modes[: i % 3]:
