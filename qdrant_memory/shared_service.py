@@ -35,6 +35,7 @@ from .retry import safe_error
 from .shared_protocol import MARKER, VISIBILITIES
 from .shared_state import SharedRecoveryRequiredError
 from .tools import schemas, validate_arguments
+from .write_guard import COLLISION, CREATE, REPLACE, update_metadata
 
 LOG = logging.getLogger(__name__)
 
@@ -463,6 +464,7 @@ class SharedOwner:
             self.runtime.cfg["limits"],
         )["content_hash"]
         if old.payload["content_hash"] not in {content_hash(text), stored}:
+            self.runtime.ledger.increment(COLLISION)
             raise SharedConflictError("Original content ID has since been edited")
 
     def _add_target(self, grant, scope, text, identifier):
@@ -516,7 +518,7 @@ class SharedOwner:
             "identifier": identifier,
             "action": "UPSERT",
             "value": value,
-            "source_id": "",
+            "source_id": CREATE,
             "source_version": "",
         }, {"id": identifier, "action": "ADD", "version": version}
 
@@ -547,6 +549,7 @@ class SharedOwner:
         version = str(uuid.uuid4())  # Opaque revision avoids delete/recreate ABA conflicts.
         value = {
             **old.payload,
+            "metadata": update_metadata(old.payload, identifier),
             "text": args["text"],
             "content_hash": content_hash(args["text"]),
             "updated_at": now(),
@@ -557,8 +560,8 @@ class SharedOwner:
             "identifier": identifier,
             "action": "UPSERT",
             "value": value,
-            "source_id": "",
-            "source_version": "",
+            "source_id": REPLACE,
+            "source_version": digest(old.payload),
         }, {"id": identifier, "action": "UPDATE", "version": version}
 
     def _plan(self, grant, scope, name, args):

@@ -12,6 +12,7 @@ from .models import (
     PayloadLimitError,
     Scope,
     content_hash,
+    digest,
     enforce_limits,
     limit_text,
     now,
@@ -21,6 +22,7 @@ from .models import (
 )
 from .progress import report
 from .retry import run_with_retry
+from .write_guard import COLLISION, CREATE, REPLACE, OccupiedAddError, check_upsert
 
 # Ask the caller to read the stored point only after every cache is undeliverable.
 _NEEDS_POINT = object()
@@ -275,7 +277,13 @@ class Runtime:
         if action == "DELETE":
             self.store.delete([r["point_id"] for r in group])
             return
-        self.store.upsert([(r["point_id"], json.loads(r["payload_json"])) for r in group])
+        planned = {}
+        records = []
+        for row in group:
+            value = json.loads(row["payload_json"])
+            check_upsert(self.store, row, value, planned)
+            records.append((row["point_id"], value))
+        self.store.upsert(records)
         self.ledger.measure(
             "upsert_points_per_second", len(group) / max(time.monotonic() - started, 1e-9)
         )
@@ -354,24 +362,34 @@ class Runtime:
         with self.lock:
             self.ledger.require_credential_free(text)
             action, identifier, relation = decide_explicit(text, scope, self.store)
-            self.decisions[action] += 1
-            self.ledger.increment(action)
             if action == "SKIP":
+                self._count_decision(action)
                 return {"action": action, "id": identifier}
             identifier = identifier or point_id(scope, source, content_hash(text))
             metadata = {**fields.pop("metadata", {}), **relation}
-            old = self.store.get(identifier, scope)
+            old = self.store.read_payload(identifier)
+            if old is not None:
+                # A truncated duplicate can miss the full-text hash lookup.
+                if scope_key(old) == scope_key(scope) and old.get("content_hash") == content_hash(
+                    limit_text(text, self.cfg["limits"])
+                ):
+                    self._count_decision("SKIP")
+                    return {"action": "SKIP", "id": identifier}
+                self.ledger.increment(COLLISION)
+                raise OccupiedAddError(
+                    "ADD cannot replace an edited memory; use an exact-ID update"
+                )
             value = payload(
                 text,
                 scope,
                 source,
                 session_id,
                 metadata=metadata,
-                created_at=old.payload["created_at"] if old else None,
                 **fields,
             )
-            key = self.operation(identifier, "UPSERT", value)
+            key = self.operation(identifier, "UPSERT", value, source_id=CREATE)
             self.commit([key])
+            self._count_decision(action)
             return {"action": action, "id": identifier}
 
     def process_event(self, key):
@@ -519,6 +537,7 @@ class Runtime:
     def _prepare_candidates(self, event, scope):
         """Dedupe, authorize and plan one UPSERT operation per candidate."""
         keys = []
+        planned = set()
         filters = self._event_filters(event)
         owner_event = event.get("source") == "owner_lifecycle"
         for candidate in event["candidates"]:
@@ -542,7 +561,20 @@ class Runtime:
             ):
                 self._count_decision(action)
                 continue
-            old = self.store.get(identifier, scope)
+            if action == "ADD" and (
+                identifier in planned
+                or relation.get("conflicts_with") == identifier
+                or self.store.read_payload(identifier) is not None
+            ):
+                # A correction preserves the original ID. A later non-replacing
+                # mention is neither permission to undo it nor a second fact.
+                self.ledger.increment(COLLISION)
+                self._count_decision("SKIP")
+                continue
+            old = self.store.get(identifier, scope) if action == "UPDATE" else None
+            if action == "UPDATE" and old is None:
+                self._count_decision("SKIP")
+                continue
             value = payload(
                 candidate["text"],
                 scope,
@@ -557,7 +589,13 @@ class Runtime:
             if owner_event and not self._apply_record_fields(event, old, identifier, value):
                 continue
             try:
-                key = self.operation(identifier, "UPSERT", value)
+                key = self.operation(
+                    identifier,
+                    "UPSERT",
+                    value,
+                    source_id=REPLACE if old else CREATE,
+                    source_version=digest(old.payload) if old else "",
+                )
             except PayloadLimitError:
                 if not owner_event:
                     raise
@@ -566,6 +604,7 @@ class Runtime:
                 self._skip_owner_payload()
                 continue
             self._count_decision(action)
+            planned.add(identifier)
             keys.append(key)
         return keys
 

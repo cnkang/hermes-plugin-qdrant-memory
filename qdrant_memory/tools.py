@@ -1,7 +1,8 @@
 """Small memory tool surface; caller scope cannot be overridden by tool arguments."""
 
 from .credential_detector import detach_arguments, reject_credential_content
-from .models import payload
+from .models import digest, payload
+from .write_guard import REPLACE, update_metadata
 
 MAX_ARGUMENT_BYTES = 65536
 
@@ -108,10 +109,12 @@ def dispatch(runtime, name, args, scope, session_id):
                 session_id,
                 category=old.payload["category"],
                 importance=old.payload["importance"],
-                metadata=old.payload.get("metadata"),
+                metadata=update_metadata(old.payload, str(old.id)),
                 cloud_origin=old.payload.get("cloud_origin"),
                 created_at=old.payload["created_at"],
             )
-            key = runtime.operation(str(old.id), "UPSERT", value)
+            key = runtime.operation(
+                str(old.id), "UPSERT", value, source_id=REPLACE, source_version=digest(old.payload)
+            )
         runtime.commit([key])
         return {"id": str(old.id), "action": "DELETE" if name.endswith("delete") else "UPDATE"}
