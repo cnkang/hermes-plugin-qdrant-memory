@@ -475,21 +475,51 @@ class Ledger:
                 for cursor in queries:
                     cursor.close()
 
-    def pending_builtin(self, operation_key):
-        """Find a prepared mirror pair, including plans written before upgrade."""
+    def mirror_operation(self, identifier, session_id, updated_at):
+        """Find an unambiguous pending mirror child in this destination."""
         with self.lock:
             rows = self.db.execute(
-                """SELECT payload_json FROM events WHERE collection=?
-                AND status IN ('PENDING', 'FAILED') AND instr(payload_json, ?) > 0""",
-                (self.collection, operation_key),
+                """SELECT idempotency_key,payload_json FROM operations
+                WHERE collection=? AND point_id=? AND action='UPSERT' AND status IN ('PENDING','FAILED')""",
+                (self.collection, identifier),
+            )
+            key = None
+            try:
+                for row in rows:
+                    value = json.loads(row["payload_json"])
+                    if (value.get("source"), value.get("session_id"), value.get("updated_at")) != (
+                        "builtin_memory",
+                        session_id or None,
+                        updated_at,
+                    ):
+                        continue
+                    if key is not None:
+                        return None
+                    key = row["idempotency_key"]
+            finally:
+                rows.close()
+            return key
+
+    def pending_builtin(self, operation, unlinked_keys):
+        """Find an open mirror plan, including interrupted pre-upgrade preparation."""
+        with self.lock:
+            rows = self.db.execute(
+                """SELECT event_id,payload_json,created_at FROM events WHERE collection=?
+                AND status IN ('PENDING', 'FAILED') AND instr(payload_json, '"builtin"') > 0""",
+                (self.collection,),
             )
             try:
                 for row in rows:
                     event = json.loads(row["payload_json"])
-                    if event.get("kind") == "builtin" and operation_key in event.get(
-                        "operation_keys", []
-                    ):
-                        return event
+                    if event.get("kind") != "builtin":
+                        continue
+                    event.setdefault("created_at", row["created_at"])
+                    event["event_id"] = row["event_id"]
+                    keys = event.get("operation_keys")
+                    if keys is None:
+                        keys = unlinked_keys(self, event, operation)
+                    if keys and operation["idempotency_key"] in keys:
+                        return event, keys
             finally:
                 rows.close()
         return None

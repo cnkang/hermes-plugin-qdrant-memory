@@ -27,9 +27,11 @@ from .write_guard import (
     CREATE,
     REPLACE,
     OccupiedAddError,
+    PendingWriteConflict,
     check_builtin_pair,
     check_upsert,
     matches_builtin,
+    previous_hashes,
 )
 
 # Ask the caller to read the stored point only after every cache is undeliverable.
@@ -627,42 +629,49 @@ class Runtime:
             self._count_decision("UPDATE" if old else "ADD")
         return keys
 
+    def _check_previous_mirror(self, event, scope, old_id, previous_hash):
+        """Do not remove a newer edit through an old builtin content reference."""
+        prior = self.store.read_payload(old_id)
+        metadata = event["metadata"]
+        if matches_builtin(
+            prior,
+            scope,
+            event["target"],
+            metadata.get("previous_stored_hash", previous_hash),
+            self._event_filters(event),
+        ):
+            return True
+        self.ledger.increment("builtin_previous_changed")
+        if prior.get("metadata", {}).get("truncated") and "previous_stored_hash" not in metadata:
+            raise PendingWriteConflict("Truncated previous mirror requires reconciliation")
+        return False
+
+    def _mirror_delete(self, event, scope, old_id, previous_hash):
+        """Keep the original full-content fence, even for truncated mirrors."""
+        return self.operation(
+            old_id,
+            "DELETE",
+            {"content_hash": previous_hash},
+            source_id=self.ledger.delete_fence_source(scope),
+            source_version=event.get("created_at", ""),
+            scope=scope,
+        )
+
     def _prepare_builtin(self, event, scope):
         """Mirror builtin changes using authoritative previous content and exact targets."""
         previous = event["metadata"].get("previous_content")
-        previous_hash = (
-            content_hash(previous)
-            if previous is not None
-            else event["metadata"].get("previous_content_hash", "")
-        )
+        if previous is not None:
+            event["metadata"].update(previous_hashes(previous, self.cfg["limits"]))
+        previous_hash = event["metadata"].get("previous_content_hash", "")
         if event["action"] in {"replace", "remove"} and not previous_hash:
             return []
-        old_id = (
-            point_id(scope, "builtin_memory", [event["target"], previous_hash])
-            if previous_hash
-            else None
-        )
-        if old_id and not matches_builtin(
-            self.store.read_payload(old_id),
-            scope,
-            event["target"],
-            previous_hash,
-            self._event_filters(event),
-        ):
-            # "Previous" refers to the mirrored text, not a later in-place edit.
-            self.ledger.increment("builtin_previous_changed")
-            return []
+        old_id = None
+        if previous_hash:
+            old_id = point_id(scope, "builtin_memory", [event["target"], previous_hash])
+            if not self._check_previous_mirror(event, scope, old_id, previous_hash):
+                return []
         if event["action"] == "remove":
-            return [
-                self.operation(
-                    old_id,
-                    "DELETE",
-                    {"content_hash": previous_hash},
-                    source_id=self.ledger.delete_fence_source(scope),
-                    source_version=event.get("created_at", ""),
-                    scope=scope,
-                )
-            ]
+            return [self._mirror_delete(event, scope, old_id, previous_hash)]
         new_hash = content_hash(event["content"])
         identifier = point_id(scope, "builtin_memory", [event["target"], new_hash])
         if (
@@ -698,16 +707,9 @@ class Runtime:
             value.update(record_fields(event, self.store.get(identifier, scope), identifier))
         keys = []
         if old_id and old_id != identifier:
-            keys.append(
-                self.operation(
-                    old_id,
-                    "DELETE",
-                    {"content_hash": previous_hash},
-                    source_id=self.ledger.delete_fence_source(scope),
-                    source_version=event.get("created_at", ""),
-                    scope=scope,
-                )
-            )
+            # A rejected replacement must never leave an unpaired delete.
+            enforce_limits(value, self.cfg["limits"])
+            keys.append(self._mirror_delete(event, scope, old_id, previous_hash))
         keys.append(
             self.operation(
                 identifier,

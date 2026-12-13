@@ -21,7 +21,7 @@ from .credential_detector import CREDENTIAL_REJECTED, CredentialContentError, co
 from .embedding import build_embedder
 from .extraction import Extractor
 from .ledger import Ledger, OwnerBacklogFull
-from .models import Scope, content_hash
+from .models import Scope
 from .ownership import WriterBusyError, WriterLease
 from .qdrant_store import QdrantStore, build_client
 from .reset import (
@@ -36,6 +36,7 @@ from .reset import (
 from .retry import safe_error
 from .runtime import Runtime
 from .tools import dispatch, schemas
+from .write_guard import previous_hashes
 
 logger = logging.getLogger(__name__)
 
@@ -1260,9 +1261,7 @@ class QdrantMemoryProvider(MemoryProvider):
                 "action": action,
                 "target": target,
                 "content": "" if action == "remove" else content,
-                "metadata": {"previous_content_hash": content_hash(metadata["previous_content"])}
-                if metadata.get("previous_content") is not None
-                else {},
+                "metadata": previous_hashes(metadata.get("previous_content"), self.cfg["limits"]),
             }
         )
 
