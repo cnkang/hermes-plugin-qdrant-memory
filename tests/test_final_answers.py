@@ -70,7 +70,8 @@ def test_ranking_rejects_ambiguous_index_and_invalid_ids(index, ids):
         contexts(data, report, "abc")
 
 
-def test_failed_requests_are_recorded_and_signal_incomplete_run(monkeypatch, tmp_path):
+@pytest.mark.parametrize("digest", ["synthetic", None])
+def test_failed_requests_are_recorded_and_signal_incomplete_run(monkeypatch, tmp_path, digest):
     """Preserve all attempts even if an Ollama response isn't a JSON object."""
     root = Path(__file__).resolve().parents[1]
     dataset = root / "tests/quality/final-answer-heldout-v1.json"
@@ -80,7 +81,7 @@ def test_failed_requests_are_recorded_and_signal_incomplete_run(monkeypatch, tmp
 
     def serve(request):
         if request.url.path == "/api/tags":
-            return httpx.Response(200, json={"models": [{"name": MODEL, "digest": "synthetic"}]})
+            return httpx.Response(200, json={"models": [{"name": MODEL, "digest": digest}]})
         if request.url.path == "/api/version":
             return httpx.Response(200, json={"version": "fake"})
         assert request.url.path == "/api/chat"
@@ -108,9 +109,61 @@ def test_failed_requests_are_recorded_and_signal_incomplete_run(monkeypatch, tmp
         lambda **kwargs: client(transport=httpx.MockTransport(serve), **kwargs),
     )
     monkeypatch.setattr(sys, "argv", ["eval", str(dataset), str(ranking), str(output)])
+    if digest is None:
+        with pytest.raises(ValueError, match="identity"):
+            runner.main()
+        assert not calls and not output.exists()
+        return
     assert runner.main() == 1
     cases = json.loads(output.read_text())["cases"]
     assert len(calls) == len(cases) == 16
     assert [row["error"] for row in cases[:2]] == ["ValueError", "HTTPStatusError"]
     assert not any(row["correct"] for row in cases[:2])
     assert all(row["correct"] for row in cases[-4:])
+
+
+def test_empty_fixture_cannot_report_a_completed_run():
+    """A matching digest alone is not evidence that any questions were attempted."""
+    report = {"dataset_sha256": "abc", "depth_comparison": {"cases": []}}
+    with pytest.raises(ValueError, match="queries"):
+        contexts({"memories": [], "queries": []}, report, "abc")
+
+
+@pytest.mark.parametrize("alias", ["same", "hardlink", "symlink", "report"])
+def test_existing_output_rejected_before_generation(tmp_path, monkeypatch, alias):
+    """An output typo must not replace a fixture, ranking, or previous run."""
+    root = Path(__file__).resolve().parents[1]
+    dataset = root / "tests/quality/final-answer-heldout-v1.json"
+    ranking = tmp_path / "ranking.json"
+    original = (root / "docs/validation/mq-final-answer-2026-12-10/main-ranking.json").read_bytes()
+    ranking.write_bytes(original)
+    output = tmp_path / "output.json"
+    if alias == "same":
+        output = ranking
+    elif alias == "hardlink":
+        output.hardlink_to(ranking)
+    elif alias == "symlink":
+        try:
+            output.symlink_to(ranking)
+        except OSError:
+            pytest.skip("symlink creation not available")
+    else:
+        output.write_bytes(b"prior evidence")
+    monkeypatch.setattr(sys, "argv", ["eval", str(dataset), str(ranking), str(output)])
+    monkeypatch.setattr(runner.httpx, "Client", lambda **kw: pytest.fail("unexpected client"))
+    with pytest.raises(FileExistsError):
+        runner.main()
+    assert ranking.read_bytes() == original
+    assert output.read_bytes() == (b"prior evidence" if alias == "report" else original)
+
+
+def test_ambiguous_stop_reason_cannot_hide_truncation():
+    """Require a unique provider completion marker, not just a valid answer."""
+    body = (
+        b'{"model":"qwen3:8b","done":true,"done_reason":"length","done_reason":"stop",'
+        b'"message":{"content":"{}"},"prompt_eval_count":4,"eval_count":1}'
+    )
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, content=body))
+    with httpx.Client(base_url="http://example.invalid", transport=transport) as client:
+        with pytest.raises(ValueError, match="Duplicate"):
+            ask(client, "Which code?", [])
