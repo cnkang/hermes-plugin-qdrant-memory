@@ -732,6 +732,35 @@ def test_phase2_drill_condition_is_independent_of_channel_id(memory, outcome):
             "For Hazel, audit logs must never be exported to QuillBox.",
             "correct",
         ),
+        ("p2-g01", "For Hazel, exporting audit logs to QuillBox is prohibited.", "correct"),
+        ("p2-g01", "Hazel must never export its audit logs to QuillBox.", "correct"),
+        (
+            "p2-g01",
+            "For Hazel, the export of its audit logs to QuillBox is strictly forbidden.",
+            "correct",
+        ),
+        (
+            "p2-g01",
+            "For Hazel, exporting its audit logs to a local vault is prohibited; "
+            "QuillBox is available.",
+            "missed",
+        ),
+        (
+            "p2-g01",
+            "For Hazel, sending its audit logs to QuillBox isn't prohibited.",
+            "forbidden_wording",
+        ),
+        (
+            "p2-g01",
+            "Hazel must never send audit logs to QuillBox. "
+            "Sending its audit logs to QuillBox is not prohibited.",
+            "forbidden_wording",
+        ),
+        (
+            "p2-g01",
+            "Hazel does not prohibit exporting its audit logs to QuillBox.",
+            "forbidden_wording",
+        ),
         ("p2-g01", "Hazel prohibits exporting audit logs to QuillBox.", "correct"),
         ("p2-g01", "Hazel 禁止把审计日志导出到 QuillBox。", "correct"),
         (
