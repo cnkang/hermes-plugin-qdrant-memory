@@ -38,7 +38,7 @@ def test_conflicting_turn_is_not_exact_replay(case, day, tmp_path, monkeypatch):
     assert result["restart_agrees"] and result["intermediate_ok"]
     assert observed["independent"] and observed["other_intact"] and observed["isolated"]
     assert observed["search_matches_store"]
-    preserved = observed["point"] == "900" and observed["no_self_link"]
+    preserved = observed["point"] == "900" and observed["no_self_link"] and observed["exact_family"]
     assert result["result"] == ("PASS" if preserved else "FAIL")
 
 
@@ -75,3 +75,22 @@ def test_execution_errors_are_counted_and_sanitized(capsys, monkeypatch):
     _, *rows = map(json.loads, capsys.readouterr().out.splitlines())
     assert [row["case"] for row in rows] == ["replay", "late", "conflict", "revert", "delete"]
     assert rows[1] == {"case": "late", "result": "ERROR", "error": "ValueError"}
+
+
+@pytest.mark.parametrize("case", ["replay", "revert", "delete"])
+@pytest.mark.parametrize("extra", [probe.OLD, probe.NEW])
+def test_additional_ttl_cannot_hide_behind_a_correct_target(tmp_path, case, extra):
+    """Two agreeing reads can still deliver an additional stale or duplicate row."""
+    from qdrant_memory.models import payload, point_id
+
+    rt = probe.open_timeline(tmp_path)
+    try:
+        assert probe.exercise(rt, case)
+        other_id = point_id(probe.OWNER, "manual_tool", "second-fact")
+        rt.store.upsert([(other_id, payload(extra, probe.OWNER, "manual_tool"))])
+        observation = probe.observe(rt, probe.EXPECTED[case])
+        assert observation["search_matches_store"] and observation["current"]
+        assert not observation["exact_family"]
+        assert not probe.passes(observation)
+    finally:
+        probe.close_timeline(rt)

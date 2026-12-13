@@ -47,6 +47,7 @@ def observe(rt, expected):
     target = identifier(OWNER, OLD)
     own, other = snapshot(rt, OWNER), snapshot(rt, OTHER)
     current = own.get(target, {}).get("text")
+    family = {key: row["text"] for key, row in own.items() if row["text"] in (OLD, NEW)}
     scoped = len(own) + len(other) == rt.store.count()
     recalled = True
     for scope, rows in ((OWNER, own), (OTHER, other)):
@@ -59,8 +60,8 @@ def observe(rt, expected):
         recalled &= durable_snapshot(hits) == rows
     return {
         "point": {OLD: "300", NEW: "900", None: "absent"}.get(current, "other"),
-        "current": current == expected
-        and (expected is not None or not any(r["text"] in (OLD, NEW) for r in own.values())),
+        "current": target not in own if expected is None else current == expected,
+        "exact_family": family == ({} if expected is None else {target: expected}),
         "no_self_link": all(
             row["metadata"].get("conflicts_with") != key
             for key, row in [*own.items(), *other.items()]
@@ -79,6 +80,7 @@ def passes(observation):
         observation[key] is True
         for key in (
             "current",
+            "exact_family",
             "no_self_link",
             "independent",
             "other_intact",

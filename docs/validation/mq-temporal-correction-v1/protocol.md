@@ -35,3 +35,14 @@ recovery and restart agreement. Retain every case in the denominator.
 Any wrong state fails the study; execution errors are not passing omissions.
 Do not infer general semantic retrieval, real task performance, or a safe
 production mutation policy from these cases.
+
+## Additional delivery check after review
+
+The identity check alone could miss a second same-scope TTL when both search
+and storage returned it. The initial probe allowed a separate conflict; the
+additional **delivery** gate requires exactly the expected TTL and ID or
+neither version after deletion. This does not prescribe physical deletion
+of conflicts. These tiny cases have fewer points than the search limit and
+no history filter. An extra visible TTL is not a clean current-only answer.
+Recheck both the old and corrected texts under a different ID. Keep the
+original target and self-link checks separately visible.
