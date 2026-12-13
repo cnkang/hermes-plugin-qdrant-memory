@@ -16,7 +16,7 @@ protobuf==7.36.2
 pydantic==2.14.4
 pydantic-core==2.50.5
 pywin32==312 ; sys_platform == 'win32'
-qdrant-client==1.20.0
+qdrant-client==1.20.1
 typing-extensions==4.16.0
 typing-inspection==0.4.5
 urllib3==2.8.0

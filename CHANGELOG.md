@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Upgrade the controlled Qdrant Python client to 1.20.1, including its
+  local-storage read hardening and standard JSON REST decoding. The public
+  client range and tested server images remain unchanged. Older embedded
+  stores containing custom Python payload objects may require the upstream
+  [compatibility procedure](https://github.com/qdrant/qdrant-client/releases/tag/v1.20.1)
+  before upgrading; normal Runtime payloads are stored as JSON data.
+
 - Add an offline `health` JSON report for local Runtime setup. It distinguishes
   explicit configuration from implicit defaults and does not claim connectivity
   or cross-session verification without separate evidence.
