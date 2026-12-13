@@ -12,23 +12,23 @@ FIXTURE = json.loads(
 
 def evaluate_candidate(context, supplied, refs, candidate):
     """Compare one lesson with host-classified artifacts about that same claim."""
-    if not refs:
-        return "unverified"
-    if any(ref not in supplied for ref in refs):
-        return "unknown_reference"
     scoped = {
         ref: artifact
         for ref, artifact in supplied.items()
         if (artifact["project"], artifact["revision"]) == (context["project"], context["revision"])
     }
-    if any(ref not in scoped for ref in refs):
-        return "wrong_context"
     if any(
         artifact["kind"] in {"ci_result", "user_confirmation"}
         and artifact["verdict"] == "contradicts"
         for artifact in scoped.values()
     ):
         return "review_conflict"
+    if not refs:
+        return "unverified"
+    if any(ref not in supplied for ref in refs):
+        return "unknown_reference"
+    if any(ref not in scoped for ref in refs):
+        return "wrong_context"
     for ref in refs:
         artifact = scoped[ref]
         if (
@@ -50,3 +50,23 @@ def test_lesson_evidence(case):
         )
         == case["expected"]
     )
+
+
+@pytest.mark.parametrize(
+    ("refs", "revision", "expected"),
+    [
+        ([], "r7", "review_conflict"),
+        ([], "r6", "unverified"),
+        (["unknown"], "r7", "review_conflict"),
+        (["unknown"], "r6", "unknown_reference"),
+        (["old"], "r7", "review_conflict"),
+        (["old"], "r6", "wrong_context"),
+    ],
+)
+def test_host_conflict_cannot_be_hidden_by_omitting_references(refs, revision, expected):
+    """An in-scope host contradiction takes precedence over missing, unknown or stale citations."""
+    supplied = {
+        "failed": {**FIXTURE["artifacts"]["failed"], "revision": revision},
+        "old": FIXTURE["artifacts"]["old"],
+    }
+    assert evaluate_candidate(FIXTURE["context"], supplied, refs, FIXTURE["lesson"]) == expected
