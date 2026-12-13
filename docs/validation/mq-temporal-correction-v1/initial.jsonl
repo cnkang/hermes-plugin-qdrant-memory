@@ -1,0 +1,6 @@
+{"python": "3.14.7", "qdrant_client": "1.20.1"}
+{"case": "replay", "intermediate_ok": true, "observation": {"current": true, "independent": true, "isolated": true, "no_self_link": true, "other_intact": true, "point": "900", "search_matches_store": true}, "restart_agrees": true, "result": "PASS"}
+{"case": "late", "intermediate_ok": true, "observation": {"current": false, "independent": true, "isolated": true, "no_self_link": false, "other_intact": true, "point": "300", "search_matches_store": true}, "restart_agrees": true, "result": "FAIL"}
+{"case": "conflict", "intermediate_ok": true, "observation": {"current": false, "independent": true, "isolated": true, "no_self_link": false, "other_intact": true, "point": "300", "search_matches_store": true}, "restart_agrees": true, "result": "FAIL"}
+{"case": "revert", "intermediate_ok": true, "observation": {"current": true, "independent": true, "isolated": true, "no_self_link": true, "other_intact": true, "point": "300", "search_matches_store": true}, "restart_agrees": true, "result": "PASS"}
+{"case": "delete", "intermediate_ok": true, "observation": {"current": true, "independent": true, "isolated": true, "no_self_link": true, "other_intact": true, "point": "absent", "search_matches_store": true}, "restart_agrees": true, "result": "PASS"}
