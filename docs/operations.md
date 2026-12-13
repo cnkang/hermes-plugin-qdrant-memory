@@ -111,6 +111,40 @@ guarantee.
 System prompt text and tool schemas remain
 static through the conversation.
 
+## Occupied memory IDs
+
+An in-place correction keeps its original point ID. Repeating the old text
+can therefore address the corrected point. A non-replacing ADD must not
+overwrite it or link it to itself. Exact duplicates still skip. A conflict
+with a *different*, free ID can still become a separate linked record.
+
+- Inspect `ledger.dedupe` in the authorized `stats` report. The counters
+  `occupied_add_rejected`, `ambiguous_target_rejected` (competing proposals
+  in one event), and `builtin_previous_changed` contain no memory text.
+  A completed capture can contain skipped candidates. A rejected explicit
+  ADD is not a successful save. For an intentional correction, retrieve the
+  record in the authorized scope and use its exact ID and, for Shared Owner,
+  the current expected version. Never use ADD as a forced revert.
+- A failed operation with sanitized error type `PendingWriteConflict`
+  requires reconciliation. Older plans can lack the distinction between
+  create and revert, the link between a mirror removal and replacement, or
+  proof of the previous bounded text. A self-linked pending write is unsafe
+  too. Preserve Qdrant and the ledger together; do not delete rows, reset
+  the profile, remove an Owner claim, or retry blindly. Stop writers, keep
+  a [coherent backup](portability.md#backup-and-restore), and review the
+  original authorized change and current target on an isolated copy. If the
+  correct intent or prior state is unknown, leave the operation held and
+  escalate to the operator. A conflicting plan can keep the recovery gate
+  closed; the guard does not introduce a bypass.
+- This does not repair existing data. On an authorized read-only snapshot,
+  count native records with `metadata.conflicts_with` equal to their own
+  point ID; keep identifiers and content private. Such a link is a clue,
+  not proof of the intended value. Absence of a link does not rule out an
+  old overwrite. Compare independent source evidence before authorizing an
+  edit. Restoring a paired backup preserves stored records; a portable
+  Mem0-format import keeps the source metadata as nested provenance, not
+  as a live conflict relation or a record of prior corrections.
+
 ## Backup and restore
 
 ### Capacity and retained history

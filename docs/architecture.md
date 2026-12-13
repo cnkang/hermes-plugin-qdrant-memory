@@ -60,6 +60,26 @@ writers on other machines, or make shared absolute storage paths safe. Run one
 writer per destination. Stop writers across all profiles and hosts before mutating
 maintenance operations.
 
+### Replay and occupied points
+
+The single writer checks a scoped candidate before admission and rechecks
+the destination immediately before applying each write. A raw point lookup
+can refuse a create even if the occupant is invisible to the caller; it never
+authorizes a read or update. New Runtime plans distinguish creates and edits
+in existing SQLite operation provenance fields. An edit binds the prior
+payload digest. Exact applied payloads can be replayed after a lost
+acknowledgment. The delete fence remains ahead of the upsert check.
+
+A builtin replace checks both ends before removing the previous mirror,
+including recovery of older prepared pairs. With truncation enabled, the
+native callback also records the hash of the bounded previous text; the
+original full hash still determines the point ID and delete fence. Recovery
+can correlate a missing pair by its deterministic delete key and a unique
+prepared mirror operation. Timestamps identify a preparation, not permission
+to replace an occupied target. Uncertain work remains inspectable; see
+[operator guidance](operations.md#occupied-memory-ids). These checks add
+storage reads, not a distributed compare-and-swap across separate writers.
+
 ## MemoryProvider callbacks and manifest hooks
 
 Both directory and wheel entry points register a `MemoryProvider`. This plugin does
