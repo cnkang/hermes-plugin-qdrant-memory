@@ -19,17 +19,22 @@ POLICY = (
 
 
 def _unique_keys(pairs):
-    """Reject ambiguous JSON before a later value can mask an earlier answer."""
+    """Reject ambiguous JSON before a later value can mask an earlier field."""
     result = dict(pairs)
     if len(result) != len(pairs):
-        raise ValueError("Duplicate answer key")
+        raise ValueError("Duplicate JSON key")
     return result
+
+
+def parse_json(raw):
+    """Apply the same duplicate-key check to inputs, provider data, and answers."""
+    return json.loads(raw, object_pairs_hook=_unique_keys)
 
 
 def grade(raw, expected):
     """Require an explicit abstention or an exact ordered answer."""
     try:
-        answer = json.loads(raw, object_pairs_hook=_unique_keys)
+        answer = parse_json(raw)
     except (TypeError, ValueError):
         return False
     status = "answered" if expected else "unknown"
@@ -63,7 +68,22 @@ def contexts(dataset, ranking, digest):
         if bool(expected) != bool(query["relevant_ids"]):
             raise ValueError("Answerable and labeled retrieval cases must agree")
         rows.append([facts[key] for key in ids])
+    if not rows:
+        raise ValueError("Missing evaluation queries")
     return rows
+
+
+def model_identity(client):
+    """Require a recorded model and server identity before issuing any generation."""
+    tags = client.get("/api/tags")
+    tags.raise_for_status()
+    model = next(m for m in parse_json(tags.content)["models"] if m["name"] == MODEL)
+    version = client.get("/api/version")
+    version.raise_for_status()
+    identity = model["digest"], parse_json(version.content)["version"]
+    if not all(isinstance(value, str) and value.strip() for value in identity):
+        raise ValueError("Missing generation identity")
+    return identity
 
 
 def ask(client, question, memories):
@@ -89,7 +109,7 @@ def ask(client, question, memories):
         },
     )
     response.raise_for_status()
-    body = response.json()
+    body = parse_json(response.content)
     if (
         not isinstance(body, dict)
         or body.get("done") is not True
@@ -118,20 +138,16 @@ def main():
     parser.add_argument("ranking", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
+    if args.output.exists() or args.output.is_symlink():
+        raise FileExistsError(f"Refusing to overwrite {args.output}")
     fixture = args.dataset.read_bytes()
     digest = hashlib.sha256(fixture).hexdigest()
-    dataset = json.loads(fixture)
+    dataset = parse_json(fixture)
     ranked = args.ranking.read_bytes()
-    rows = contexts(dataset, json.loads(ranked), digest)
+    rows = contexts(dataset, parse_json(ranked), digest)
     cases = []
     with httpx.Client(base_url="http://127.0.0.1:11434", trust_env=False, timeout=120) as client:
-        tags = client.get("/api/tags")
-        tags.raise_for_status()
-        model = next(m for m in tags.json()["models"] if m["name"] == MODEL)
-        version = client.get("/api/version")
-        version.raise_for_status()
-        ollama_version = version.json()["version"]
-        model_digest = model["digest"]
+        model_digest, ollama_version = model_identity(client)
         for i, (query, memories) in enumerate(zip(dataset["queries"], rows, strict=True), 1):
             lanes = [("no_memory", []), ("full_retrieval", memories)]
             for lane, supplied in lanes if i % 2 else reversed(lanes):
@@ -151,7 +167,9 @@ def main():
         "options": OPTIONS,
         "cases": cases,
     }
-    args.output.write_text(json.dumps(report, ensure_ascii=True, indent=2) + "\n", encoding="utf8")
+    with args.output.open("x", encoding="utf-8") as output:
+        json.dump(report, output, ensure_ascii=True, indent=2)
+        output.write("\n")
     return int(any("error" in case for case in cases))
 
 
