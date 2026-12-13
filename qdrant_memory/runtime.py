@@ -22,7 +22,15 @@ from .models import (
 )
 from .progress import report
 from .retry import run_with_retry
-from .write_guard import COLLISION, CREATE, REPLACE, OccupiedAddError, check_upsert
+from .write_guard import (
+    COLLISION,
+    CREATE,
+    REPLACE,
+    OccupiedAddError,
+    check_builtin_pair,
+    check_upsert,
+    matches_builtin,
+)
 
 # Ask the caller to read the stored point only after every cache is undeliverable.
 _NEEDS_POINT = object()
@@ -275,12 +283,16 @@ class Runtime:
         self.check_active()
         started = time.monotonic()
         if action == "DELETE":
+            for row in group:
+                check_builtin_pair(self.ledger, self.store, row)
             self.store.delete([r["point_id"] for r in group])
             return
         planned = {}
         records = []
         for row in group:
             value = json.loads(row["payload_json"])
+            if value.get("source") == "builtin_memory":
+                check_builtin_pair(self.ledger, self.store, row)
             check_upsert(self.store, row, value, planned)
             records.append((row["point_id"], value))
         self.store.upsert(records)
@@ -534,78 +546,85 @@ class Runtime:
             return False
         return True
 
-    def _prepare_candidates(self, event, scope):
-        """Dedupe, authorize and plan one UPSERT operation per candidate."""
-        keys = []
-        planned = set()
-        filters = self._event_filters(event)
+    def _candidate_plan(self, event, scope, candidate, filters):
+        """Authorize a candidate before preparing any durable operation."""
         owner_event = event.get("source") == "owner_lifecycle"
+        if owner_event:
+            limit_text(candidate["text"], self.cfg["limits"])
+        action, identifier, relation = self._decide_candidate(event, scope, candidate, filters)
+        if action == "SKIP":
+            self._count_decision(action)
+            return None
+        candidate_hash = content_hash(candidate["text"])
+        identifier = identifier or point_id(scope, self._candidate_source(event), candidate_hash)
+        if self.ledger.is_delete_fenced(identifier, scope, event.get("created_at"), candidate_hash):
+            self._count_decision(action)
+            return None
+        if action == "ADD" and (
+            relation.get("conflicts_with") == identifier
+            or self.store.read_payload(identifier) is not None
+        ):
+            # A correction preserves the original ID. A later non-replacing
+            # mention is neither permission to undo it nor a second fact.
+            self.ledger.increment(COLLISION)
+            self._count_decision("SKIP")
+            return None
+        old = self.store.get(identifier, scope) if action == "UPDATE" else None
+        if action == "UPDATE" and old is None:
+            self._count_decision("SKIP")
+            return None
+        value = payload(
+            candidate["text"],
+            scope,
+            event["source"],
+            event["session_id"],
+            category=candidate.get("category"),
+            importance=candidate.get("importance", 0.5),
+            created_at=old.payload["created_at"] if old else event["created_at"],
+            updated_at=event["created_at"],
+            metadata={"write_origin": event["kind"], **relation},
+        )
+        if owner_event and not self._apply_record_fields(event, old, identifier, value):
+            return None
+        return identifier, old, enforce_limits(value, self.cfg["limits"])
+
+    def _prepare_candidates(self, event, scope):
+        """Reject competing edits to a single target without losing unrelated work."""
+        proposals = {}
+        filters = self._event_filters(event)
         for candidate in event["candidates"]:
             self.check_active()
-            if owner_event:
-                try:
-                    limit_text(candidate["text"], self.cfg["limits"])
-                except PayloadLimitError:
-                    self._skip_owner_payload()
-                    continue
-            action, identifier, relation = self._decide_candidate(event, scope, candidate, filters)
-            if action == "SKIP":
-                self._count_decision(action)
-                continue
-            candidate_hash = content_hash(candidate["text"])
-            identifier = identifier or point_id(
-                scope, self._candidate_source(event), candidate_hash
-            )
-            if self.ledger.is_delete_fenced(
-                identifier, scope, event.get("created_at"), candidate_hash
-            ):
-                self._count_decision(action)
-                continue
-            if action == "ADD" and (
-                identifier in planned
-                or relation.get("conflicts_with") == identifier
-                or self.store.read_payload(identifier) is not None
-            ):
-                # A correction preserves the original ID. A later non-replacing
-                # mention is neither permission to undo it nor a second fact.
-                self.ledger.increment(COLLISION)
-                self._count_decision("SKIP")
-                continue
-            old = self.store.get(identifier, scope) if action == "UPDATE" else None
-            if action == "UPDATE" and old is None:
-                self._count_decision("SKIP")
-                continue
-            value = payload(
-                candidate["text"],
-                scope,
-                event["source"],
-                event["session_id"],
-                category=candidate.get("category"),
-                importance=candidate.get("importance", 0.5),
-                created_at=old.payload["created_at"] if old else event["created_at"],
-                updated_at=event["created_at"],
-                metadata={"write_origin": event["kind"], **relation},
-            )
-            if owner_event and not self._apply_record_fields(event, old, identifier, value):
-                continue
             try:
-                key = self.operation(
+                plan = self._candidate_plan(event, scope, candidate, filters)
+            except PayloadLimitError:
+                if event.get("source") != "owner_lifecycle":
+                    raise
+                self._skip_owner_payload()
+                continue
+            if plan:
+                identifier, old, value = plan
+                proposals.setdefault(identifier, []).append((old, value))
+
+        keys = []
+        for identifier, choices in proposals.items():
+            old, value = choices[0]
+            ambiguous = any(proposal != value for _, proposal in choices[1:])
+            if ambiguous:
+                self.ledger.increment("ambiguous_target_rejected")
+            for _ in range(len(choices) if ambiguous else len(choices) - 1):
+                self._count_decision("SKIP")
+            if ambiguous:
+                continue
+            keys.append(
+                self.operation(
                     identifier,
                     "UPSERT",
                     value,
                     source_id=REPLACE if old else CREATE,
                     source_version=digest(old.payload) if old else "",
                 )
-            except PayloadLimitError:
-                if not owner_event:
-                    raise
-                # The complete record includes Owner metadata. A size error here
-                # happens before enqueueing this operation, so the batch can continue.
-                self._skip_owner_payload()
-                continue
-            self._count_decision(action)
-            planned.add(identifier)
-            keys.append(key)
+            )
+            self._count_decision("UPDATE" if old else "ADD")
         return keys
 
     def _prepare_builtin(self, event, scope):
@@ -623,6 +642,16 @@ class Runtime:
             if previous_hash
             else None
         )
+        if old_id and not matches_builtin(
+            self.store.read_payload(old_id),
+            scope,
+            event["target"],
+            previous_hash,
+            self._event_filters(event),
+        ):
+            # "Previous" refers to the mirrored text, not a later in-place edit.
+            self.ledger.increment("builtin_previous_changed")
+            return []
         if event["action"] == "remove":
             return [
                 self.operation(
@@ -640,6 +669,17 @@ class Runtime:
             old_id
             and self.ledger.is_delete_fenced(old_id, scope, event.get("created_at"), previous_hash)
         ) or self.ledger.is_delete_fenced(identifier, scope, event.get("created_at"), new_hash):
+            return []
+        old = self.store.read_payload(identifier)
+        if old is not None and not matches_builtin(
+            old,
+            scope,
+            event["target"],
+            content_hash(limit_text(event["content"], self.cfg["limits"])),
+            self._event_filters(event),
+        ):
+            # Never enqueue a paired DELETE before checking its destination.
+            self.ledger.increment(COLLISION)
             return []
         value = payload(
             event["content"],
@@ -668,5 +708,13 @@ class Runtime:
                     scope=scope,
                 )
             )
-        keys.append(self.operation(identifier, "UPSERT", value))
+        keys.append(
+            self.operation(
+                identifier,
+                "UPSERT",
+                value,
+                source_id=REPLACE if old is not None else CREATE,
+                source_version=digest(old) if old is not None else "",
+            )
+        )
         return keys

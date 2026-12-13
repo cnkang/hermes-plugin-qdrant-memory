@@ -475,6 +475,25 @@ class Ledger:
                 for cursor in queries:
                     cursor.close()
 
+    def pending_builtin(self, operation_key):
+        """Find a prepared mirror pair, including plans written before upgrade."""
+        with self.lock:
+            rows = self.db.execute(
+                """SELECT payload_json FROM events WHERE collection=?
+                AND status IN ('PENDING', 'FAILED') AND instr(payload_json, ?) > 0""",
+                (self.collection, operation_key),
+            )
+            try:
+                for row in rows:
+                    event = json.loads(row["payload_json"])
+                    if event.get("kind") == "builtin" and operation_key in event.get(
+                        "operation_keys", []
+                    ):
+                        return event
+            finally:
+                rows.close()
+        return None
+
     def has_open_operations(self, identifier):
         """Check open writes to this point in this destination."""
         with self.lock:
