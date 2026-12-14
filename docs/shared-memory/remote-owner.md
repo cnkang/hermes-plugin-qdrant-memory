@@ -88,7 +88,17 @@ qdrant-memory shared-device revoke --policy ./owner-policy.json --owner-id alice
 qdrant-memory shared-device rotate --policy ./owner-policy.json --owner-id alice --device-id device-b --output ./new-device.token
 ```
 
-Revocation is repeatable and affects every grant of the selected device. Rotation currently requires exactly one active grant of that device. For a multi-space device, provision replacement grants explicitly and revoke the old device. Do not reuse one credential for different spaces. The token output must not exist. Rotation writes the new private token file before atomically replacing the policy. A crash can leave an unused token file, never an active token with no recoverable copy. Retrying to an existing output refuses overwrite. Admin commands serialize cooperating updates and fsync the replacement. Windows protected administration remains unsupported and fails closed.
+Revocation is repeatable and affects every grant of the selected device.
+Rotation currently requires exactly one active grant of that device. For a
+multi-space device, provision replacement grants explicitly and revoke the old
+device. Do not reuse one credential for different spaces.
+
+Choose a token output path that does not exist. Rotation writes the private
+token file before atomically replacing the policy. A crash can leave an unused
+token file, never an active token with no recoverable copy. A retry refuses to
+overwrite an existing file. Admin commands serialize cooperating updates and
+fsync the replacement. Windows protected administration remains unsupported and
+fails closed.
 
 Every request reloads and validates policy. A missing, malformed or unsafe policy
 denies admission. Revocation/expiry applies at authentication/admission. Work

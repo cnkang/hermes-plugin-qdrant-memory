@@ -104,7 +104,8 @@ It does not create a second recovery point.
 `apply` and `resume` take the writer lease before they read the saved plan
 again. If another pass replaced the plan while the lock was acquired, the older
 plan is refused and the newer record is not overwritten. Repeating a finished
-plan reports `already_applied` without a new backup or policy generation.
+plan reports `already_applied`. It creates no backup and leaves the policy
+generation unchanged.
 
 ## Resume
 

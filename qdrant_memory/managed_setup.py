@@ -63,10 +63,11 @@ def _cpu_settings(args):
 def _service_settings(args):
     """Keep existing Ollama defaults and require explicit remote service settings."""
     if args.embedding_provider == "ollama":
+        defaults = DEFAULTS["embedding"]
         return {
-            "model": "qwen3-embedding:4b" if args.model is None else args.model,
-            "dimensions": 2560 if args.dimensions is None else args.dimensions,
-            "base_url": args.base_url or "http://127.0.0.1:11434",
+            "model": defaults["model"] if args.model is None else args.model,
+            "dimensions": defaults["dimensions"] if args.dimensions is None else args.dimensions,
+            "base_url": args.base_url or defaults["base_url"],
         }
     if not args.model or args.dimensions is None or not args.base_url:
         raise ValueError("Remote embedding requires model, dimensions and a service endpoint")

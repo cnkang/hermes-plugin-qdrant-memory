@@ -47,18 +47,18 @@ def get_config_schema():
         {
             "key": "embedding_model",
             "description": "Embedding model",
-            "default": "qwen3-embedding:4b",
+            "default": DEFAULTS["embedding"]["model"],
         },
         {
             "key": "embedding_base_url",
             "description": "Embedding endpoint",
-            "default": "http://127.0.0.1:11434",
+            "default": DEFAULTS["embedding"]["base_url"],
         },
         {
             "key": "embedding_dimensions",
             "description": "Embedding dimensions",
             "type": "integer",
-            "default": 2560,
+            "default": DEFAULTS["embedding"]["dimensions"],
         },
         {
             "key": "embedding_api_key",

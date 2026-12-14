@@ -1,6 +1,7 @@
 """Check classifier boundaries and content-free reasons using synthetic text."""
 
 import base64
+from pathlib import Path
 
 import pytest
 
@@ -10,6 +11,15 @@ PEM_MARKER = "-----" + "BEGIN PRIVATE KEY-----"
 SLACK_APP_FIXTURE = "-".join(("xapp", "1", "A0000000000", "1234567890123", "0123456789abcdef" * 4))
 SENDGRID_FIXTURE = ".".join(("SG", "FixtureOnly" * 2, ("FixtureOnly" * 4)[:43]))
 DIGITALOCEAN_FIXTURE = "dop_v1_" + "0123456789abcdef" * 4
+
+
+def test_hermes_scan_accepts_credential_detector():
+    """Check the installed host's scanner against the detector source."""
+    from tools.skills_guard import scan_file
+
+    relative = "qdrant_memory/credential_detector.py"
+    findings = scan_file(Path(__file__).resolve().parents[1] / relative, rel_path=relative)
+    assert not [f.pattern_id for f in findings if f.severity in {"high", "critical"}]
 
 
 @pytest.mark.parametrize(
@@ -83,6 +93,13 @@ DIGITALOCEAN_FIXTURE = "dop_v1_" + "0123456789abcdef" * 4
         ('Password is "managed in Vault".', None),
         ("Secret is arn:aws:secretsmanager:us-east-1:000000000000:secret:synthetic/Cedar.", None),
         ("QDRANT_API_KEY: op://Team/Synthetic/api-key", None),
+        ("QDRANT_API_KEY: env://QDRANT_API_KEY", None),
+        ("QDRANT_API_KEY: vault://Team/Synthetic", None),
+        ("QDRANT_API_KEY: secret://Team/Synthetic", None),
+        ("QDRANT_API_KEY: secretsmanager://Team/Synthetic", None),
+        ("QDRANT_API_KEY: bitwarden://Team/Synthetic", None),
+        ("QDRANT_API_KEY: aws-secretsmanager://Team/Synthetic", None),
+        ("QDRANT_API_KEY: unknown://Team/Synthetic", "credential_assignment"),
         ("Authorization: Bearer <YOUR_ACCESS_TOKEN>", None),
         ("Password: hash with Argon2id and retain no plaintext.", None),
         ("The password is generated randomly by the password manager.", None),
