@@ -132,6 +132,13 @@ Supply EMBEDDING_API_KEY through Hermes's profile secret handling. Enable
 the returned dimension and fingerprint. A changed model with the same dimensions
 still requires a compatible new collection.
 
+The Runtime's HTTP embedding adapter accepts up to 32 MiB of uncompressed
+JSON per batch. If an embedding response is too large, reduce
+`embedding.batch_size`. The standalone Owner LLM adapter accepts up to 4 MiB
+per completion. Both request identity encoding; configure providers and
+intermediaries not to compress these responses. These limits do not apply
+to Hermes-owned HTTP clients.
+
 LLM routing is independent of embedding:
 
 ```json

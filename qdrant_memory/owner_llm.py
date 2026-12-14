@@ -7,6 +7,9 @@ from types import SimpleNamespace
 import httpx
 
 from .config import validate_url
+from .http_response import read_identity_json
+
+_MAX_OWNER_RESPONSE_BYTES = 4 * 1024 * 1024
 
 
 def _reject_non_json_number(value):
@@ -184,12 +187,17 @@ class OwnerLLM:
         """Return structured output to the existing Extractor validation pipeline."""
         import json
 
-        response = self.client.post(
-            self.url, json=self._request_body(instructions, input, json_schema)
-        )
-        if response.status_code != 200:
-            raise OwnerProviderStatus(response.status_code)
-        choice = response.json()["choices"][0]
+        with self.client.stream(
+            "POST",
+            self.url,
+            json=self._request_body(instructions, input, json_schema),
+            headers={"Accept-Encoding": "identity"},
+            follow_redirects=False,
+        ) as response:
+            if response.status_code != 200:
+                raise OwnerProviderStatus(response.status_code)
+            data = read_identity_json(response, max_bytes=_MAX_OWNER_RESPONSE_BYTES)
+        choice = data["choices"][0]
         if choice.get("finish_reason") == "length":
             raise OwnerExtractionTruncated(
                 "Owner extraction output was truncated; retain the event"

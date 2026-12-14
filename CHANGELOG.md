@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Bound HTTP embedding and Owner LLM JSON response bodies to 32 MiB and 4 MiB
+  respectively. These clients request uncompressed responses and reject
+  compressed responses; providers and proxies must honor identity encoding.
+  This is defense in depth, not an HTTPX dependency fix.
+
 - Protect corrected memories when a new ADD resolves to an occupied point.
   Exact-ID updates can still revert a correction. Ambiguous older writes
   remain available for [operator review](docs/operations.md#occupied-memory-ids)
