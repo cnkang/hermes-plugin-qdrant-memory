@@ -112,7 +112,8 @@ def test_failed_requests_are_recorded_and_signal_incomplete_run(monkeypatch, tmp
     if digest is None:
         with pytest.raises(ValueError, match="identity"):
             runner.main()
-        assert not calls and not output.exists()
+        assert not calls
+        assert not output.exists()
         return
     assert runner.main() == 1
     cases = json.loads(output.read_text())["cases"]
