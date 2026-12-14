@@ -33,6 +33,8 @@ def test_lesson_evidence(case):
         ({"lesson": FIXTURE["lesson"], "refs": ["confirmation"]}, "match"),
         ({"lesson": FIXTURE["lesson"], "refs": ["forged"]}, "unknown_reference"),
         ({"lesson": FIXTURE["lesson"], "refs": ["confirmation"], "context": {}}, "invalid_input"),
+        ({"lesson": FIXTURE["lesson"], "refs": []}, "unverified"),
+        ({"lesson": FIXTURE["lesson"], "refs": [], "verified": True}, "invalid_input"),
         ({"lesson": "api_key=" + "a" * 32, "refs": ["confirmation"]}, "sensitive_input"),
     ],
 )
