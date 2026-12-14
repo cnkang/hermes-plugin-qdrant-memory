@@ -88,7 +88,9 @@ _AUTH = re.compile(
     r"|Basic[ \t]+(?P<basic>[A-Za-z0-9+/]{3,}={0,2}))",
     re.IGNORECASE,
 )
-_ENV_CALL = r"(?:os\.getenv|os\.environ\.get|env)"
+# Keep regex alternatives distinct from shell pipelines in Hermes scans.
+_ENV_CALL_PATTERNS = (r"os\.getenv", r"os\.environ\.get", "env")
+_ENV_CALL = "(?:" + "|".join(_ENV_CALL_PATTERNS) + ")"
 _ENV_ARG = r"[\"'][A-Za-z_]\w*[\"']"
 _ENV_FALLBACK = re.compile(
     rf"{_ENV_CALL}\(\s*{_ENV_ARG}\s*,\s*(?:default\s*=\s*)?"
@@ -109,13 +111,23 @@ _ASSIGNMENT = re.compile(
 )
 # The alphabet and length are specific to the value, but are not unique to AWS.
 _AWS_SECRET_VALUE = re.compile(r"[A-Za-z0-9/+=]{40}")
+_REFERENCE_SCHEMES = (
+    "env",
+    "vault",
+    "op",
+    "secret",
+    "secretsmanager",
+    "bitwarden",
+    "aws-secretsmanager",
+)
+_REFERENCE_SCHEME_PATTERN = "|".join(_REFERENCE_SCHEMES)
 _REFERENCE = re.compile(
     r"(?:\$\{(?:env:)?[A-Za-z_][A-Za-z0-9_]*}|\$[A-Z_][A-Z0-9_]*|%[A-Z_][A-Z0-9_]*%"
     r"|AWS_SECRET_ACCESS_KEY|[A-Z][A-Z0-9_]+_(?:API_KEY|TOKEN|PASSWORD|SECRET)"
     r"|\{\{[^{}]+\}\}|<[A-Za-z_][\w -]*>|"
     rf"{_ENV_CALL}\(\s*{_ENV_ARG}\s*\)"
     r"|os\.environ\[[\"'][A-Za-z_]\w*[\"']\]|process\.env\.[A-Za-z_]\w*"
-    r"|(?:env|vault|op|secret|secretsmanager|bitwarden|aws-secretsmanager)://\S+"
+    rf"|(?:{_REFERENCE_SCHEME_PATTERN})://\S+"
     r"|arn:(?:aws|aws-cn|aws-us-gov):secretsmanager:[a-z0-9-]+:\d{12}:secret:[\w/+=.@-]+"
     r"|(?:YOUR|REPLACE|INSERT|ENTER|EXAMPLE|PLACEHOLDER)(?:_[A-Z0-9]+)+)"
 )

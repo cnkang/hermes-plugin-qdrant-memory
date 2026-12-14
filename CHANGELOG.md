@@ -8,6 +8,8 @@
   rather than overwriting the current record. The frozen temporal
   correction probe now passes 5/5
   ([result](docs/validation/mq-temporal-correction-v1/after-guard.md)).
+- Fix a Hermes plugin update warning that misidentified a credential reference
+  pattern as a shell command. The same seven URI schemes remain supported.
 
 - Upgrade the controlled Qdrant Python client to 1.20.1, including its
   local-storage read hardening and standard JSON REST decoding. The public
