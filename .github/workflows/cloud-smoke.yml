@@ -34,15 +34,16 @@ jobs:
           QDRANT_CLOUD_API_KEY: ${{ secrets.QDRANT_CLOUD_API_KEY }}
           USE_EXISTING_TEST_KEY: ${{ github.event_name == 'workflow_dispatch' && inputs.use_existing_test_key }}
         run: |
-          python3 - <<'PY'
-          import os
-          scoped = bool(os.environ['QDRANT_CLOUD_OWNER_API_KEY'] and os.environ['QDRANT_CLOUD_OWNER_COLLECTION'])
-          disposable = os.environ['USE_EXISTING_TEST_KEY'] == 'true' and bool(os.environ['QDRANT_CLOUD_API_KEY'])
-          available = bool(os.environ['QDRANT_CLOUD_URL']) and (scoped or disposable)
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-              output.write(f'available={str(available).lower()}\n')
-          print('Owner test inputs available.' if available else 'SKIPPED: no authorized Cloud Owner inputs.')
-          PY
+          if [[ -n "$QDRANT_CLOUD_URL" ]] && {
+            [[ -n "$QDRANT_CLOUD_OWNER_API_KEY" && -n "$QDRANT_CLOUD_OWNER_COLLECTION" ]] ||
+            [[ "$USE_EXISTING_TEST_KEY" == true && -n "$QDRANT_CLOUD_API_KEY" ]]
+          }; then
+            echo 'available=true' >> "$GITHUB_OUTPUT"
+            echo 'Owner test inputs available.'
+          else
+            echo 'available=false' >> "$GITHUB_OUTPUT"
+            echo 'SKIPPED: no authorized Cloud Owner inputs.'
+          fi
   owner:
     name: Scoped Cloud Owner devices and recovery
     needs: owner-availability
@@ -66,29 +67,26 @@ jobs:
           QDRANT_CLOUD_API_KEY: ${{ secrets.QDRANT_CLOUD_API_KEY }}
           USE_EXISTING_TEST_KEY: ${{ github.event_name == 'workflow_dispatch' && inputs.use_existing_test_key }}
         run: |
-          python - <<'PY'
-          import json, os
+          umask 077
+          python -I - "${RUNNER_TEMP:?}" "${GITHUB_OUTPUT:?}" <<'PY'
+          import json, os, sys
           from pathlib import Path
-          scoped = bool(os.environ['QDRANT_CLOUD_OWNER_API_KEY'] and os.environ['QDRANT_CLOUD_OWNER_COLLECTION'])
-          disposable = os.environ['USE_EXISTING_TEST_KEY'] == 'true' and bool(os.environ['QDRANT_CLOUD_API_KEY'])
-          available = bool(os.environ['QDRANT_CLOUD_URL']) and (scoped or disposable)
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-              output.write(f'available={str(available).lower()}\n')
-          if available:
-              path = Path(os.environ['RUNNER_TEMP']) / 'cloud-owner-config.json'
-              settings = {'url': os.environ['QDRANT_CLOUD_URL']}
-              if scoped:
-                  settings.update(owner_api_key=os.environ['QDRANT_CLOUD_OWNER_API_KEY'], owner_collection=os.environ['QDRANT_CLOUD_OWNER_COLLECTION'])
-                  test = 'test_scoped_cloud_owner_devices_cas_and_recovery'
-              else:
-                  settings['test_api_key'] = os.environ['QDRANT_CLOUD_API_KEY']
-                  test = 'test_cloud_owner_disposable_collection'
-              with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-                  output.write(f'test={test}\n')
-              path.write_text(json.dumps(settings))
-              path.chmod(0o600)
+          url = os.getenv('QDRANT_CLOUD_URL')
+          owner_key = os.getenv('QDRANT_CLOUD_OWNER_API_KEY')
+          collection = os.getenv('QDRANT_CLOUD_OWNER_COLLECTION')
+          if url and owner_key and collection:
+              settings = dict(url=url, owner_api_key=owner_key, owner_collection=collection)
+              test = 'test_scoped_cloud_owner_devices_cas_and_recovery'
+          elif url and os.getenv('USE_EXISTING_TEST_KEY') == 'true' and (key := os.getenv('QDRANT_CLOUD_API_KEY')):
+              settings = dict(url=url, test_api_key=key)
+              test = 'test_cloud_owner_disposable_collection'
           else:
               raise SystemExit('Scoped Owner inputs changed after availability check; rerun authorization.')
+          path = Path(sys.argv[1]) / 'cloud-owner-config.json'
+          with path.open('x', encoding='utf-8') as config:
+              json.dump(settings, config)
+          with open(sys.argv[2], 'a') as output:
+              output.write(f'available=true\ntest={test}\n')
           PY
       - name: Install Owner acceptance dependencies
         if: steps.owner.outputs.available == 'true'
@@ -155,18 +153,22 @@ jobs:
           QDRANT_CLOUD_API_KEY: ${{ secrets.QDRANT_CLOUD_API_KEY }}
           QDRANT_CLOUD_COLLECTION_PREFIX: ${{ secrets.QDRANT_CLOUD_COLLECTION_PREFIX }}
         run: |
-          python - <<'PY'
-          import json, os
+          umask 077
+          python -I - "${RUNNER_TEMP:?}" "${GITHUB_OUTPUT:?}" <<'PY'
+          import json, os, sys
           from pathlib import Path
-          available = bool(os.environ['QDRANT_CLOUD_URL'] and os.environ['QDRANT_CLOUD_API_KEY'])
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-              output.write(f'available={str(available).lower()}\n')
+          url = os.getenv('QDRANT_CLOUD_URL')
+          key = os.getenv('QDRANT_CLOUD_API_KEY')
+          available = bool(url and key)
           if available:
-              path = Path(os.environ['RUNNER_TEMP']) / 'cloud-config.json'
-              path.write_text(json.dumps({'url': os.environ['QDRANT_CLOUD_URL'], 'api_key': os.environ['QDRANT_CLOUD_API_KEY'], 'collection_prefix': os.environ['QDRANT_CLOUD_COLLECTION_PREFIX'] or 'hermes_smoke_'}))
-              path.chmod(0o600)
+              path = Path(sys.argv[1]) / 'cloud-config.json'
+              prefix = os.getenv('QDRANT_CLOUD_COLLECTION_PREFIX') or 'hermes_smoke_'
+              with path.open('x', encoding='utf-8') as config:
+                  json.dump(dict(url=url, api_key=key, collection_prefix=prefix), config)
           else:
               print('SKIPPED: configure QDRANT_CLOUD_URL and QDRANT_CLOUD_API_KEY to run Cloud integration.')
+          with open(sys.argv[2], 'a') as output:
+              output.write(f'available={str(available).lower()}\n')
           PY
       - name: Check out tested Hermes and PM
         if: steps.cloud.outputs.available == 'true'
