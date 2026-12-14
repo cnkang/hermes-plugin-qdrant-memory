@@ -4,6 +4,9 @@ import math
 from typing import Protocol
 
 from .config import embedding_config, fingerprint, secret, validate_url
+from .http_response import read_identity_json
+
+_MAX_EMBEDDING_RESPONSE_BYTES = 32 * 1024 * 1024
 
 
 class EmbeddingProvider(Protocol):
@@ -67,9 +70,15 @@ class HTTPEmbeddingProvider:
             url = base + ("/embeddings" if base.endswith("/v1") else "/v1/embeddings")
             if self.cfg.get("send_dimensions"):
                 body["dimensions"] = self.dimensions
-        response = self.client.post(url, json=body)
-        response.raise_for_status()
-        data = response.json()
+        with self.client.stream(
+            "POST",
+            url,
+            json=body,
+            headers={"Accept-Encoding": "identity"},
+            follow_redirects=False,
+        ) as response:
+            response.raise_for_status()
+            data = read_identity_json(response, max_bytes=_MAX_EMBEDDING_RESPONSE_BYTES)
         if self.cfg["provider"] == "ollama":
             vectors = data["embeddings"]
         else:
