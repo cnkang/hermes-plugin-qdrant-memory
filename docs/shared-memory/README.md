@@ -151,7 +151,7 @@ It does not enroll an existing private DSH or WorkBuddy profile in shared memory
 Do not install or update to DSH npm Bundle `0.2.0-rc.6`: its entry point
 requires the missing `native/index.js`. Avoid unpinned installs, `latest` and
 `next` until a new artifact is independently verified. Keep working installs
-and their data intact. Never enable the [Python/uvx overlay](https://github.com/cnkang/qdrant-memory-mcp/blob/e4603d05758dc6a2ce2a898ef1b9cb8cc4f49040/docs/dsh-integration.md)
+and their data intact. Never enable the [Python/uvx overlay](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/dsh-integration.md#alternative-pythonuvx-overlay)
 alongside the Bundle in one profile; that separate, explicitly authorized
 route supplies tools only, not automatic capture or recall.
 
