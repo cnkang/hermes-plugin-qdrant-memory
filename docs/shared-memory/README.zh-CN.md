@@ -137,7 +137,7 @@ env_vars = ["QDRANT_MEMORY_SHARED_TOKEN"]
 profile 接入共享记忆。请勿安装或更新到 DSH npm Bundle `0.2.0-rc.6`：入口依赖的
 `native/index.js` 缺失。新发行包通过独立验证前，请勿使用未固定版本的安装命令、
 `latest` 或 `next`。保留现有可用安装及数据。不要在同一 profile 同时启用 Bundle 和
-[Python/uvx overlay](https://github.com/cnkang/qdrant-memory-mcp/blob/e4603d05758dc6a2ce2a898ef1b9cb8cc4f49040/docs/dsh-integration.zh-CN.md)；
+[Python/uvx overlay](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/dsh-integration.zh-CN.md#备选pythonuvx-overlay)；
 后者需要另行授权，仅提供显式工具，不自动捕获或召回。
 
 仓库附带的 MCP 分发包含单独的预览配置示例。宿主 UI 或原生 Bundle 导入的验收仍是后续工作。

@@ -83,6 +83,36 @@ def test_non_hermes_route_points_to_fixed_stdio_mcp_and_states_manual_boundary()
     assert "does not prove automatic\nextraction or prefetch" in guide
 
 
+def test_dsh_guides_block_the_incomplete_bundle_and_keep_the_overlay_tools_only():
+    """Never route Runtime readers to npm Bundle 0.2.0-rc.6, which cannot load."""
+    for filename, overlay_anchor, no_auto in (
+        (
+            "README.md",
+            "dsh-integration.md#alternative-pythonuvx-overlay",
+            "No automatic capture or recall",
+        ),
+        ("README.zh-CN.md", "dsh-integration.zh-CN.md#备选pythonuvx-overlay", "不自动捕获或召回"),
+        (
+            "docs/shared-memory/README.md",
+            "dsh-integration.md#alternative-pythonuvx-overlay",
+            "not automatic capture or recall",
+        ),
+        (
+            "docs/shared-memory/README.zh-CN.md",
+            "dsh-integration.zh-CN.md#备选pythonuvx-overlay",
+            "不自动捕获或召回",
+        ),
+    ):
+        text = (ROOT / filename).read_text(encoding="utf-8")
+        normalized = " ".join(text.split())
+        assert "`0.2.0-rc.6`" in text, filename
+        assert "native/index.js" in text, filename
+        assert overlay_anchor in text, filename
+        assert no_auto in normalized, filename
+        assert not re.search(r"dsh plugin [^\n]*(?:add|update)", text), filename
+        assert "MCP Bundle or Python overlay" not in text, filename
+
+
 def test_advanced_integrations_are_links_to_their_owning_docs():
     """Keep advanced host links owned by their integration documentation."""
     guide = (ROOT / "INSTALL.md").read_text(encoding="utf-8")
