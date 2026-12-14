@@ -35,8 +35,11 @@ def test_conflicting_turn_is_not_exact_replay(case, day, tmp_path, monkeypatch):
     assert len({key for _, _, key in calls}) == len(calls) == 5
     assert probe.EXPECTED[case] == probe.NEW
     observed = result["observation"]
-    assert result["restart_agrees"] and result["intermediate_ok"]
-    assert observed["independent"] and observed["other_intact"] and observed["isolated"]
+    assert result["restart_agrees"]
+    assert result["intermediate_ok"]
+    assert observed["independent"]
+    assert observed["other_intact"]
+    assert observed["isolated"]
     assert observed["search_matches_store"]
     preserved = observed["point"] == "900" and observed["no_self_link"] and observed["exact_family"]
     assert result["result"] == ("PASS" if preserved else "FAIL")
@@ -89,7 +92,8 @@ def test_additional_ttl_cannot_hide_behind_a_correct_target(tmp_path, case, extr
         other_id = point_id(probe.OWNER, "manual_tool", "second-fact")
         rt.store.upsert([(other_id, payload(extra, probe.OWNER, "manual_tool"))])
         observation = probe.observe(rt, probe.EXPECTED[case])
-        assert observation["search_matches_store"] and observation["current"]
+        assert observation["search_matches_store"]
+        assert observation["current"]
         assert not observation["exact_family"]
         assert not probe.passes(observation)
     finally:
