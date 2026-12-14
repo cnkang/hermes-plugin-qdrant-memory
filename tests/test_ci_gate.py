@@ -425,6 +425,29 @@ def test_cloud_smoke_uses_qdrant_cloud_environment():
     assert workflow["jobs"]["cloud"]["environment"] == "qdrant-cloud"
 
 
+def _run_cloud_step(tmp_path, step, **inputs):
+    """Run one workflow step with only synthetic inputs and runner paths."""
+    result = subprocess.run(
+        ["bash", "-ec", step["run"]],
+        env={
+            "PATH": os.path.dirname(sys.executable) + os.pathsep + os.defpath,
+            "RUNNER_TEMP": str(tmp_path),
+            "GITHUB_OUTPUT": str(tmp_path / "output"),
+            "QDRANT_CLOUD_URL": "https://fixture.cloud.qdrant.io",
+            "QDRANT_CLOUD_API_KEY": "synthetic-test-key",
+            **inputs,
+        },
+        capture_output=True,
+        text=True,
+        timeout=5,
+    )
+    for value in ("synthetic-test-key", "synthetic-owner-key"):
+        assert value not in result.stdout + result.stderr
+        if (tmp_path / "output").exists():
+            assert value not in (tmp_path / "output").read_text()
+    return result
+
+
 @pytest.mark.parametrize("authorized,available", [("false", False), ("true", True)])
 @pytest.mark.skipif(os.name == "nt", reason="The checked workflow step is POSIX Bash.")
 def test_existing_cloud_test_key_requires_explicit_opt_in(tmp_path, authorized, available):
@@ -436,24 +459,60 @@ def test_existing_cloud_test_key_requires_explicit_opt_in(tmp_path, authorized, 
     step = workflow["jobs"]["owner-availability"]["steps"][0]
     assert "github.event_name == 'workflow_dispatch'" in step["env"]["USE_EXISTING_TEST_KEY"]
     output = tmp_path / "output"
-    result = subprocess.run(
-        ["bash", "-c", step["run"]],
-        env={
-            **os.environ,
-            "QDRANT_CLOUD_URL": "https://fixture.cloud.qdrant.io",
-            "QDRANT_CLOUD_OWNER_API_KEY": "",
-            "QDRANT_CLOUD_OWNER_COLLECTION": "",
-            "QDRANT_CLOUD_API_KEY": "synthetic-test-key",
-            "USE_EXISTING_TEST_KEY": authorized,
-            "GITHUB_OUTPUT": str(output),
-        },
-        capture_output=True,
-        text=True,
-        timeout=5,
-    )
+    result = _run_cloud_step(tmp_path, step, USE_EXISTING_TEST_KEY=authorized)
     assert result.returncode == 0
     assert output.read_text().strip() == f"available={str(available).lower()}"
-    assert "synthetic-test-key" not in result.stdout + result.stderr
+    prepare = next(s for s in workflow["jobs"]["owner"]["steps"] if s.get("id") == "owner")
+    result = _run_cloud_step(tmp_path, prepare, USE_EXISTING_TEST_KEY=authorized)
+    config = tmp_path / "cloud-owner-config.json"
+    assert (result.returncode == 0) == available
+    assert config.exists() == available
+    if available:
+        assert json.loads(config.read_text())["test_api_key"] == "synthetic-test-key"
+        assert "test=test_cloud_owner_disposable_collection" in output.read_text()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Cloud jobs run on Ubuntu.")
+@pytest.mark.parametrize("job", ["owner", "cloud"])
+def test_cloud_credentials_are_private_and_exclusive(tmp_path, job):
+    """Prefer scoped access and refuse to overwrite an existing runner file."""
+    steps = _workflow("cloud-smoke.yml")["jobs"][job]["steps"]
+    step = next(s for s in steps if s.get("id") == job)
+    inputs = {}
+    if job == "owner":
+        inputs = {
+            "QDRANT_CLOUD_OWNER_API_KEY": "synthetic-owner-key",
+            "QDRANT_CLOUD_OWNER_COLLECTION": "fixture",
+            "USE_EXISTING_TEST_KEY": "true",
+        }
+        check = _workflow("cloud-smoke.yml")["jobs"]["owner-availability"]["steps"][0]
+        assert (
+            _run_cloud_step(
+                tmp_path, check, **{**inputs, "USE_EXISTING_TEST_KEY": "false"}
+            ).returncode
+            == 0
+        )
+        assert (tmp_path / "output").read_text().strip() == "available=true"
+    else:
+        assert _run_cloud_step(tmp_path, step, QDRANT_CLOUD_API_KEY="").returncode == 0
+        assert (tmp_path / "output").read_text().strip() == "available=false"
+        assert not (tmp_path / "cloud-config.json").exists()
+    (tmp_path / "output").unlink()
+    result = _run_cloud_step(tmp_path, step, **inputs)
+    assert result.returncode == 0, result.stderr
+    assert "available=true" in (tmp_path / "output").read_text().splitlines()
+    path = tmp_path / ("cloud-owner-config.json" if job == "owner" else "cloud-config.json")
+    assert path.stat().st_mode & 0o777 == 0o600
+    settings = json.loads(path.read_text())
+    if job == "owner":
+        assert settings["owner_api_key"] == "synthetic-owner-key"
+        assert "test_api_key" not in settings
+    else:
+        assert settings["api_key"] == "synthetic-test-key"
+        assert settings["collection_prefix"] == "hermes_smoke_"
+    path.write_text("existing")
+    assert _run_cloud_step(tmp_path, step, **inputs).returncode != 0
+    assert path.read_text() == "existing"
 
 
 def test_independent_cloud_cleanup_uses_supported_client_lifecycle(tmp_path, monkeypatch):
