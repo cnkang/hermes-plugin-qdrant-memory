@@ -4,7 +4,10 @@ The MQ01 retrieval pilot measured whether the search returned all labeled record
 This follow-up measures whether a local generation model uses those records to
 answer constrained tasks. The question, order of expected codes and unanswerable
 labels were fixed before scoring. The first run used exactly the dataset bytes
-in commit `6afb82ce5d7f8da4af72075f4fbf4101de090d9c`.
+in commit `6afb82ce5d7f8da4af72075f4fbf4101de090d9c`. That pre-rebase commit
+may not be on `main`; the binding that survives history rewrites is the dataset
+SHA-256 `e69fb9a3d64838a7be2ff2c74684d1d7314ff72620b3c7868defe02004c08d37`,
+recorded in [answers.json](answers.json) and checked by the runner.
 
 ## Results
 
