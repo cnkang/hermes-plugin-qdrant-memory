@@ -38,6 +38,9 @@ permissions and intentional reversion. Review changed behavior independently.
 
 ## Reproduction
 
+- The commit SHAs below are from the original PR #207 history (head
+  `174574f2663a520ffbecb523f2dbca5d5b6124aa`), recorded before the branch was
+  rebased onto a newer `main`. The SHA-256 digests identify the evaluated inputs.
 - Runtime base: `983e432042959e5a67cde7566681645d02e50c66`.
 - Protocol: `c4f54a307fc1fe6b87bf8562e4c5ce2c3ba1f9bd`.
 - Initial evaluator: `69a408101cead113dd609fd4289511252c72bc88`.
