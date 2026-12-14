@@ -10,6 +10,8 @@ from qdrant_memory.ledger import Ledger
 from qdrant_memory.qdrant_store import QdrantStore
 from qdrant_memory.runtime import Runtime
 
+SHARED_URL = "http://127.0.0.1:8765"
+
 
 def capture_committed_event_payloads(monkeypatch, ledger):
     """Capture event bodies at acknowledgement before retention scrubs them."""

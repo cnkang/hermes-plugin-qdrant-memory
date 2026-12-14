@@ -14,7 +14,7 @@ from qdrant_memory.shared_service import SharedOwner
 from qdrant_memory.shared_state import SharedRecoveryRequiredError
 from qdrant_memory.tools import dispatch
 
-from .helpers import LLM, runtime
+from .helpers import LLM, SHARED_URL, runtime
 from .standalone.test_device_grants import grant
 from .test_credential_detector import DIGITALOCEAN_FIXTURE, SENDGRID_FIXTURE, SLACK_APP_FIXTURE
 from .test_provider import provider
@@ -201,7 +201,7 @@ def test_shared_client_search_screening_matches_private_tools(monkeypatch):
     monkeypatch.setattr(shared_client.httpx, "Client", unexpected_client)
     for query in (SECRET, SLACK_APP_FIXTURE, SENDGRID_FIXTURE):
         with pytest.raises(CredentialContentError, match=CREDENTIAL_REJECTED) as raised:
-            shared_call("http://127.0.0.1:8765", "t" * 40, "qdrant_memory_search", {"query": query})
+            shared_call(SHARED_URL, "t" * 40, "qdrant_memory_search", {"query": query})
         assert query not in str(raised.value)
         assert CANARY not in str(raised.value)
 

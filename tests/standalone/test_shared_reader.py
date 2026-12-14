@@ -9,13 +9,14 @@ from qdrant_memory.shared_reader import (
     SharedReader,
 )
 
+from ..helpers import SHARED_URL
+
 TOKEN = "t" * 48
-URL = "http://127.0.0.1:8765"
 
 
 def credential(space="project-alpha", visibility="project", token=TOKEN):
     """Build a loopback credential for one space."""
-    return SharedCredential(url=URL, token=token, space_id=space, visibility=visibility)
+    return SharedCredential(url=SHARED_URL, token=token, space_id=space, visibility=visibility)
 
 
 def row(memory_id="m1", space="project-alpha", visibility="project", **extra):
@@ -38,13 +39,13 @@ def row(memory_id="m1", space="project-alpha", visibility="project", **extra):
 @pytest.mark.parametrize(
     "url",
     [
-        "http://127.0.0.1:8765@evil.com/",
+        f"{SHARED_URL}@evil.com/",
         "http://127.0.0.1:",
         "https://127.0.0.1:8765",
         "http://localhost:8765",
-        "http://127.0.0.1:8765/path",
-        "http://127.0.0.1:8765?x=1",
-        "http://127.0.0.1:8765#f",
+        f"{SHARED_URL}/path",
+        f"{SHARED_URL}?x=1",
+        f"{SHARED_URL}#f",
         "http://127.0.0.1:not-a-port",
         "http://127.0.0.1:0",
         "http://127.0.0.1:70000",
@@ -61,8 +62,8 @@ def test_credential_rejects_every_non_loopback_url(url):
 
 def test_credential_accepts_the_documented_loopback_forms():
     """Accept a literal loopback URL with and without the trailing slash."""
-    first = SharedCredential(URL, TOKEN, "project-alpha", "project")
-    second = SharedCredential(URL + "/", TOKEN, "project-alpha", "project")
+    first = SharedCredential(SHARED_URL, TOKEN, "project-alpha", "project")
+    second = SharedCredential(SHARED_URL + "/", TOKEN, "project-alpha", "project")
     assert first.space_id == second.space_id == "project-alpha"
 
 
@@ -109,8 +110,8 @@ def test_merges_spaces_sorts_and_keeps_provenance():
 
     reader = SharedReader(
         [
-            SharedCredential(URL, "a" * 40, "project-alpha", "project"),
-            SharedCredential(URL, "b" * 40, "project-beta", "project"),
+            SharedCredential(SHARED_URL, "a" * 40, "project-alpha", "project"),
+            SharedCredential(SHARED_URL, "b" * 40, "project-beta", "project"),
         ],
         call=fake,
     )
@@ -119,8 +120,8 @@ def test_merges_spaces_sorts_and_keeps_provenance():
     assert hits[1].created_by == "alice"
     assert hits[1].version == "6f1f0c1e-6a1a-4d3a-9f38-2f0b6f9c1a2b"
     assert seen == [
-        (URL, "a" * 40, "qdrant_memory_search", {"query": "journal mode"}),
-        (URL, "b" * 40, "qdrant_memory_search", {"query": "journal mode"}),
+        (SHARED_URL, "a" * 40, "qdrant_memory_search", {"query": "journal mode"}),
+        (SHARED_URL, "b" * 40, "qdrant_memory_search", {"query": "journal mode"}),
     ]
 
 
@@ -237,8 +238,8 @@ def test_same_id_in_two_spaces_stays_separate():
 
     reader = SharedReader(
         [
-            SharedCredential(URL, "a" * 40, "project-alpha", "project"),
-            SharedCredential(URL, "b" * 40, "project-beta", "project"),
+            SharedCredential(SHARED_URL, "a" * 40, "project-alpha", "project"),
+            SharedCredential(SHARED_URL, "b" * 40, "project-beta", "project"),
         ],
         call=fake,
     )
@@ -370,9 +371,9 @@ def test_client_parses_bytes_and_guards_the_error_envelope(monkeypatch):
     monkeypatch.setattr(
         client.httpx, "Client", lambda **kwargs: FakeClient(b'{"error": "not-a-dict"}')
     )
-    assert client.call(
-        "http://127.0.0.1:8765", "t" * 40, "qdrant_memory_search", {"query": "q"}
-    ) == {"error": {"type": "SharedClientError", "retryable": False}}
+    assert client.call(SHARED_URL, "t" * 40, "qdrant_memory_search", {"query": "q"}) == {
+        "error": {"type": "SharedClientError", "retryable": False}
+    }
 
     for body in (b"not-json", b"[" * 5000 + b"]" * 5000):
         monkeypatch.setattr(client.httpx, "Client", lambda **kwargs: FakeClient(body))
@@ -381,8 +382,8 @@ def test_client_parses_bytes_and_guards_the_error_envelope(monkeypatch):
         with pytest.raises(
             ValueError, match="^Shared service response is not (valid JSON|a JSON object)$"
         ):
-            client.call("http://127.0.0.1:8765", "t" * 40, "qdrant_memory_search", {"query": "q"})
+            client.call(SHARED_URL, "t" * 40, "qdrant_memory_search", {"query": "q"})
 
     monkeypatch.setattr(client.httpx, "Client", lambda **kwargs: FakeClient(b"[1, 2]"))
     with pytest.raises(ValueError, match="not a JSON object"):
-        client.call("http://127.0.0.1:8765", "t" * 40, "qdrant_memory_search", {"query": "q"})
+        client.call(SHARED_URL, "t" * 40, "qdrant_memory_search", {"query": "q"})

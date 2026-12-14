@@ -14,15 +14,17 @@ from scripts import evaluate
 from scripts import evaluate_query_variants as variants
 from scripts import evaluate_shared as shared
 
+EVALUATION_URL = "http://127.0.0.1:19184"
+
 
 @pytest.mark.parametrize(
     "endpoint",
     (
         "https://memory.example:443",
         "http://user@127.0.0.1:19184",
-        "http://127.0.0.1:19184/path",
-        "http://127.0.0.1:19184/?",
-        "http://127.0.0.1:19184/#",
+        f"{EVALUATION_URL}/path",
+        f"{EVALUATION_URL}/?",
+        f"{EVALUATION_URL}/#",
         "http://127.0.0.1:bad",
     ),
 )
@@ -43,7 +45,7 @@ def test_isolated_embedding_does_not_resolve_active_profile_secrets(tmp_path, mo
     monkeypatch.setattr(config, "secret", unexpected_secret)
     monkeypatch.setattr(embedding_module, "secret", unexpected_secret)
     assert evaluate.anonymous_loopback_url("http://[::1]:19184/") == "http://[::1]:19184"
-    cfg, embedder = evaluate.evaluation_embedding(tmp_path, "http://127.0.0.1:19184")
+    cfg, embedder = evaluate.evaluation_embedding(tmp_path, EVALUATION_URL)
     try:
         assert cfg["qdrant"]["mode"] == "embedded"
         assert embedder.cfg["model"] == "qwen3-embedding:4b"
