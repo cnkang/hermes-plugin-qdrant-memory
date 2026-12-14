@@ -2,6 +2,7 @@
 
 import json
 from contextlib import contextmanager
+from functools import partial
 
 import pytest
 
@@ -148,8 +149,9 @@ def test_crash_recovery_replays_only_the_prepared_mutation(tmp_path, monkeypatch
             monkeypatch.setattr(rt, "commit", crash)
         else:
             monkeypatch.setattr(rt.ledger, "finish", crash)
+        write = partial(update, rt, identifier, OLD) if revert else partial(rt.add, OLD, OWN)
         with pytest.raises(WorkDeferred):
-            update(rt, identifier, OLD) if revert else rt.add(OLD, OWN)
+            write()
         (op,) = rt.ledger.rows("operations")
         assert op["source_id"] == (REPLACE if revert else CREATE)
     with timeline(tmp_path) as rt:

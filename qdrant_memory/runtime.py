@@ -657,6 +657,23 @@ class Runtime:
             scope=scope,
         )
 
+    def _mirror_fenced(self, event, scope, old_id, previous_hash, identifier, new_hash):
+        """Check the delete fences of both the previous and the new mirror point."""
+        created_at = event.get("created_at")
+        if old_id and self.ledger.is_delete_fenced(old_id, scope, created_at, previous_hash):
+            return True
+        return self.ledger.is_delete_fenced(identifier, scope, created_at, new_hash)
+
+    def _foreign_destination(self, event, scope, occupant):
+        """An occupied destination must already be this exact authorized mirror."""
+        return occupant is not None and not matches_builtin(
+            occupant,
+            scope,
+            event["target"],
+            content_hash(limit_text(event["content"], self.cfg["limits"])),
+            self._event_filters(event),
+        )
+
     def _prepare_builtin(self, event, scope):
         """Mirror builtin changes using authoritative previous content and exact targets."""
         previous = event["metadata"].get("previous_content")
@@ -674,19 +691,10 @@ class Runtime:
             return [self._mirror_delete(event, scope, old_id, previous_hash)]
         new_hash = content_hash(event["content"])
         identifier = point_id(scope, "builtin_memory", [event["target"], new_hash])
-        if (
-            old_id
-            and self.ledger.is_delete_fenced(old_id, scope, event.get("created_at"), previous_hash)
-        ) or self.ledger.is_delete_fenced(identifier, scope, event.get("created_at"), new_hash):
+        if self._mirror_fenced(event, scope, old_id, previous_hash, identifier, new_hash):
             return []
         old = self.store.read_payload(identifier)
-        if old is not None and not matches_builtin(
-            old,
-            scope,
-            event["target"],
-            content_hash(limit_text(event["content"], self.cfg["limits"])),
-            self._event_filters(event),
-        ):
+        if self._foreign_destination(event, scope, old):
             # Never enqueue a paired DELETE before checking its destination.
             self.ledger.increment(COLLISION)
             return []

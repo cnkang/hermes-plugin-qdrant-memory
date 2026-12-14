@@ -41,25 +41,38 @@ def _possible_legacy_add(identifier, value):
     )
 
 
+def _guarded(intent, identifier, value):
+    """Marked Runtime writes and unmarked writes that may be legacy creates are checked."""
+    if intent in (CREATE, REPLACE):
+        return True
+    return not intent and _possible_legacy_add(identifier, value)
+
+
+def _check_target(row, intent, current, value):
+    """Allow an exact replay, a bound replacement or a create into a free point."""
+    # A crash after an acknowledged upsert may have left the ledger pending.
+    # Only an exact replay can bypass the original precondition.
+    if current == value or (not intent and _builtin_refresh(current, value)):
+        return
+    if intent == REPLACE:
+        if current is None or digest(current) != row["source_version"]:
+            raise PendingWriteConflict("The prepared update target has changed")
+    elif current is not None:
+        # Pre-upgrade reversion and ADD could produce the same bytes.
+        # Preserve uncertain work instead of guessing either intent.
+        raise PendingWriteConflict("An occupied target requires operator reconciliation")
+
+
 def check_upsert(store, row, value, planned):
     """Check an operation under the single writer, including retries and old plans."""
     identifier = row["point_id"]
     if (value.get("metadata") or {}).get("conflicts_with") == identifier:
         raise PendingWriteConflict("A self-linked record requires operator reconciliation")
     intent = row.get("source_id")
-    if intent not in (CREATE, REPLACE) and (intent or not _possible_legacy_add(identifier, value)):
+    if not _guarded(intent, identifier, value):
         return
     current = planned[identifier] if identifier in planned else store.read_payload(identifier)
-    # A crash after an acknowledged upsert may have left the ledger pending.
-    # Only an exact replay can bypass the original precondition.
-    if current != value and not (not intent and _builtin_refresh(current, value)):
-        if intent == REPLACE:
-            if current is None or digest(current) != row["source_version"]:
-                raise PendingWriteConflict("The prepared update target has changed")
-        elif current is not None:
-            # Pre-upgrade reversion and ADD could produce the same bytes.
-            # Preserve uncertain work instead of guessing either intent.
-            raise PendingWriteConflict("An occupied target requires operator reconciliation")
+    _check_target(row, intent, current, value)
     planned[identifier] = value
 
 
