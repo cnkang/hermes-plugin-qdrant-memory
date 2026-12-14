@@ -12,7 +12,7 @@ from qdrant_memory.shared_client import call
 from qdrant_memory.shared_reader import SharedCredential, SharedReader
 from qdrant_memory.shared_service import SharedOwner, make_server
 
-from .helpers import runtime
+from .helpers import SHARED_URL, runtime
 from .standalone.test_device_grants import grant
 from .test_credential_detector import SENDGRID_FIXTURE, SLACK_APP_FIXTURE
 
@@ -30,14 +30,14 @@ def test_shared_client_rejects_search_before_http(monkeypatch):
     monkeypatch.setattr(shared_client.httpx, "Client", unexpected_client)
     with pytest.raises(CredentialContentError, match=CREDENTIAL_REJECTED):
         call(
-            "http://127.0.0.1:8765",
+            SHARED_URL,
             "t" * 40,
             "qdrant_memory_search",
             {"query": SLACK_APP_FIXTURE},
         )
     with pytest.raises(CredentialContentError, match=CREDENTIAL_REJECTED):
         call(
-            "http://127.0.0.1:8765",
+            SHARED_URL,
             "t" * 40,
             "qdrant_memory_add",
             {"text": SECRET, "request_id": "blocked"},
@@ -80,9 +80,7 @@ def test_shared_client_transmits_only_screened_snapshot(monkeypatch):
 
     monkeypatch.setattr(shared_client.httpx, "Client", FakeClient)
     arguments = {"query": "prefer cats"}
-    worker = Thread(
-        target=lambda: call("http://127.0.0.1:8765", "t" * 40, "qdrant_memory_search", arguments)
-    )
+    worker = Thread(target=lambda: call(SHARED_URL, "t" * 40, "qdrant_memory_search", arguments))
     worker.start()
     assert gate.wait(timeout=5)
     arguments["query"] = SLACK_APP_FIXTURE
@@ -100,7 +98,7 @@ def test_shared_reader_rejects_before_injected_transport():
         raise AssertionError("Rejected SharedReader query reached transport")
 
     reader = SharedReader(
-        [SharedCredential("http://127.0.0.1:8765", "t" * 40, "project-alpha", "project")],
+        [SharedCredential(SHARED_URL, "t" * 40, "project-alpha", "project")],
         call=unexpected,
     )
     with pytest.raises(CredentialContentError, match=CREDENTIAL_REJECTED):

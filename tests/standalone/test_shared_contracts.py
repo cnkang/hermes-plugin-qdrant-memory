@@ -16,6 +16,8 @@ from .test_shared_service import TOKENS, policy
 from .test_standalone import command
 from .test_standalone import profile as standalone_profile
 
+HTTP_ORIGIN = "http://127.0.0.1:80"
+
 
 def test_loopback_startup_does_not_depend_on_dns(monkeypatch):
     """An unavailable resolver must never block literal-loopback service readiness."""
@@ -209,10 +211,10 @@ def test_owner_authorization_revisions_and_durable_receipts(profile):
         "http://localhost:80",
         "http://example.com:80",
         "http://127.0.0.1",
-        "http://127.0.0.1:80/other",
+        f"{HTTP_ORIGIN}/other",
         "http://user@127.0.0.1:80",
-        "http://127.0.0.1:80?x=1",
-        "http://127.0.0.1:80#x",
+        f"{HTTP_ORIGIN}?x=1",
+        f"{HTTP_ORIGIN}#x",
         "http://127.0.0.1.evil:80",
     ],
 )

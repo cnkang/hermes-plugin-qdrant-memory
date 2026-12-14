@@ -10,7 +10,7 @@ import pytest
 from qdrant_memory.config import validate
 from qdrant_memory.shared_recall import SharedRecall
 
-from .helpers import config
+from .helpers import SHARED_URL, config
 from .test_provider import provider
 
 
@@ -31,7 +31,7 @@ def settings(**extra):
             {
                 "space_id": "alpha",
                 "visibility": "project",
-                "url": "http://127.0.0.1:8765",
+                "url": SHARED_URL,
                 "token_env": "ALPHA_TOKEN",
             }
         ],
