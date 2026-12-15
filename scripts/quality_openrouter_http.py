@@ -12,8 +12,18 @@ from email.utils import parsedate_to_datetime
 
 import httpx
 
+from qdrant_memory import embedding, owner_llm
 from qdrant_memory.embedding import validate_vectors
 from qdrant_memory.quality_metrics import latency_summary
+
+
+def response_limit(kind):
+    """Apply the Runtime client's body limit before this test transport reads."""
+    # Read at request time so the transport never exceeds the production bound.
+    return {
+        "chat": owner_llm._MAX_OWNER_RESPONSE_BYTES,
+        "embedding": embedding._MAX_EMBEDDING_RESPONSE_BYTES,
+    }.get(kind)
 
 
 class OpenRouterFailure(RuntimeError):
@@ -158,6 +168,8 @@ class OpenRouterHTTP(httpx.BaseTransport):
             body["provider"]["require_parameters"] = True
         headers = dict(request.headers)
         headers.pop("content-length", None)
+        # The size limit counts raw bytes, so compressed bodies are not accepted.
+        headers["accept-encoding"] = "identity"
         return kind, httpx.Request(
             request.method, request.url, headers=headers, json=body, extensions=request.extensions
         )
@@ -259,6 +271,32 @@ class OpenRouterHTTP(httpx.BaseTransport):
             },
         )
 
+    def _read(self, kind, request, response):
+        """Buffer an inference body only up to the Runtime limit for that request."""
+        limit = response_limit(kind)
+        if limit is None:
+            response.read()
+            return response
+        encoding = response.headers.get("content-encoding", "identity")
+        body = bytearray()
+        try:
+            if encoding.strip().lower() != "identity":
+                self.fail("invalid_response", response.status_code)
+            chunks = (response.content,) if response.is_stream_consumed else response.iter_raw()
+            for chunk in chunks:
+                if len(chunk) > limit - len(body):
+                    self.fail("invalid_response", response.status_code)
+                body.extend(chunk)
+        finally:
+            response.close()
+        return httpx.Response(
+            response.status_code,
+            headers=response.headers,
+            content=bytes(body),
+            request=request,
+            extensions=response.extensions,
+        )
+
     def handle_request(self, request):
         """Serialize bounded retries across Chat, Embedding and metadata requests."""
         with self.lock:
@@ -275,8 +313,7 @@ class OpenRouterHTTP(httpx.BaseTransport):
                 started = self.last_started = self.clock()
                 self.attempts[kind] += 1
                 try:
-                    response = self.transport.handle_request(prepared)
-                    response.read()
+                    response = self._read(kind, prepared, self.transport.handle_request(prepared))
                 except httpx.TransportError:
                     self.errors["network_error"] += 1
                     if attempt + 1 == self.max_attempts:

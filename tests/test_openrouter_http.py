@@ -397,3 +397,65 @@ def test_embedding_dimension_cannot_change_after_probe():
         assert error.value.classification == "dimension_mismatch"
     finally:
         transport.shutdown()
+
+
+@pytest.mark.parametrize(
+    ("path", "module", "limit"),
+    [
+        ("chat/completions", "owner_llm", "_MAX_OWNER_RESPONSE_BYTES"),
+        ("embeddings", "embedding", "_MAX_EMBEDDING_RESPONSE_BYTES"),
+    ],
+)
+def test_oversized_inference_body_fails_before_it_is_buffered(monkeypatch, path, module, limit):
+    """The test transport stops reading at the Runtime limit, before model observation."""
+    import importlib
+
+    monkeypatch.setattr(importlib.import_module("qdrant_memory." + module), limit, 8)
+    reads = []
+
+    class Chunks(httpx.SyncByteStream):
+        """Count raw chunk reads of a synthetic oversized response."""
+
+        def __iter__(self):
+            """Yield more than the limit in three chunks."""
+            for chunk in (b'{"model":', b'"fixture/chat-20261022",', b'"data":[]}'):
+                reads.append(chunk)
+                yield chunk
+
+    transport, _ = build(lambda _: httpx.Response(200, stream=Chunks()))
+    model = "fixture/chat:free" if path.startswith("chat") else "fixture/embed:free"
+    try:
+        with transport.client() as client, pytest.raises(RuntimeError) as error:
+            client.post(
+                "https://openrouter.ai/api/v1/" + path, json={"model": model, "input": ["x"]}
+            )
+        assert error.value.classification == "invalid_response"
+        assert len(reads) == 1
+        assert not transport.report()["observed_models"]
+    finally:
+        transport.shutdown()
+
+
+def test_inference_requests_identity_bodies_and_rejects_compressed_ones():
+    """A compressed body would make the raw-byte limit smaller than the parsed size."""
+    encodings = []
+
+    def handler(request):
+        encodings.append(request.headers["accept-encoding"])
+        if len(encodings) == 1:
+            return httpx.Response(
+                200, stream=httpx.ByteStream(json.dumps({"model": "fixture/chat:free"}).encode())
+            )
+        return httpx.Response(200, headers={"content-encoding": "gzip"}, content=b"\x1f\x8b")
+
+    transport, _ = build(handler)
+    try:
+        with transport.client() as client:
+            assert post(client).json() == {"model": "fixture/chat:free"}
+            with pytest.raises(RuntimeError) as error:
+                post(client)
+        assert encodings == ["identity", "identity"]
+        assert error.value.classification == "invalid_response"
+        assert transport.report()["observed_models"]["chat"] == {"fixture/chat:free": 1}
+    finally:
+        transport.shutdown()
