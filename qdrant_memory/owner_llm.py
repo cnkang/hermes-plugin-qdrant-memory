@@ -37,6 +37,11 @@ class OwnerProviderStatus(RuntimeError):
 class OwnerExtractionTruncated(ValueError):
     """The provider stopped at its token budget before a complete answer."""
 
+    def __init__(self, message, *, usage=None):
+        """Keep the provider's token counts without retaining its output."""
+        super().__init__(message)
+        self.usage = usage
+
 
 class OwnerLLM:
     """Implement the existing Extractor facade using a trusted configured endpoint."""
@@ -200,7 +205,8 @@ class OwnerLLM:
         choice = data["choices"][0]
         if choice.get("finish_reason") == "length":
             raise OwnerExtractionTruncated(
-                "Owner extraction output was truncated; retain the event"
+                "Owner extraction output was truncated; retain the event",
+                usage=data.get("usage"),
             )
         if self.response_format_mode == "tool_call":
             value = self._tool_arguments(choice)
