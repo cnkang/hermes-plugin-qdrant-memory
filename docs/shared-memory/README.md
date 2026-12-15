@@ -148,6 +148,8 @@ env_vars = ["QDRANT_MEMORY_SHARED_TOKEN"]
 
 This is an explicit external MCP registration, not a change to a managed bundle.
 It does not enroll an existing private DSH or WorkBuddy profile in shared memory.
+Only DSH `0.3.0-rc.2` is supported; DSH 0.2.x and earlier 0.3.0 prereleases
+are not, and the DSH setup stops on them.
 Do not install or update to DSH npm Bundle `0.2.0-rc.6`: its entry point
 requires the missing `native/index.js`. Avoid unpinned installs, `latest` and
 `next` until a new artifact is independently verified. Keep working installs

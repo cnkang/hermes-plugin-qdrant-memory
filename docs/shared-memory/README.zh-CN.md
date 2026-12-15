@@ -134,7 +134,8 @@ env_vars = ["QDRANT_MEMORY_SHARED_TOKEN"]
 ```
 
 这是显式的外部 MCP 注册，不修改受管 Bundle，也不会将现有 DSH 或 WorkBuddy 私有
-profile 接入共享记忆。请勿安装或更新到 DSH npm Bundle `0.2.0-rc.6`：入口依赖的
+profile 接入共享记忆。仅支持 DSH `0.3.0-rc.2`；DSH 0.2.x 和更早的 0.3.0
+预发布版不受支持，DSH 设置会在这些版本上停止。请勿安装或更新到 DSH npm Bundle `0.2.0-rc.6`：入口依赖的
 `native/index.js` 缺失。新发行包通过独立验证前，请勿使用未固定版本的安装命令、
 `latest` 或 `next`。保留现有可用安装及数据。不要在同一 profile 同时启用 Bundle 和
 [Python/uvx overlay](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/dsh-integration.zh-CN.md#备选pythonuvx-overlay)；

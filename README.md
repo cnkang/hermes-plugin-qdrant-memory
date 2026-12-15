@@ -174,8 +174,8 @@ the workflow. See [validation](docs/validation.md) for the tested versions and l
 | Multiple agents sharing memory | Authenticated Shared Owner | Opt-in. One writer per destination |
 | Remote / multi-device access | HTTPS MCP + Owner | TLS, auth and network protection required |
 | WorkBuddy | Host integration guides | Reuse the same Runtime |
-| DSH explicit MCP | Separately authorized [Python/uvx overlay](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/dsh-integration.md#alternative-pythonuvx-overlay) only | **Do not install or update to npm Bundle `0.2.0-rc.6`** (missing `native/index.js`). No automatic capture or recall. |
-| DSH native adapter | Source preview with candidate-event Runtime support | Opt-in lifecycle path; no real-model or GUI acceptance |
+| DSH explicit MCP | Separately authorized [Python/uvx overlay](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/dsh-integration.md#alternative-pythonuvx-overlay) only | DSH `0.3.0-rc.2` only; other DSH versions, including 0.2.x, are not supported. **Do not install or update to npm Bundle `0.2.0-rc.6`** (missing `native/index.js`). No automatic capture or recall. |
+| DSH native adapter | Source preview with candidate-event Runtime support | DSH `0.3.0-rc.2` only. Opt-in lifecycle path; no real-model or GUI acceptance |
 | Codex portability | Runtime `codex` CLI and candidate plugin | Explicit import and portable handoff; native adoption needs client confirmation |
 | Migrate Mem0 data | Migration CLI | Source IDs, resumable manifest, verification |
 
