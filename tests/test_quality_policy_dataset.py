@@ -848,16 +848,17 @@ def test_optional_cost_capture_never_invents_missing_tokens(usage, expected):
     assert runner()["usage_from_response"](httpx.Response(200), [usage]) == expected
 
 
-def test_cost_capture_reads_usage_from_the_bounded_owner_stream():
-    """Recorded usage survives OwnerLLM's single bounded read of a chunked body."""
+@pytest.mark.parametrize("finish_reason", [None, "length"])
+def test_cost_capture_reads_usage_from_the_bounded_owner_stream(finish_reason):
+    """Recorded usage survives OwnerLLM's single bounded read, including truncation."""
     import httpx
 
-    from qdrant_memory.owner_llm import OwnerLLM
+    from qdrant_memory.owner_llm import OwnerExtractionTruncated, OwnerLLM
 
-    body = (
-        b'{"usage":{"prompt_tokens":7,"completion_tokens":3},'
-        b'"choices":[{"message":{"content":"{}"}}]}'
-    )
+    choice = {"message": {"content": "{}"}, "finish_reason": finish_reason}
+    body = json.dumps(
+        {"usage": {"prompt_tokens": 7, "completion_tokens": 3}, "choices": [choice]}
+    ).encode()
     impl = runner()
     llm = OwnerLLM(
         {
@@ -874,7 +875,11 @@ def test_cost_capture_reads_usage_from_the_bounded_owner_stream():
     )
     observed, usages = impl["record_owner_usage"](llm)
     try:
-        assert llm.complete_structured(instructions="", input={}, json_schema={}).parsed == {}
+        if finish_reason == "length":
+            with pytest.raises(OwnerExtractionTruncated):
+                llm.complete_structured(instructions="", input={}, json_schema={})
+        else:
+            assert llm.complete_structured(instructions="", input={}, json_schema={}).parsed == {}
     finally:
         llm.client.close()
     assert len(observed) == 1

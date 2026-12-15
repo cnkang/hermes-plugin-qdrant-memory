@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 from qdrant_memory.credential_detector import contains_credential
 from qdrant_memory.extraction import MEMORY_SCHEMA, Extractor
-from qdrant_memory.owner_llm import OwnerLLM
+from qdrant_memory.owner_llm import OwnerExtractionTruncated, OwnerLLM
 from qdrant_memory.quality_metrics import latency_summary, matches
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -472,7 +472,11 @@ def record_owner_usage(llm):
 
     def complete_recording_usage(**kwargs):
         """Delegate to OwnerLLM and keep only the parsed usage value."""
-        result = complete(**kwargs)
+        try:
+            result = complete(**kwargs)
+        except OwnerExtractionTruncated as error:
+            usages.append(error.usage)
+            raise
         usages.append(result.usage)
         return result
 
