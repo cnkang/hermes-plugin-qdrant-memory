@@ -111,6 +111,9 @@ def test_dsh_guides_block_the_incomplete_bundle_and_keep_the_overlay_tools_only(
         assert no_auto in normalized, filename
         assert not re.search(r"dsh plugin [^\n]*(?:add|update)", text), filename
         assert "MCP Bundle or Python overlay" not in text, filename
+        # Only the latest published DSH 0.3.0 prerelease is supported.
+        assert "DSH `0.3.0-rc.2`" in text, filename
+        assert "0.2.x" in text, filename
 
 
 def test_advanced_integrations_are_links_to_their_owning_docs():

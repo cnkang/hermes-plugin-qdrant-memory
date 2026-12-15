@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- State the DSH support policy in the README and shared-memory guide: only
+  DSH `0.3.0-rc.2`, the latest published 0.3.0 prerelease, is supported.
+  DSH 0.2.x and earlier 0.3.0 prereleases are not. No Runtime code changes.
 
 - Bound HTTP embedding and Owner LLM JSON response bodies to 32 MiB and 4 MiB
   respectively. These clients request uncompressed responses and reject
