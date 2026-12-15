@@ -410,15 +410,15 @@ def test_oversized_inference_body_fails_before_it_is_buffered(monkeypatch, path,
     """The test transport stops reading at the Runtime limit, before model observation."""
     import importlib
 
-    monkeypatch.setattr(importlib.import_module("qdrant_memory." + module), limit, 8)
+    monkeypatch.setattr(importlib.import_module("qdrant_memory." + module), limit, 12)
     reads = []
 
     class Chunks(httpx.SyncByteStream):
         """Count raw chunk reads of a synthetic oversized response."""
 
         def __iter__(self):
-            """Yield more than the limit in three chunks."""
-            for chunk in (b'{"model":', b'"fixture/chat-20261022",', b'"data":[]}'):
+            """Yield chunks that each fit the limit but together exceed it."""
+            for chunk in (b'{"model":', b'"fixture/', b'chat:free"}'):
                 reads.append(chunk)
                 yield chunk
 
@@ -430,7 +430,7 @@ def test_oversized_inference_body_fails_before_it_is_buffered(monkeypatch, path,
                 "https://openrouter.ai/api/v1/" + path, json={"model": model, "input": ["x"]}
             )
         assert error.value.classification == "invalid_response"
-        assert len(reads) == 1
+        assert len(reads) == 2
         assert not transport.report()["observed_models"]
     finally:
         transport.shutdown()
