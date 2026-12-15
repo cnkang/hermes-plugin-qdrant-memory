@@ -21,6 +21,7 @@ from .shared_service import shared_schemas
 from .tools import validate_arguments
 
 REQUEST_TIMEOUT_SECONDS = 30
+MAX_EVENT_RESPONSE_BYTES = 8 * 1024 * 1024
 
 # In-process replay budget. Only a failure that returns inside the fast-failure
 # window is replayed here; a caller's durable outbox owns longer outages.
@@ -136,12 +137,30 @@ def _machine_failure(error_type, retryable, retry_after=None):
     return result
 
 
-def _response_body(response):
-    """Read a bounded JSON body only to recover the machine rejection type."""
+def _require_identity(response):
+    """Refuse encoded responses before the HTTP client or SDK reads them."""
+    if response.headers.get("content-encoding", "identity").strip().lower() != "identity":
+        raise ValueError("Unsupported Owner response encoding")
+
+
+async def _response_body(response):
+    """Read one bounded lifecycle receipt or rejection without decoding content."""
+    _require_identity(response)
+    body = bytearray()
+    if response.is_stream_consumed:  # Pre-buffered responses from custom transports.
+        if len(response.content) > MAX_EVENT_RESPONSE_BYTES:
+            raise ValueError("Owner response exceeds the size limit")
+        body = response.content
+    else:
+        async for chunk in response.aiter_raw():
+            if len(chunk) > MAX_EVENT_RESPONSE_BYTES - len(body):
+                raise ValueError("Owner response exceeds the size limit")
+            body.extend(chunk)
     try:
-        return response.json()
+        return json.loads(body)
     except (ValueError, RecursionError):
-        return None
+        pass
+    raise ValueError("Invalid Owner response JSON")
 
 
 def _parse_retry_after(value):
@@ -172,6 +191,7 @@ def _parse_retry_after(value):
 
 async def _event_request(url, token, body, *, ca_file, path):
     """Post one event body over the verified, non-redirecting transport."""
+    import anyio
     import httpx
 
     validate_endpoint(url)
@@ -184,17 +204,21 @@ async def _event_request(url, token, body, *, ca_file, path):
         follow_redirects=False,
         timeout=REQUEST_TIMEOUT_SECONDS,
     ) as client:
-        response = await client.post(
-            url.removesuffix("/mcp") + path,
-            headers={"Authorization": "Bearer " + token},
-            json=body,
-        )
-        if response.status_code == 200:
-            return response.json()
-        retry_after = _parse_retry_after(response.headers.get("Retry-After"))
-        # A rejection body carries the reason and the Owner's own retry verdict.
-        # It never contains memory text, so only the machine fields are retained.
-        error = _control_error(_response_body(response))
+        with anyio.fail_after(REQUEST_TIMEOUT_SECONDS):
+            async with client.stream(
+                "POST",
+                url.removesuffix("/mcp") + path,
+                headers={"Authorization": "Bearer " + token, "Accept-Encoding": "identity"},
+                json=body,
+            ) as response:
+                if response.status_code == 200:
+                    return await _response_body(response)
+                retry_after = _parse_retry_after(response.headers.get("Retry-After"))
+                # A malformed rejection must not erase status or retry pacing.
+                try:
+                    error = _control_error(await _response_body(response))
+                except ValueError:
+                    error = None
         if error is not None:
             raise RemoteStatusError(
                 response.status_code,
@@ -331,6 +355,7 @@ async def _reject_unsafe_response(response):
             retryable=True,
             retry_after=_parse_retry_after(response.headers.get("Retry-After")),
         )
+    _require_identity(response)
 
 
 def _tool_value(result):
@@ -399,7 +424,7 @@ async def call_remote(url, token, name, arguments, *, ca_file=None, retry=True):
                 trust_env=False,
                 follow_redirects=False,
                 timeout=REQUEST_TIMEOUT_SECONDS,
-                headers={"Authorization": "Bearer " + token},
+                headers={"Authorization": "Bearer " + token, "Accept-Encoding": "identity"},
                 event_hooks={"response": [_reject_unsafe_response]},
             ) as client,
             streamable_http_client(url, http_client=client) as streams,
