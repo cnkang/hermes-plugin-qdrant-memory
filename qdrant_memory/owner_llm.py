@@ -210,4 +210,6 @@ class OwnerLLM:
             parsed = self._validated_payload(value, json_schema)
         else:
             parsed = json.loads(value)
-        return SimpleNamespace(parsed=parsed)
+        # The bounded stream leaves no body to re-read; keep provider token
+        # counts for synthetic evaluations that record usage.
+        return SimpleNamespace(parsed=parsed, usage=data.get("usage"))

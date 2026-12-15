@@ -464,16 +464,27 @@ def rescore(dataset_path, report_path, out_path):
     return 0 if status == "COMPLETE" else 1
 
 
-def usage_from_response(response):
+def record_owner_usage(llm):
+    """Observe each Owner response and the usage parsed from its bounded body."""
+    observed, usages = [], []
+    llm.client.event_hooks["response"].append(observed.append)
+    complete = llm.complete_structured
+
+    def complete_recording_usage(**kwargs):
+        """Delegate to OwnerLLM and keep only the parsed usage value."""
+        result = complete(**kwargs)
+        usages.append(result.usage)
+        return result
+
+    llm.complete_structured = complete_recording_usage
+    return observed, usages
+
+
+def usage_from_response(response, usages):
     """Only copy anonymous synthetic-test token counts, never provider content."""
-    if response.status_code != 200:
+    if response.status_code != 200 or len(usages) != 1:
         return None
-    try:
-        response.read()  # OwnerLLM already requests a non-streaming response.
-        payload = response.json()
-    except (UnicodeDecodeError, ValueError):
-        return None
-    usage = payload.get("usage") if isinstance(payload, dict) else None
+    usage = usages[0]
     fields = ("prompt_tokens", "completion_tokens")
     if not isinstance(usage, dict) or any(
         type(usage.get(key)) is not int or usage[key] < 0 for key in fields
@@ -630,8 +641,7 @@ def main(argv=None):
         }
     )
     if args.record_usage:
-        observed = []
-        llm.client.event_hooks["response"].append(observed.append)
+        observed, usages = record_owner_usage(llm)
     costs = {}
     instructions = args.instructions.read_text(encoding="utf-8") if args.instructions else None
     instruction_source = (
@@ -677,6 +687,7 @@ def main(argv=None):
             error = None
             if args.record_usage:
                 observed.clear()
+                usages.clear()
             started = time.monotonic()
             try:
                 rows = extract_with(
@@ -703,7 +714,7 @@ def main(argv=None):
                 usage = None
                 if len(observed) == 1:
                     try:
-                        usage = usage_from_response(observed[0])
+                        usage = usage_from_response(observed[0], usages)
                     except Exception as exc:
                         write_receipt(
                             journal, "usage_unavailable", id=case["id"], error=type(exc).__name__

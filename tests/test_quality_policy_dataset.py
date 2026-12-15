@@ -845,10 +845,43 @@ def test_optional_cost_capture_never_invents_missing_tokens(usage, expected):
     """Reject malformed or missing usage rather than treating it as zero."""
     import httpx
 
-    response = httpx.Response(
-        200, json={"usage": usage, "choices": [{"message": {"content": "ignore"}}]}
+    assert runner()["usage_from_response"](httpx.Response(200), [usage]) == expected
+
+
+def test_cost_capture_reads_usage_from_the_bounded_owner_stream():
+    """Recorded usage survives OwnerLLM's single bounded read of a chunked body."""
+    import httpx
+
+    from qdrant_memory.owner_llm import OwnerLLM
+
+    body = (
+        b'{"usage":{"prompt_tokens":7,"completion_tokens":3},'
+        b'"choices":[{"message":{"content":"{}"}}]}'
     )
-    assert runner()["usage_from_response"](response) == expected
+    impl = runner()
+    llm = OwnerLLM(
+        {
+            "mode": "override",
+            "provider": "openai-compatible",
+            "base_url": "https://example.invalid",
+            "model": "fixture",
+            "api_key_env": "",
+        }
+    )
+    llm.close()
+    llm.client = httpx.Client(
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, stream=httpx.ByteStream(body)))
+    )
+    observed, usages = impl["record_owner_usage"](llm)
+    try:
+        assert llm.complete_structured(instructions="", input={}, json_schema={}).parsed == {}
+    finally:
+        llm.client.close()
+    assert len(observed) == 1
+    assert impl["usage_from_response"](observed[0], usages) == {
+        "prompt_tokens": 7,
+        "completion_tokens": 3,
+    }
 
 
 def _checkpoint_arm(
@@ -867,7 +900,9 @@ def _checkpoint_arm(
     """Exercise the real evaluator with one synthetic credential case and no model or socket."""
     impl = runner()["main"].__globals__
     owner = SimpleNamespace(
-        client=SimpleNamespace(event_hooks={"response": []}), close=lambda: None
+        client=SimpleNamespace(event_hooks={"response": []}),
+        close=lambda: None,
+        complete_structured=lambda **_: SimpleNamespace(usage=None),
     )
     calls = []
     cases = [
@@ -890,7 +925,7 @@ def _checkpoint_arm(
             hook(object())
         return [{"text": sensitive_text if index == 0 else plain, "metadata": "not-exported"}]
 
-    def usage(_response):
+    def usage(_response, _usages):
         if usage_error:
             raise RuntimeError("private observer details")
         return {"prompt_tokens": 11, "completion_tokens": 4}
