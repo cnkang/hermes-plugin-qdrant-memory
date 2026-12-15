@@ -142,6 +142,16 @@ class RecordingLLM:
         hooks = getattr(getattr(delegate, "client", None), "event_hooks", None)
         if isinstance(hooks, dict):
             hooks.setdefault("response", []).append(self.observe_response)
+        envelope = getattr(delegate, "completion_envelope", None)
+        if envelope is not None:
+
+            def envelope_recording_model(*args, **kwargs):
+                """Read the model ID from OwnerLLM's bounded envelope, not the raw body."""
+                data = envelope(*args, **kwargs)
+                self.observe_model(data)
+                return data
+
+            delegate.completion_envelope = envelope_recording_model
 
     def observe_background_job(self, delegate):
         """Wrap the actual worker job, retaining only exception types and source stages."""
@@ -168,14 +178,14 @@ class RecordingLLM:
         return observed
 
     def observe_response(self, response):
-        """Record public model IDs and status codes, never provider bodies or credentials."""
+        """Count status codes without reading the body before OwnerLLM's size limit."""
         with self.lock:
             self.http_statuses[response.status_code] += 1
-        if response.status_code != 200:
-            return
+
+    def observe_model(self, envelope):
+        """Record public model IDs, never provider bodies or credentials."""
         try:
-            response.read()
-            name = response.json().get("model")
+            name = envelope.get("model")
             key = os.environ.get(self.model_profile["llm"]["api_key_env"])
             if (
                 not isinstance(name, str)
