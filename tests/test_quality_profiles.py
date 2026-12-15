@@ -236,3 +236,38 @@ def test_real_facade_records_selected_models_without_disclosing_credentials(monk
         assert "synthetic-secret" not in json.dumps(dict(recorder.provider_models))
     finally:
         llm.close()
+
+
+def test_recorder_keeps_the_owner_size_limit_before_parsing(monkeypatch):
+    """The model observer must not read an oversized body before OwnerLLM rejects it."""
+    from qdrant_memory import owner_llm
+
+    module = runner()
+    profile = module["model_profile"]("openrouter-free")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "synthetic-secret")
+    monkeypatch.setattr(owner_llm, "_MAX_OWNER_RESPONSE_BYTES", 8)
+    reads = []
+
+    class Chunks(httpx.SyncByteStream):
+        """Count raw chunk reads of a synthetic oversized response."""
+
+        def __iter__(self):
+            """Yield more than the limit in three chunks."""
+            for chunk in (b'{"model":', b'"fixture/chat:free",', b'"choices":[]}'):
+                reads.append(chunk)
+                yield chunk
+
+    llm = module["OwnerLLM"](profile["llm"])
+    llm.client.close()
+    llm.client = httpx.Client(
+        transport=httpx.MockTransport(lambda request: httpx.Response(200, stream=Chunks()))
+    )
+    recorder = module["RecordingLLM"](llm, [], profile)
+    try:
+        with pytest.raises(ValueError, match="size limit"):
+            recorder.complete_structured(instructions="", input=[], json_schema={})
+        assert len(reads) == 1
+        assert recorder.http_statuses == {200: 1}
+        assert not recorder.provider_models
+    finally:
+        llm.close()
