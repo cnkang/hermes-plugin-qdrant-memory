@@ -15,6 +15,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from qdrant_memory.owner_llm import OwnerExtractionTruncated, OwnerLLM
 from qdrant_memory.quality_metrics import latency_summary
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -848,14 +849,19 @@ def test_optional_cost_capture_never_invents_missing_tokens(usage, expected):
     assert runner()["usage_from_response"](httpx.Response(200), [usage]) == expected
 
 
-@pytest.mark.parametrize("finish_reason", [None, "length"])
-def test_cost_capture_reads_usage_from_the_bounded_owner_stream(finish_reason):
-    """Recorded usage survives OwnerLLM's single bounded read, including truncation."""
+@pytest.mark.parametrize(
+    "content, finish_reason, error",
+    [
+        ("{}", None, None),
+        ("{}", "length", OwnerExtractionTruncated),
+        ("synthetic-not-json", None, ValueError),
+    ],
+)
+def test_cost_capture_reads_usage_from_the_bounded_owner_stream(content, finish_reason, error):
+    """Recorded usage survives OwnerLLM's single bounded read, even when output fails."""
     import httpx
 
-    from qdrant_memory.owner_llm import OwnerExtractionTruncated, OwnerLLM
-
-    choice = {"message": {"content": "{}"}, "finish_reason": finish_reason}
+    choice = {"message": {"content": content}, "finish_reason": finish_reason}
     body = json.dumps(
         {"usage": {"prompt_tokens": 7, "completion_tokens": 3}, "choices": [choice]}
     ).encode()
@@ -875,8 +881,8 @@ def test_cost_capture_reads_usage_from_the_bounded_owner_stream(finish_reason):
     )
     observed, usages = impl["record_owner_usage"](llm)
     try:
-        if finish_reason == "length":
-            with pytest.raises(OwnerExtractionTruncated):
+        if error:
+            with pytest.raises(error):
                 llm.complete_structured(instructions="", input={}, json_schema={})
         else:
             assert llm.complete_structured(instructions="", input={}, json_schema={}).parsed == {}
@@ -907,7 +913,7 @@ def _checkpoint_arm(
     owner = SimpleNamespace(
         client=SimpleNamespace(event_hooks={"response": []}),
         close=lambda: None,
-        complete_structured=lambda **_: SimpleNamespace(usage=None),
+        completion_envelope=lambda *_args, **_kwargs: {},
     )
     calls = []
     cases = [
