@@ -37,11 +37,6 @@ class OwnerProviderStatus(RuntimeError):
 class OwnerExtractionTruncated(ValueError):
     """The provider stopped at its token budget before a complete answer."""
 
-    def __init__(self, message, *, usage=None):
-        """Keep the provider's token counts without retaining its output."""
-        super().__init__(message)
-        self.usage = usage
-
 
 class OwnerLLM:
     """Implement the existing Extractor facade using a trusted configured endpoint."""
@@ -188,10 +183,8 @@ class OwnerLLM:
             raise ValueError(failure)
         return parsed
 
-    def complete_structured(self, *, instructions, input, json_schema, **kwargs):
-        """Return structured output to the existing Extractor validation pipeline."""
-        import json
-
+    def completion_envelope(self, instructions, input, json_schema):
+        """POST one request and return its bounded, parsed response envelope."""
         with self.client.stream(
             "POST",
             self.url,
@@ -201,12 +194,17 @@ class OwnerLLM:
         ) as response:
             if response.status_code != 200:
                 raise OwnerProviderStatus(response.status_code)
-            data = read_identity_json(response, max_bytes=_MAX_OWNER_RESPONSE_BYTES)
+            return read_identity_json(response, max_bytes=_MAX_OWNER_RESPONSE_BYTES)
+
+    def complete_structured(self, *, instructions, input, json_schema, **kwargs):
+        """Return structured output to the existing Extractor validation pipeline."""
+        import json
+
+        data = self.completion_envelope(instructions, input, json_schema)
         choice = data["choices"][0]
         if choice.get("finish_reason") == "length":
             raise OwnerExtractionTruncated(
-                "Owner extraction output was truncated; retain the event",
-                usage=data.get("usage"),
+                "Owner extraction output was truncated; retain the event"
             )
         if self.response_format_mode == "tool_call":
             value = self._tool_arguments(choice)
@@ -216,6 +214,4 @@ class OwnerLLM:
             parsed = self._validated_payload(value, json_schema)
         else:
             parsed = json.loads(value)
-        # The bounded stream leaves no body to re-read; keep provider token
-        # counts for synthetic evaluations that record usage.
-        return SimpleNamespace(parsed=parsed, usage=data.get("usage"))
+        return SimpleNamespace(parsed=parsed)

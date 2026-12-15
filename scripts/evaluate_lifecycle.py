@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 from qdrant_memory.credential_detector import contains_credential
 from qdrant_memory.extraction import MEMORY_SCHEMA, Extractor
-from qdrant_memory.owner_llm import OwnerExtractionTruncated, OwnerLLM
+from qdrant_memory.owner_llm import OwnerLLM
 from qdrant_memory.quality_metrics import latency_summary, matches
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -468,19 +468,15 @@ def record_owner_usage(llm):
     """Observe each Owner response and the usage parsed from its bounded body."""
     observed, usages = [], []
     llm.client.event_hooks["response"].append(observed.append)
-    complete = llm.complete_structured
+    envelope = llm.completion_envelope
 
-    def complete_recording_usage(**kwargs):
-        """Delegate to OwnerLLM and keep only the parsed usage value."""
-        try:
-            result = complete(**kwargs)
-        except OwnerExtractionTruncated as error:
-            usages.append(error.usage)
-            raise
-        usages.append(result.usage)
-        return result
+    def envelope_recording_usage(*args, **kwargs):
+        """Keep usage from the one bounded read, before output validation can fail."""
+        data = envelope(*args, **kwargs)
+        usages.append(data.get("usage") if isinstance(data, dict) else None)
+        return data
 
-    llm.complete_structured = complete_recording_usage
+    llm.completion_envelope = envelope_recording_usage
     return observed, usages
 
 
