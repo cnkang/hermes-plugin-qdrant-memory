@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Require uncompressed responses from remote Qdrant REST endpoints before
+  reading their bodies. The best-effort server compatibility check uses the
+  same response policy. Embedded storage and gRPC data operations are unchanged.
+
 - Add Linux-first native platform qualification: narrow macOS jobs behind a
   trusted-base changed-path policy, run the full generic matrix plus a
   representative native macOS job on `main` and manual dispatch, remove

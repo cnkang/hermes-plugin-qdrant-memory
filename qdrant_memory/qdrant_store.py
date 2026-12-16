@@ -1,10 +1,16 @@
 """Qdrant named-vector storage with mandatory scope filters and pipeline identity."""
 
+import logging
 import time
+from importlib.metadata import version
+from threading import BoundedSemaphore, Thread
 
 from .config import embedding_config
 from .embedding import validate_vectors
 from .models import Scope, point_id
+
+LOG = logging.getLogger(__name__)
+_VERSION_PROBE_SLOTS = BoundedSemaphore(4)
 
 # Pipeline identity lives in a reserved point, excluded from memory counts and recall.
 IDENTITY_ID = point_id(Scope("__schema__", None), "schema", "embedding")
@@ -40,6 +46,42 @@ class CollectionCompatibilityError(ValueError):
     """Reject a collection whose schema or embedding identity cannot be trusted."""
 
 
+def _request_uncompressed_qdrant(request):
+    """Ask a remote Qdrant endpoint for a response requiring no decompression."""
+    request.headers["Accept-Encoding"] = "identity"
+
+
+def _reject_encoded_qdrant(response):
+    """Reject unsupported response encodings before HTTPX reads the body."""
+    if response.headers.get("Content-Encoding", "identity").strip().lower() != "identity":
+        raise ValueError("Qdrant response uses unsupported content encoding")
+
+
+def _start_qdrant_version_probe(client):
+    """Preserve Qdrant's best-effort version warning on the guarded REST client."""
+    if not _VERSION_PROBE_SLOTS.acquire(blocking=False):
+        return
+
+    def probe():
+        """Compare versions without logging endpoint details or response content."""
+        try:
+            from qdrant_client.common.version_check import is_compatible
+
+            server_version = client.http.service_api.root().version
+            if not is_compatible(version("qdrant-client"), server_version):
+                LOG.warning("Qdrant client and server versions may be incompatible")
+        except Exception:
+            LOG.warning("Unable to check Qdrant client-server compatibility")
+        finally:
+            _VERSION_PROBE_SLOTS.release()
+
+    try:
+        Thread(target=probe, name="qdrant-memory-version", daemon=True).start()
+    except RuntimeError:
+        _VERSION_PROBE_SLOTS.release()
+        LOG.warning("Unable to start the Qdrant compatibility check")
+
+
 def build_client(cfg):
     """Create the embedded, self-hosted or Cloud Qdrant client."""
     from qdrant_client import QdrantClient
@@ -50,12 +92,20 @@ def build_client(cfg):
 
         Path(q["path"]).mkdir(parents=True, exist_ok=True, mode=0o700)
         return QdrantClient(path=q["path"], force_disable_check_same_thread=True)
-    return QdrantClient(
+    client = QdrantClient(
         url=q["url"],
         api_key=q["api_key"],
         timeout=q["timeout_seconds"],
         prefer_grpc=q["prefer_grpc"],
+        # The SDK check uses a separate HTTPX client and would bypass the hooks.
+        check_compatibility=False,
+        event_hooks={
+            "request": [_request_uncompressed_qdrant],
+            "response": [_reject_encoded_qdrant],
+        },
     )
+    _start_qdrant_version_probe(client)
+    return client
 
 
 def _close_embedded_collection_storage(client, collection_name):

@@ -31,6 +31,11 @@ Endpoint and HTTPS transport checks still apply. Any non-loopback embedding
 endpoint must use HTTPS, with or without a credential. Loopback HTTP
 remains supported. Deployment mode remains a user choice.
 
+Server and Cloud REST responses must be uncompressed, including the read-only
+version check used with `prefer_grpc`. Ensure any proxy serving the Qdrant REST
+endpoint honors `Accept-Encoding: identity`. Embedded storage and gRPC data
+operations are unchanged.
+
 ```json
 {
   "schema_version": 1,
