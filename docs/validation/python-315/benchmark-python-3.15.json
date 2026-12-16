@@ -1,0 +1,189 @@
+{
+  "dataset": {
+    "memories": 500,
+    "queries": 16,
+    "sha256": "b27f3aa8c740726b3b7f5b8408c194d4b3c677daedcbafd05f466af1c0f6d367",
+    "version": "synthetic-multilingual-memories-v1"
+  },
+  "dependencies": {
+    "hermes-plugin-qdrant-memory": "0.7.3",
+    "httpx": "0.29.0",
+    "jsonschema": "4.26.0",
+    "numpy": "2.5.5",
+    "portalocker": "3.2.0",
+    "pydantic": "2.14.4",
+    "qdrant-client": "1.20.1"
+  },
+  "interpreter": {
+    "full": "3.15.3 (main, Dec  8 2026, 12:07:03) [Clang 21.0.0 (clang-2100.4.1.1)]",
+    "gil_disabled": false,
+    "implementation": "CPython",
+    "jit_available": false,
+    "jit_enabled": false,
+    "machine": "arm64",
+    "platform": "darwin",
+    "version": "3.15.3"
+  },
+  "machine": "arm64",
+  "measured_at": "2026-12-16T08:50:50.337536+00:00",
+  "platform": "macOS-27.3-arm64-arm-64bit-Mach-O",
+  "python_executable": "/Users/liukang/.hermes/cache/scratch/py315-env/bin/python",
+  "runs": 5,
+  "schema": "qdrant-interpreter-benchmark-v1",
+  "seed": 42,
+  "startup": {
+    "cli_help_seconds": {
+      "samples": [
+        0.06291,
+        0.051916,
+        0.051719,
+        0.051252,
+        0.050945
+      ],
+      "summary": {
+        "max": 0.06291,
+        "median": 0.051719,
+        "min": 0.050945,
+        "p95": 0.06291
+      }
+    },
+    "core_import_seconds": {
+      "samples": [
+        0.01753,
+        0.018963,
+        0.020417,
+        0.019713,
+        0.017523
+      ],
+      "summary": {
+        "max": 0.020417,
+        "median": 0.018963,
+        "min": 0.017523,
+        "p95": 0.020417
+      }
+    },
+    "interpreter_baseline_seconds": {
+      "samples": [
+        0.017268,
+        0.016271,
+        0.016222,
+        0.017296,
+        0.015851
+      ],
+      "summary": {
+        "max": 0.017296,
+        "median": 0.016271,
+        "min": 0.015851,
+        "p95": 0.017296
+      }
+    }
+  },
+  "workload": {
+    "json_decode_seconds": {
+      "samples": [
+        0.000606,
+        0.000629,
+        0.000641,
+        0.000637,
+        0.000619
+      ],
+      "summary": {
+        "max": 0.000641,
+        "median": 0.000629,
+        "min": 0.000606,
+        "p95": 0.000641
+      }
+    },
+    "json_encode_seconds": {
+      "samples": [
+        0.000531,
+        0.000555,
+        0.000545,
+        0.000539,
+        0.000547
+      ],
+      "summary": {
+        "max": 0.000555,
+        "median": 0.000545,
+        "min": 0.000531,
+        "p95": 0.000555
+      }
+    },
+    "qdrant_query_seconds": {
+      "samples": [
+        0.004502,
+        0.001224,
+        0.001143,
+        0.001136,
+        0.001137
+      ],
+      "summary": {
+        "max": 0.004502,
+        "median": 0.001143,
+        "min": 0.001136,
+        "p95": 0.004502
+      }
+    },
+    "qdrant_upsert_seconds": {
+      "samples": [
+        0.007101,
+        0.00678,
+        0.006871,
+        0.006645,
+        0.006661
+      ],
+      "summary": {
+        "max": 0.007101,
+        "median": 0.00678,
+        "min": 0.006645,
+        "p95": 0.007101
+      }
+    },
+    "text_scan_seconds": {
+      "samples": [
+        0.001349,
+        0.001393,
+        0.001355,
+        0.001349,
+        0.001337
+      ],
+      "summary": {
+        "max": 0.001393,
+        "median": 0.001349,
+        "min": 0.001337,
+        "p95": 0.001393
+      }
+    },
+    "workload_seconds": {
+      "samples": [
+        0.422477,
+        0.278175,
+        0.273144,
+        0.264503,
+        0.261665
+      ],
+      "summary": {
+        "max": 0.422477,
+        "median": 0.273144,
+        "min": 0.261665,
+        "p95": 0.422477
+      }
+    }
+  },
+  "workload_metadata": {
+    "details": {
+      "qdrant": {
+        "hits": 80,
+        "points": 500,
+        "queries": 16
+      },
+      "vocabulary": 546
+    },
+    "gil_disabled": false,
+    "jit_available": false,
+    "jit_enabled": false,
+    "rss_after_mib": 93.8,
+    "rss_before_mib": 22.58,
+    "threads": 1
+  }
+}

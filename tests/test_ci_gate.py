@@ -202,6 +202,7 @@ def test_sonarcloud_skips_forks_and_dependabot_only():
 TIER_ONE = (
     "lint",
     "tests",
+    "python-compat",
     "mcp-coverage",
     "codex-windows",
     "host-pins",
@@ -267,7 +268,7 @@ def test_ci_lint_python_probe_keeps_the_required_behavior_matrix():
     assert version_input["required"] is False
     assert version_input["default"] == "3.11"
     assert version_input["type"] == "choice"
-    assert version_input["options"] == ["3.11", "3.14"]
+    assert version_input["options"] == ["3.11", "3.15"]
     lint_steps = workflow["jobs"]["lint"]["steps"]
     setup = next(
         step for step in lint_steps if step.get("uses", "").startswith("actions/setup-python@")
@@ -290,7 +291,7 @@ def test_ci_lint_python_probe_keeps_the_required_behavior_matrix():
         step for step in probe_steps if step.get("name") == "Validate selected lint Python version"
     )
     assert validation["shell"] == "bash"
-    assert "3.14" in validation["run"]
+    assert "3.15" in validation["run"]
     probe_setup = next(
         step for step in probe_steps if step.get("uses", "").startswith("actions/setup-python@")
     )
@@ -304,7 +305,7 @@ def test_ci_lint_python_probe_keeps_the_required_behavior_matrix():
 
     gate = workflow["jobs"]["scan-gate"]
     assert "lint-compatibility-probe" not in gate["needs"]
-    assert workflow["jobs"]["tests"]["strategy"]["matrix"]["python"] == ["3.11", "3.14"]
+    assert workflow["jobs"]["tests"]["strategy"]["matrix"]["python"] == ["3.11"]
 
 
 def test_snyk_code_pipelines_propagate_failures_through_tee():
