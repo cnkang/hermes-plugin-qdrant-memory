@@ -327,13 +327,15 @@ jobs:
     name: MCP SDK 1.x and 2.x protocol coverage
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      MCP_COVERAGE_PYTHON: '3.15'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
-          python-version: '3.15'
+          python-version: ${{ env.MCP_COVERAGE_PYTHON }}
       - name: Check out fixed dependency manager
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -353,14 +355,24 @@ jobs:
               --requirement "hermes-plugin-qdrant-memory[remote] @ file://$GITHUB_WORKSPACE" \
               --requirement "mcp>=$sdk,<$upper" \
               --requirement 'pytest>=8,<10' --requirement 'pytest-cov>=6,<8'
-            python "$GITHUB_WORKSPACE/scripts/verify_ci_python.py" --expected 3.15 --environment "$RUNNER_TEMP/mcp-coverage-$sdk" --require-distribution
+            python "$GITHUB_WORKSPACE/scripts/verify_ci_python.py" --expected "$MCP_COVERAGE_PYTHON" --environment "$RUNNER_TEMP/mcp-coverage-$sdk" --require-distribution
             cd "$GITHUB_WORKSPACE"
             COVERAGE_FILE="$GITHUB_WORKSPACE/.coverage-mcp" \
               "$RUNNER_TEMP/mcp-coverage-$sdk/bin/python" -m pytest -q tests/standalone \
               --cov=qdrant_memory --cov-report= --cov-append
             cd .pm-host
           done
+          # This is a dedicated stdio environment, not Hermes's dependency graph.
+          python -m pm.build_env --python "$(python -c 'import sys; print(sys.executable)')" --out "$RUNNER_TEMP/mcp-modern" \
+            --requirement "hermes-plugin-qdrant-memory[mcp] @ file://$GITHUB_WORKSPACE" \
+            --requirement 'httpx2==2.18.1' --requirement 'mcp==2.3.0' \
+            --requirement 'pytest>=8,<10' --requirement 'pytest-cov>=6,<8'
           cd "$GITHUB_WORKSPACE"
+          python scripts/verify_ci_python.py --expected "$MCP_COVERAGE_PYTHON" --environment "$RUNNER_TEMP/mcp-modern" --require-distribution
+          QDRANT_TEST_MODERN_MCP=1 COVERAGE_FILE="$GITHUB_WORKSPACE/.coverage-mcp" \
+            "$RUNNER_TEMP/mcp-modern/bin/python" -m pytest -q tests/standalone/test_modern_mcp.py \
+            tests/standalone/test_standalone.py::test_official_mcp_client \
+            --cov=qdrant_memory --cov-report= --cov-append
           "$RUNNER_TEMP/mcp-coverage-2/bin/python" -m coverage xml \
             --data-file=.coverage-mcp -o coverage-mcp.xml
       - name: Save MCP protocol coverage for SonarCloud

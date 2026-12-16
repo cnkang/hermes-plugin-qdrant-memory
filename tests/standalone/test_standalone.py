@@ -31,6 +31,12 @@ def profile(tmp_path):
 
         def do_POST(self):
             """Answer Ollama and OpenAI-compatible embedding requests."""
+            with (tmp_path / "embedding-transport-headers.jsonl").open(
+                "a", encoding="utf-8"
+            ) as log:
+                log.write(
+                    json.dumps((self.headers["User-Agent"], self.headers["Accept-Encoding"])) + "\n"
+                )
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             for text in body["input"]:
                 if text.startswith(("doc:transient", "doc:restart")):
@@ -232,7 +238,7 @@ def test_writer_and_destructive_recovery(profile):
     command(profile, "add", "--text", "works after reset")
 
 
-def test_official_mcp_client(profile):
+def test_official_mcp_client(profile, tmp_path):
     """Initialize/list/call use the official client and a real installed server process."""
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
@@ -247,11 +253,18 @@ def test_official_mcp_client(profile):
     cfg["scope"]["agent_id"] = "agent"
     config_path.write_text(json.dumps(cfg))
 
+    modern = os.environ.get("QDRANT_TEST_MODERN_MCP") == "1"
+    module_args = (
+        ["-I", "-m", "qdrant_memory.modern_mcp"] if modern else ["-m", "qdrant_memory.standalone"]
+    )
+    header_log = tmp_path / "embedding-transport-headers.jsonl"
+    prior_requests = header_log.read_text(encoding="utf-8").splitlines()
+
     async def check():
         """Verify stable tool schemas, mutations and identity-override rejection."""
         parameters = StdioServerParameters(
             command=sys.executable,
-            args=["-m", "qdrant_memory.standalone", "--home", str(home), "mcp"],
+            args=[*module_args, "--home", str(home), "mcp"],
             env=env,
         )
         async with stdio_client(parameters, errlog=sys.stderr) as (read, write):
@@ -311,6 +324,13 @@ def test_official_mcp_client(profile):
                 )
 
     asyncio.run(check())
+    if modern:
+        seen = [
+            json.loads(line)
+            for line in header_log.read_text(encoding="utf-8").splitlines()[len(prior_requests) :]
+        ]
+        assert seen and all(agent.startswith("python-httpx2/") for agent, _ in seen)
+        assert all(encoding == "identity" for _, encoding in seen)
     assert not command(profile, "search", "--query", "MCP replacement")["memories"]
 
 

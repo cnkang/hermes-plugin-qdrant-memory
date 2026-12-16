@@ -3,6 +3,7 @@
 import random
 import time
 
+from .http_profile import client_module
 from .models import PayloadLimitError
 
 
@@ -13,7 +14,9 @@ def retryable(exc):
 
     if isinstance(exc, ResponseHandlingException):
         return retryable(exc.source)
-    if isinstance(exc, (TimeoutError, ConnectionError, httpx.TransportError)):
+    if isinstance(
+        exc, (TimeoutError, ConnectionError, httpx.TransportError, client_module().TransportError)
+    ):
         return True
     # grpc is optional in QdrantClient, including prefer_grpc deployments.
     if hasattr(exc, "code") and callable(exc.code):
