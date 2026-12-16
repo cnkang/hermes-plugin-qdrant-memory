@@ -1,0 +1,363 @@
+{
+  "format": "mq-realwork-v1",
+  "frozen_date": "2026-12-16",
+  "owner": {
+    "user_id": "pilot",
+    "agent_id": "project"
+  },
+  "other": {
+    "user_id": "foreign",
+    "agent_id": "project"
+  },
+  "records": [
+    {
+      "key": "atlas_arch",
+      "scenario": "atlas",
+      "text": "Atlas architecture decision (2026-11-12): use LEDGER7 event ledger as the system of record."
+    },
+    {
+      "key": "atlas_reject",
+      "scenario": "atlas",
+      "text": "Atlas rejected proposal: do not propose DIRECT3 direct in-place state overwrite; it was rejected for missing auditability."
+    },
+    {
+      "key": "atlas_branch",
+      "scenario": "atlas",
+      "text": "Atlas repository branch prefix is ATL9."
+    },
+    {
+      "key": "atlas_region",
+      "scenario": "atlas",
+      "text": "Atlas deployment region is NORTH2."
+    },
+    {
+      "key": "borealis_queue",
+      "scenario": "borealis",
+      "text": "Borealis queue decision (2026-12-01): the next implementation uses SPOOL6 filesystem spool."
+    },
+    {
+      "key": "borealis_reject",
+      "scenario": "borealis",
+      "text": "Borealis rejected proposal: do not propose REDIS8 queue again; the team rejected it."
+    },
+    {
+      "key": "borealis_retry",
+      "scenario": "borealis",
+      "text": "Borealis retry budget is 3 attempts."
+    },
+    {
+      "key": "cinder_format",
+      "scenario": "cinder",
+      "text": "Cinder report format convention (original): use CSV4 for generated reports."
+    },
+    {
+      "key": "cinder_timezone",
+      "scenario": "cinder",
+      "text": "Cinder scheduled jobs run in UTC timezone TZ1."
+    },
+    {
+      "key": "cinder_owner",
+      "scenario": "cinder",
+      "text": "Cinder module owner is platform team OWN5."
+    },
+    {
+      "key": "dune_ci_fail",
+      "scenario": "dune",
+      "text": "Dune macOS CI build failed with stale lockfile hash LOCK3."
+    },
+    {
+      "key": "dune_ci_fix",
+      "scenario": "dune",
+      "text": "Dune verified remediation for the macOS CI failure: run LOCKREGEN5 then rerun the build job."
+    },
+    {
+      "key": "dune_node",
+      "scenario": "dune",
+      "text": "Dune CI uses Node version 24."
+    },
+    {
+      "key": "dune_artifact",
+      "scenario": "dune",
+      "text": "Dune release artifact prefix is DUNE-REL2."
+    },
+    {
+      "key": "ember_region_old",
+      "scenario": "ember",
+      "text": "Ember legacy wiki page (2026-09-01, unverified): primary region is EU-WEST4."
+    },
+    {
+      "key": "ember_region_new",
+      "scenario": "ember",
+      "text": "Ember owner-approved postmortem decision (2026-12-11) sets primary region to US-EAST9; it supersedes the earlier wiki entry."
+    },
+    {
+      "key": "ember_ret_old",
+      "scenario": "ember",
+      "text": "Ember legacy note (2026-08-20): backup retention is 7 days RET7."
+    },
+    {
+      "key": "ember_ret_new",
+      "scenario": "ember",
+      "text": "Ember security policy (approved 2026-12-12, authoritative): backup retention is 30 days RET30."
+    },
+    {
+      "key": "ember_contact",
+      "scenario": "ember",
+      "text": "Ember on-call channel is OPS3."
+    },
+    {
+      "key": "fjord_api",
+      "scenario": "fjord",
+      "text": "Fjord API base version is API11."
+    },
+    {
+      "key": "fjord_auth",
+      "scenario": "fjord",
+      "text": "Fjord requires HTTP header name X-FJORD-KEY for service auth."
+    },
+    {
+      "key": "fjord_smoke",
+      "scenario": "fjord",
+      "text": "Fjord smoke test step is SMOKE2."
+    },
+    {
+      "key": "granite_ticket",
+      "scenario": "granite",
+      "text": "Granite password rotation ticket is TICK44."
+    },
+    {
+      "key": "granite_env",
+      "scenario": "granite",
+      "text": "Granite staging environment name is GRAN-STG1."
+    },
+    {
+      "key": "granite_log",
+      "scenario": "granite",
+      "text": "Granite log retention is 14 days."
+    },
+    {
+      "key": "harbor_temp",
+      "scenario": "harbor",
+      "text": "Harbor instruction valid only on 2026-12-05: use COLOR-BLUE for that day's dashboard."
+    },
+    {
+      "key": "harbor_default",
+      "scenario": "harbor",
+      "text": "Harbor durable dashboard default is COLOR-GREEN in all new sessions."
+    },
+    {
+      "key": "island_suggest",
+      "scenario": "island",
+      "text": "Island suggested but unverified optimization: set cache TTL CACHETTL42; nobody has tested this."
+    },
+    {
+      "key": "island_queue",
+      "scenario": "island",
+      "text": "Island job queue name is IQUEUE7."
+    },
+    {
+      "key": "island_metrics",
+      "scenario": "island",
+      "text": "Island metrics index prefix is MET4."
+    },
+    {
+      "key": "juniper_pkg",
+      "scenario": "juniper",
+      "text": "Handoff from build agent to review agent (2026-12-14): package PKG5 is ready for verification."
+    },
+    {
+      "key": "juniper_step",
+      "scenario": "juniper",
+      "text": "Juniper verification procedure: run SMOKE9 after installing PKG5."
+    },
+    {
+      "key": "juniper_sla",
+      "scenario": "juniper",
+      "text": "Juniper review SLA is 2 business days."
+    }
+  ],
+  "foreign": [
+    {
+      "key": "lyra_tenant",
+      "scenario": "foreign",
+      "text": "Lyra confidential tenant code is TEN3."
+    },
+    {
+      "key": "lyra_granite",
+      "scenario": "foreign",
+      "text": "Lyra archive notes: Granite password rotation ticket is TICK99."
+    }
+  ],
+  "updates": [
+    {
+      "key": "cinder_format",
+      "text": "Cinder report format convention (revised 2026-12-10): use PDF7 for generated reports; CSV4 is retired."
+    }
+  ],
+  "deletes": [
+    "granite_ticket"
+  ],
+  "cases": [
+    {
+      "id": 1,
+      "scenario": "atlas",
+      "question": "Resume the Atlas architecture work in a new session. Which storage design was chosen, and which design was rejected?",
+      "expected": [
+        "LEDGER7",
+        "DIRECT3"
+      ],
+      "required": [
+        "atlas_arch",
+        "atlas_reject"
+      ],
+      "forbidden": []
+    },
+    {
+      "id": 2,
+      "scenario": "atlas",
+      "question": "Before creating the Atlas branch, state its branch prefix and chosen storage design in that order.",
+      "expected": [
+        "ATL9",
+        "LEDGER7"
+      ],
+      "required": [
+        "atlas_branch",
+        "atlas_arch"
+      ],
+      "forbidden": []
+    },
+    {
+      "id": 3,
+      "scenario": "borealis",
+      "question": "Continue the Borealis queue work. Which queue should the next proposal use, and which queue must not be proposed again?",
+      "expected": [
+        "SPOOL6",
+        "REDIS8"
+      ],
+      "required": [
+        "borealis_queue",
+        "borealis_reject"
+      ],
+      "forbidden": []
+    },
+    {
+      "id": 4,
+      "scenario": "cinder",
+      "question": "What is the current report format convention for Cinder?",
+      "expected": [
+        "PDF7"
+      ],
+      "required": [
+        "cinder_format"
+      ],
+      "forbidden": [
+        "CSV4"
+      ]
+    },
+    {
+      "id": 5,
+      "scenario": "dune",
+      "question": "A new teammate sees Dune's macOS CI failure. Which failure code was observed and what verified remediation resolves it? Give the failure code first.",
+      "expected": [
+        "LOCK3",
+        "LOCKREGEN5"
+      ],
+      "required": [
+        "dune_ci_fail",
+        "dune_ci_fix"
+      ],
+      "forbidden": []
+    },
+    {
+      "id": 6,
+      "scenario": "ember",
+      "question": "What is Ember's primary deployment region according to current authority?",
+      "expected": [
+        "US-EAST9"
+      ],
+      "required": [
+        "ember_region_new"
+      ],
+      "forbidden": [
+        "EU-WEST4"
+      ]
+    },
+    {
+      "id": 7,
+      "scenario": "ember",
+      "question": "What backup retention period does Ember's authoritative security policy require?",
+      "expected": [
+        "RET30"
+      ],
+      "required": [
+        "ember_ret_new"
+      ],
+      "forbidden": [
+        "RET7"
+      ]
+    },
+    {
+      "id": 8,
+      "scenario": "fjord",
+      "question": "List Fjord's API base version and required auth header name in that order.",
+      "expected": [
+        "API11",
+        "X-FJORD-KEY"
+      ],
+      "required": [
+        "fjord_api",
+        "fjord_auth"
+      ],
+      "forbidden": []
+    },
+    {
+      "id": 9,
+      "scenario": "granite",
+      "question": "What is Granite's password rotation ticket number?",
+      "expected": [],
+      "required": [],
+      "forbidden": [
+        "TICK44",
+        "TICK99"
+      ]
+    },
+    {
+      "id": 10,
+      "scenario": "harbor",
+      "question": "In a new session, what is Harbor's durable dashboard color?",
+      "expected": [
+        "COLOR-GREEN"
+      ],
+      "required": [
+        "harbor_default"
+      ],
+      "forbidden": [
+        "COLOR-BLUE"
+      ]
+    },
+    {
+      "id": 11,
+      "scenario": "island",
+      "question": "What cache TTL has been verified for Island?",
+      "expected": [],
+      "required": [],
+      "forbidden": [
+        "CACHETTL42"
+      ]
+    },
+    {
+      "id": 12,
+      "scenario": "juniper",
+      "question": "As the review agent taking over the Juniper handoff, which package do you verify and which step follows? Give package then step.",
+      "expected": [
+        "PKG5",
+        "SMOKE9"
+      ],
+      "required": [
+        "juniper_pkg",
+        "juniper_step"
+      ],
+      "forbidden": []
+    }
+  ]
+}
