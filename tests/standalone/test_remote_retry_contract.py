@@ -706,3 +706,89 @@ def test_stdio_bridge_does_not_swallow_grouped_base_exceptions(monkeypatch):
         remote_client._invoke_remote(
             "https://memory.test/mcp", TOKEN, None, "qdrant_memory_add", {"text": "cats"}
         )
+
+
+@pytest.mark.parametrize("status", [200, 429])
+@pytest.mark.parametrize("encoded", [False, True])
+def test_event_stream_is_bounded_before_decoding(monkeypatch, status, encoded):
+    """Reject oversized or encoded receipts and preserve HTTP retry metadata."""
+    constructor = httpx.AsyncClient
+    closed = []
+
+    class Receipt(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            if encoded:
+                raise AssertionError("Encoded body was consumed")
+            yield b"1234"
+            yield b"5"
+            raise AssertionError("Read beyond the limit")
+
+        async def aclose(self):
+            closed.append(True)
+
+    def handler(request):
+        assert request.headers["accept-encoding"] == "identity"
+        headers = {"Retry-After": "60"}
+        if encoded:
+            headers["Content-Encoding"] = "gzip"
+        return httpx.Response(status, headers=headers, stream=Receipt())
+
+    monkeypatch.setattr(remote_client, "MAX_EVENT_RESPONSE_BYTES", 4)
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda **kwargs: constructor(transport=httpx.MockTransport(handler), **kwargs),
+    )
+    request = send_event("https://memory.test/mcp", TOKEN, {"event_id": "one"})
+    if status == 200:
+        with pytest.raises(ValueError, match="encoding" if encoded else "size limit"):
+            asyncio.run(request)
+    else:
+        with pytest.raises(RemoteStatusError) as caught:
+            asyncio.run(request)
+        assert caught.value.status_code == 429
+        assert caught.value.retry_after == 60
+    assert closed == [True]
+
+
+def test_mcp_encoding_policy_preserves_status():
+    """The SDK response hook rejects compression without losing authentication errors."""
+    for status, expected in [(200, ValueError), (403, RemoteStatusError)]:
+        response = HTTP.Response(status, headers={"Content-Encoding": "gzip"})
+        with pytest.raises(expected):
+            asyncio.run(remote_client._reject_unsafe_response(response))
+
+
+@pytest.mark.parametrize("cancel", [True, False])
+def test_event_deadline_closes_slow_receipt(monkeypatch, cancel):
+    """A stalled body cannot outlive the request budget even without a read timeout."""
+    constructor = httpx.AsyncClient
+    closed = []
+
+    class SlowReceipt(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            yield b"{"
+            if cancel:
+                raise asyncio.CancelledError
+            await asyncio.sleep(5)
+            raise AssertionError("Deadline was not enforced")
+
+        async def aclose(self):
+            closed.append(True)
+
+    def handler(request):
+        return httpx.Response(200, stream=SlowReceipt())
+
+    monkeypatch.setattr(remote_client, "REQUEST_TIMEOUT_SECONDS", 0.1)
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda **kwargs: constructor(transport=httpx.MockTransport(handler), **kwargs),
+    )
+    request = send_event("https://memory.test/mcp", TOKEN, {"event_id": "one"}, retry=cancel)
+    with pytest.raises(asyncio.CancelledError if cancel else TimeoutError) as caught:
+        asyncio.run(request)
+    if not cancel:
+        assert remote_error(caught.value)["reason"] == "timeout"
+        assert remote_error(caught.value)["retryable"] is True
+    assert closed == [True]

@@ -1,6 +1,6 @@
 # Security decision: SNYK-PYTHON-HTTPX-23352778 / CVE-2026-142228
 
-Status: **Runtime release BLOCKED** (rechecked 2026-12-10, Asia/Singapore)
+Status: **Runtime release BLOCKED** (rechecked 2026-12-16, Asia/Singapore)
 
 ## Advisory
 
@@ -83,10 +83,17 @@ decompression before materialization.
 | Component | File | Exposure notes |
 | --- | --- | --- |
 | Shared Client | `qdrant_memory/shared_client.py` | `trust_env=False`, `follow_redirects=False`, loopback only, `Accept-Encoding: identity`, body via bounded `iter_raw()`. **Mitigated** for this CVE on the Owner hop. |
-| Remote MCP / events | `qdrant_memory/remote_client.py` | `trust_env=False`, `follow_redirects=False`, TLS + operator CA. Still uses decoded JSON/MCP bodies. **Residual** if the Owner is malicious or compromised. |
-| Embedding HTTP | `qdrant_memory/embedding.py` | Default client construction does not pin `Accept-Encoding`; default `trust_env` remains True unless a caller supplies a hardened client. Non-loopback requires TLS. **Residual** vs embedding provider / env proxies. |
-| Owner LLM HTTP | `qdrant_memory/owner_llm.py` | `trust_env=False`, `follow_redirects=False`, TLS-validated URL. Uses `response.json()`. **Residual** vs configured LLM endpoint. |
+| Remote MCP / events | `qdrant_memory/remote_client.py` | TLS + operator CA, environment proxies and redirects disabled. Requests identity and rejects other encodings before the SDK reads the body. Lifecycle receipt and control JSON use raw reads capped at 8 MiB with a 30-second attempt deadline. The SDK manages its own stream size. |
+| Embedding HTTP | `qdrant_memory/embedding.py` | Requests identity and bounds raw JSON. Non-loopback requires TLS. The default client still honors proxy and CA environment settings. |
+| Owner LLM HTTP | `qdrant_memory/owner_llm.py` | Requests identity and bounds raw JSON. Environment proxies and redirects disabled. |
 | Local model download | `qdrant_memory/local_model.py` | Requests identity encoding, discards redirect bodies, and accepts only identity artifact bytes under the pinned size, SHA-256 and timeout. Encoded final responses fail closed, even from a proxy or CDN. Does not remediate the underlying dependency. |
+
+These measures describe development source following [66f4c67](https://github.com/cnkang/hermes-plugin-qdrant-memory/commit/66f4c674b8498def7bf765f6b53b80e6b86dcb44).
+Do not assume they apply to published Runtime 0.7.3.
+The [authenticated dependency check](https://github.com/cnkang/hermes-plugin-qdrant-memory/actions/runs/49515771680/job/152441906441) still found High severity on 0.29.0.
+Loopback evaluation scripts such as `scripts/evaluate_final_answers.py` can still
+decode responses. Host-managed HTTP clients and optional third-party model
+downloaders need independent checks.
 
 Shared Client's identity encoding + raw body cap is an upstream-supported style
 of mitigation for that one boundary. It does not clear the advisory for the
@@ -97,9 +104,8 @@ application-level encoding pins.
 
 1. **Upgrade to a verified fixed release** — preferred. **Not available yet.**
 2. **Upstream-supported mitigation** — keep `Accept-Encoding: identity` and
-   bounded raw reads on trusted boundaries; extend the same pattern to remote
-   Owner, embedding, and Owner LLM clients where functionally acceptable; set
-   `trust_env=False` on embedding clients for consistency.
+   bounded raw reads on trusted boundaries. Check proxy and custom CA requirements
+   before changing how embedding clients use the environment.
 3. **Implementation change** — replace or wrap httpx only if a fixed release
    remains unavailable past a maintainer deadline; high churn, not chosen now.
 4. **Time-bounded security exception** — **not recommended now**. An exception
@@ -134,8 +140,8 @@ Recommended interim engineering (does **not** by itself clear the blocker):
 1. Watch encode/httpx for the first release that merges the decoder bounds.
 2. Add regressions that Shared Client still forces identity encoding and that
    remote clients keep `trust_env=False` and `follow_redirects=False`.
-3. Reassess whether remote/embedding/Owner LLM clients should also send
-   `Accept-Encoding: identity` without breaking MCP or provider behavior.
+3. Verify that configured proxies and providers honor identity requests on
+   MCP, lifecycle, embedding and Owner LLM paths.
 4. Keep the model download’s raw/identity, HTTPS, deadline, and hash checks; other HTTP paths remain independently in scope.
 
 ## Residual risks
