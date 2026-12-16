@@ -212,6 +212,10 @@ It requires successful lint, tests, MCP protocol coverage, Codex Windows securit
 host pin compatibility, dependency lock, workflow security, secret scanning and,
 on pull requests, dependency review. It requires SonarCloud on trusted trees and
 requires the Snyk jobs on `main`.
+MCP protocol coverage runs the minimum qualified MCP SDK 2.x (`mcp==2.3.0`) and
+the qualified `mcp>=2.3,<3` endpoint in isolated environments; standalone
+compatibility covers SDK 2.x only. Legacy MCP wire-protocol handshakes remain in
+the standalone and remote gateway acceptance suites without installing SDK 1.x.
 [GitHub permits a merge when a required job skips execution](https://docs.github.com/en/pull-requests/reference/status-checks).
 The gate uses `always()` and reads `toJSON(needs)` through `scripts/ci_gate.py`.
 It accepts a skip only for a named credential-gated job in the one context that

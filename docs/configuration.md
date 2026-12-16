@@ -12,6 +12,15 @@ Before upgrade, configure a trusted TLS proxy and use its HTTPS URL. For a servi
 on the same host, a loopback HTTP URL is also supported. Keep the embedding model
 and dimensions unchanged. Do not disable certificate checks.
 
+Runtime 0.8.0 development moves first-party HTTP calls to `httpx2`. The
+embedding provider keeps proxy and custom CA environment support
+(`HTTPS_PROXY`, `NO_PROXY`, `SSL_CERT_FILE`, `SSL_CERT_DIR`); Shared Client,
+Owner LLM and remote MCP clients keep environment proxies and redirects
+disabled. The official Qdrant REST client requests identity encoding and rejects
+non-identity responses through its public headers/event-hook options. The
+remaining `httpx` dependency in Qdrant Client still blocks release; see the
+[dependency decision](design/httpx-snyk-23352778-decision.md).
+
 The additive host-independent CLI and MCP interface is documented in
 [standalone setup](standalone.md), including its separate profile, operator-secret
 resolution, fixed scope and no-Hermes acceptance requirements.

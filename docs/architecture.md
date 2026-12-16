@@ -186,8 +186,13 @@ deletion/recreation is recoverable rather than atomic.
 
 This Runtime supports dense retrieval only. Sparse/hybrid retrieval, reranking and recency
 weighting are future work. Host embedding inheritance is feature-detected and requires
-an explicit fallback. The minimum supported Hermes release is v0.21.5 (v2026.9.24).
-Earlier tags lack required authoritative builtin replacement metadata. Live Server REST/gRPC
+an explicit fallback. The 0.7.3 release line's minimum supported Hermes release is v0.21.5
+(v2026.9.24). Earlier tags lack required authoritative builtin replacement metadata.
+Unreleased Runtime 0.8.0 development additionally requires a Hermes host whose
+`httpx2` pin satisfies `>=2.18.1`; until upstream Hermes carries that repin
+([draft PR](https://github.com/NousResearch/hermes-agent/pull/170936)), host
+co-resolution is blocked. See the
+[dependency decision](design/httpx-snyk-23352778-decision.md). Live Server REST/gRPC
 tests and optional authenticated Cloud tests remain separate validation lanes.
 Required compatibility CI validates the minimum supported release and the latest
 Hermes `main`, recording the checked-out `main` SHA in each run summary. The

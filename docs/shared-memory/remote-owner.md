@@ -332,12 +332,14 @@ qdrant-memory remote-call --url https://memory.example.com/mcp \
 
 ## Compatibility, backup and rollback
 
-Local evidence covers Python 3.14 + MCP SDK 1.30.0 and Python 3.11 + SDK 2.3.0.
-The official manager handles transport negotiation, including legacy initialized
-2025-11-25 requests. Real SDK 1.x and 2.x HTTPS clients are separately tested.
-Exhaustive mixed-SDK/Host interoperability and OAuth Host modes are not claimed.
-The code retains SDK 1.x decorator and SDK 2.x constructor APIs. Only the remote
-bridge switches between SDK-required httpx and httpx2 client types.
+Historical local evidence covered Python 3.14 + MCP SDK 1.30.0 and Python 3.11 + SDK 2.3.0;
+published Runtime 0.7.3 retains that compatibility statement.
+Runtime 0.8.0 development removes the SDK 1.x runtime branch and uses SDK 2.x
+only. The official manager still handles transport negotiation, including
+legacy initialized 2025-11-25 requests and modern 2026-07-28 negotiation. Real
+SDK 2.x HTTPS clients are separately tested. Exhaustive mixed-SDK/Host
+interoperability and OAuth Host modes are not claimed. The remote bridge always
+uses the SDK 2.x `httpx2` client type.
 
 Before upgrading, stop the single Owner and drain requests. Then take a
 consistent backup. Include the Qdrant destination, the authoritative Ledger with

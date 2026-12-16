@@ -15,8 +15,11 @@ explicit memory operations.
 | `qdrant_memory_delete` | exact `id` | Delete a memory after checking its existing scope. |
 
 The server supports MCP initialization, tool discovery and tool calls through
-the official Python SDK over local **stdio**. Both SDK 1.x (>=1.30) and 2.x are
-supported and tested independently. Tools use the same store, embedding
+the official Python SDK over local **stdio**. Runtime 0.7.3 declares the
+SDK 1.x/2.x range (`mcp>=1.30,<3`). The unreleased Runtime 0.8.0 development
+line requires Python SDK 2.x (`mcp>=2.3,<3`) and removes SDK 1.x production
+code; legacy MCP protocol clients remain supported via SDK 2.x negotiation.
+Tools use the same store, embedding
 pipeline, ledger, retry/recovery rules and writer lease as the Hermes plugin.
 Only these four tools are advertised. No resources or prompts are advertised.
 Maintenance, export, migration, reset and bulk deletion remain operator CLI
@@ -24,6 +27,22 @@ operations. This private adapter has no HTTP/SSE listener. Runtime 0.4.0 also
 offers a separate, opt-in authenticated loopback owner and stdio bridge. See
 [shared memory](shared-memory/README.md). Do not expose that owner through a
 public proxy.
+
+## Python SDK and protocol compatibility
+
+| Version | Python MCP SDK policy | MCP protocol support |
+| --- | --- | --- |
+| Published Runtime 0.7.3 | `mcp>=1.30,<3` (SDK 1.x and 2.x accepted) | Legacy and modern negotiation as recorded for 0.7.3 |
+| Runtime 0.8.0 and later (unpublished target) | `mcp>=2.3,<3` only; SDK 1.x production branches removed | Legacy protocol clients (for example `2025-11-25` initialize) and modern SDK 2.x clients (`2026-07-28`) |
+| Published MCP distribution 0.3.7 | Pins Runtime 0.7.3 and keeps its historical dependency statement | Unchanged |
+
+The Python SDK version is separate from the MCP wire protocol version, the MCP
+client application version and the Qdrant Memory package version. Stopping
+SDK 1.x support does not stop supporting older MCP protocol clients: SDK 2.x
+servers must pass the legacy interoperability acceptance gate before a
+release. Developers embedding the Python SDK 1.x client library should upgrade
+to SDK 2.x or run this server in an isolated MCP server environment. Do not
+treat the unpublished 0.8.0 range as a PyPI installation option.
 
 Every tool string is limited to 65,536 UTF-8 bytes before normalization, hashing,
 embedding or storage, across native, standalone and shared entry points. This

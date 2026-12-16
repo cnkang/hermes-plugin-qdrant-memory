@@ -21,9 +21,14 @@ python3 -m venv .venv
 .venv/bin/qdrant-memory --help
 ```
 
-`mcp` is an optional extra using the official Python MCP SDK (`>=1.30,<3`). The
+`mcp` is an optional extra using the official Python MCP SDK. Published Runtime
+0.7.3 declares `mcp>=1.30,<3`; the unreleased Runtime 0.8.0 development line
+requires `mcp>=2.3,<3` and drops Python SDK 1.x runtime support while keeping
+legacy MCP protocol clients connectable through SDK 2.x negotiation. The
 ordinary CLI needs only the base dependencies. Installation is an operator
 action. Loading a skill does not install the runtime or alter host settings.
+See [MCP compatibility](mcp.md#python-sdk-and-protocol-compatibility) for the
+version policy.
 
 ## Profile configuration
 
