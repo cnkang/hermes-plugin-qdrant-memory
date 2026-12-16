@@ -25,7 +25,7 @@ def test_remote_backend_client_contract(mode, url, monkeypatch):
         api_key="sentinel",
         timeout=5,
         prefer_grpc=True,
-        headers={"Accept-Encoding": "identity"},
+        headers={"accept-encoding": "identity"},
         event_hooks={"response": [_reject_encoded_rest_response]},
     )
 

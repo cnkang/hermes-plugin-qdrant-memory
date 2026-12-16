@@ -20,7 +20,10 @@ def test_only_the_qdrant_boundary_imports_legacy_httpx():
     """Production modules must not keep first-party HTTPX 0.x imports."""
     offenders = {}
     for path in (ROOT / "qdrant_memory").glob("*.py"):
-        if re.search(r"(?m)^\s*(?:import httpx\b|from httpx\b)", path.read_text()):
+        if re.search(
+            r"(?m)^\s*(?:import httpx\b|from httpx\b)",
+            path.read_text(encoding="utf-8"),
+        ):
             offenders[path.name] = True
     assert set(offenders) <= {"retry.py"}
 
@@ -113,7 +116,7 @@ def test_remote_qdrant_client_requests_identity_and_rejects_gzip():
         url=f"http://127.0.0.1:{server.server_port}",
         timeout=5,
         check_compatibility=False,
-        headers={"Accept-Encoding": "identity"},
+        headers={"accept-encoding": "identity"},
         event_hooks={"response": [_reject_encoded_rest_response]},
     )
     try:

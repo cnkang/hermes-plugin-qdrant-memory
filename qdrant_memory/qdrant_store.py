@@ -62,7 +62,7 @@ def build_client(cfg):
         api_key=q["api_key"],
         timeout=q["timeout_seconds"],
         prefer_grpc=q["prefer_grpc"],
-        headers={"Accept-Encoding": "identity"},
+        headers={"accept-encoding": "identity"},
         event_hooks={"response": [_reject_encoded_rest_response]},
     )
 
