@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import platform
 import random
 import resource
@@ -152,7 +153,7 @@ def _qdrant_workload(
         hits += len(response.points)
     query_time = time.perf_counter() - started
     client.close()
-    assert hits == queries * 5
+    assert hits == queries * min(5, len(records))
     return {"qdrant_upsert_seconds": upsert, "qdrant_query_seconds": query_time}, {
         "points": len(points),
         "queries": queries,
@@ -237,6 +238,8 @@ def run_benchmark(
 ) -> dict[str, object]:
     """Collect startup and workload samples from one interpreter."""
     script_path = str(Path(__file__).resolve())
+    if ("/" in python or os.sep in python) and not os.path.isabs(python):
+        python = os.path.abspath(python)
     with tempfile.TemporaryDirectory(prefix="qdrant-interpreter-benchmark-") as workdir:
         startup = {
             "interpreter_baseline_seconds": _run_timed([python, "-c", "pass"], workdir, runs),
@@ -298,12 +301,13 @@ def run_benchmark(
             [
                 python,
                 "-c",
-                "import importlib.metadata as m, json; "
-                "versions={d.metadata['Name'].lower(): d.version for d in m.distributions() "
+                "import importlib.metadata as m, json, re; "
+                "norm=lambda n: re.sub(r'[-_.]+', '-', n).lower(); "
+                "versions={norm(d.metadata['Name']): d.version for d in m.distributions() "
                 "if d.metadata.get('Name')}; "
                 "names=['hermes-plugin-qdrant-memory','qdrant-client','pydantic','pydantic-core',"
                 "'numpy','mcp','httpx','portalocker','jsonschema']; "
-                "print(json.dumps({name: versions[name] for name in names if name in versions}))",
+                "print(json.dumps({name: versions[norm(name)] for name in names if norm(name) in versions}))",
             ],
             cwd=workdir,
             capture_output=True,
