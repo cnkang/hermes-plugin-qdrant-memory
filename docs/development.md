@@ -45,8 +45,7 @@ their shared test container. Supply `--qdrant-test-url` and `--qdrant-test-conta
 after the runner's explicit `--`. The host runner clears arbitrary environment
 variables. The required CI host matrix validates the minimum supported release and
 the latest Hermes `main` (each run records the moving ref's checked-out SHA).
-Linux/macOS/Windows compatibility has a separate six-job matrix. See
-[CI services](ci.md).
+Linux compatibility runs the Python 3.11 baseline and Windows keeps its native security lane; macOS native jobs are risk-based and run only for native-sensitive changes, with full qualification on main/manual dispatch. See [CI services](ci.md) and [Python 3.15 qualification](python-315.md).
 
 ## Independent modern stdio MCP acceptance
 

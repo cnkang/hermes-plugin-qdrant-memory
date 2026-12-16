@@ -1,0 +1,190 @@
+{
+  "dataset": {
+    "memories": 500,
+    "queries": 16,
+    "sha256": "b27f3aa8c740726b3b7f5b8408c194d4b3c677daedcbafd05f466af1c0f6d367",
+    "version": "synthetic-multilingual-memories-v1"
+  },
+  "dependencies": {
+    "hermes-plugin-qdrant-memory": "0.7.3",
+    "httpx": "0.29.0",
+    "jsonschema": "4.26.0",
+    "numpy": "2.4.6",
+    "portalocker": "3.2.0",
+    "pydantic": "2.14.4",
+    "pydantic-core": "2.50.5",
+    "qdrant-client": "1.20.1"
+  },
+  "interpreter": {
+    "full": "3.11.15 (main, Jun 11 2026, 04:04:09) [Clang 22.1.3 ]",
+    "gil_disabled": false,
+    "implementation": "CPython",
+    "jit_available": false,
+    "jit_enabled": false,
+    "machine": "arm64",
+    "platform": "darwin",
+    "version": "3.11.15"
+  },
+  "machine": "arm64",
+  "measured_at": "2026-12-16T10:36:55.017167+00:00",
+  "platform": "macOS-27.3-arm64-arm-64bit-Mach-O",
+  "python_executable": "/Users/liukang/.hermes/cache/scratch/bench311/bin/python",
+  "runs": 5,
+  "schema": "qdrant-interpreter-benchmark-v1",
+  "seed": 42,
+  "startup": {
+    "cli_help_seconds": {
+      "samples": [
+        0.068368,
+        0.036899,
+        0.03582,
+        0.03725,
+        0.036402
+      ],
+      "summary": {
+        "max": 0.068368,
+        "median": 0.036899,
+        "min": 0.03582,
+        "p95": 0.068368
+      }
+    },
+    "core_import_seconds": {
+      "samples": [
+        0.021004,
+        0.017951,
+        0.018434,
+        0.043234,
+        0.018549
+      ],
+      "summary": {
+        "max": 0.043234,
+        "median": 0.018549,
+        "min": 0.017951,
+        "p95": 0.043234
+      }
+    },
+    "interpreter_baseline_seconds": {
+      "samples": [
+        0.068202,
+        0.017586,
+        0.019922,
+        0.033163,
+        0.018395
+      ],
+      "summary": {
+        "max": 0.068202,
+        "median": 0.019922,
+        "min": 0.017586,
+        "p95": 0.068202
+      }
+    }
+  },
+  "workload": {
+    "json_decode_seconds": {
+      "samples": [
+        0.000823,
+        0.00062,
+        0.000532,
+        0.000544,
+        0.000489
+      ],
+      "summary": {
+        "max": 0.000823,
+        "median": 0.000544,
+        "min": 0.000489,
+        "p95": 0.000823
+      }
+    },
+    "json_encode_seconds": {
+      "samples": [
+        0.000795,
+        0.000766,
+        0.000715,
+        0.000729,
+        0.000686
+      ],
+      "summary": {
+        "max": 0.000795,
+        "median": 0.000729,
+        "min": 0.000686,
+        "p95": 0.000795
+      }
+    },
+    "qdrant_query_seconds": {
+      "samples": [
+        0.002764,
+        0.001346,
+        0.001518,
+        0.001489,
+        0.001282
+      ],
+      "summary": {
+        "max": 0.002764,
+        "median": 0.001489,
+        "min": 0.001282,
+        "p95": 0.002764
+      }
+    },
+    "qdrant_upsert_seconds": {
+      "samples": [
+        0.005756,
+        0.005803,
+        0.005783,
+        0.006596,
+        0.005695
+      ],
+      "summary": {
+        "max": 0.006596,
+        "median": 0.005783,
+        "min": 0.005695,
+        "p95": 0.006596
+      }
+    },
+    "text_scan_seconds": {
+      "samples": [
+        0.001232,
+        0.001334,
+        0.00116,
+        0.00117,
+        0.001213
+      ],
+      "summary": {
+        "max": 0.001334,
+        "median": 0.001213,
+        "min": 0.00116,
+        "p95": 0.001334
+      }
+    },
+    "workload_seconds": {
+      "samples": [
+        0.453959,
+        0.260037,
+        0.261648,
+        0.250505,
+        0.263983
+      ],
+      "summary": {
+        "max": 0.453959,
+        "median": 0.261648,
+        "min": 0.250505,
+        "p95": 0.453959
+      }
+    }
+  },
+  "workload_metadata": {
+    "details": {
+      "qdrant": {
+        "hits": 80,
+        "points": 500,
+        "queries": 16
+      },
+      "vocabulary": 546
+    },
+    "gil_disabled": false,
+    "jit_available": false,
+    "jit_enabled": false,
+    "rss_after_mib": 84.62,
+    "rss_before_mib": 21.09,
+    "threads": 1
+  }
+}

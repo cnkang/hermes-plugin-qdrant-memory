@@ -1,0 +1,190 @@
+{
+  "dataset": {
+    "memories": 500,
+    "queries": 16,
+    "sha256": "b27f3aa8c740726b3b7f5b8408c194d4b3c677daedcbafd05f466af1c0f6d367",
+    "version": "synthetic-multilingual-memories-v1"
+  },
+  "dependencies": {
+    "hermes-plugin-qdrant-memory": "0.7.3",
+    "httpx": "0.29.0",
+    "jsonschema": "4.26.0",
+    "numpy": "2.5.5",
+    "portalocker": "3.2.0",
+    "pydantic": "2.14.4",
+    "pydantic-core": "2.50.5",
+    "qdrant-client": "1.20.1"
+  },
+  "interpreter": {
+    "full": "3.14.11 (main, Dec  8 2026, 12:24:15) [Clang 21.0.0 (clang-2100.4.1.1)]",
+    "gil_disabled": false,
+    "implementation": "CPython",
+    "jit_available": false,
+    "jit_enabled": false,
+    "machine": "arm64",
+    "platform": "darwin",
+    "version": "3.14.11"
+  },
+  "machine": "arm64",
+  "measured_at": "2026-12-16T10:36:58.199224+00:00",
+  "platform": "macOS-27.3-arm64-arm-64bit-Mach-O",
+  "python_executable": "/Users/liukang/.hermes/cache/scratch/bench314/bin/python",
+  "runs": 5,
+  "schema": "qdrant-interpreter-benchmark-v1",
+  "seed": 42,
+  "startup": {
+    "cli_help_seconds": {
+      "samples": [
+        0.202814,
+        0.060322,
+        0.056503,
+        0.062193,
+        0.052497
+      ],
+      "summary": {
+        "max": 0.202814,
+        "median": 0.060322,
+        "min": 0.052497,
+        "p95": 0.202814
+      }
+    },
+    "core_import_seconds": {
+      "samples": [
+        0.031004,
+        0.026018,
+        0.027311,
+        0.023645,
+        0.022332
+      ],
+      "summary": {
+        "max": 0.031004,
+        "median": 0.026018,
+        "min": 0.022332,
+        "p95": 0.031004
+      }
+    },
+    "interpreter_baseline_seconds": {
+      "samples": [
+        0.083056,
+        0.021975,
+        0.021089,
+        0.021922,
+        0.021634
+      ],
+      "summary": {
+        "max": 0.083056,
+        "median": 0.021922,
+        "min": 0.021089,
+        "p95": 0.083056
+      }
+    }
+  },
+  "workload": {
+    "json_decode_seconds": {
+      "samples": [
+        0.000729,
+        0.00074,
+        0.00071,
+        0.000695,
+        0.000716
+      ],
+      "summary": {
+        "max": 0.00074,
+        "median": 0.000716,
+        "min": 0.000695,
+        "p95": 0.00074
+      }
+    },
+    "json_encode_seconds": {
+      "samples": [
+        0.000676,
+        0.000704,
+        0.000683,
+        0.000674,
+        0.000673
+      ],
+      "summary": {
+        "max": 0.000704,
+        "median": 0.000676,
+        "min": 0.000673,
+        "p95": 0.000704
+      }
+    },
+    "qdrant_query_seconds": {
+      "samples": [
+        0.002546,
+        0.001156,
+        0.001239,
+        0.001164,
+        0.001235
+      ],
+      "summary": {
+        "max": 0.002546,
+        "median": 0.001235,
+        "min": 0.001156,
+        "p95": 0.002546
+      }
+    },
+    "qdrant_upsert_seconds": {
+      "samples": [
+        0.006112,
+        0.005665,
+        0.005665,
+        0.005705,
+        0.005858
+      ],
+      "summary": {
+        "max": 0.006112,
+        "median": 0.005705,
+        "min": 0.005665,
+        "p95": 0.006112
+      }
+    },
+    "text_scan_seconds": {
+      "samples": [
+        0.001391,
+        0.001368,
+        0.001363,
+        0.001368,
+        0.001365
+      ],
+      "summary": {
+        "max": 0.001391,
+        "median": 0.001368,
+        "min": 0.001363,
+        "p95": 0.001391
+      }
+    },
+    "workload_seconds": {
+      "samples": [
+        0.532586,
+        0.257614,
+        0.263034,
+        0.25966,
+        0.301091
+      ],
+      "summary": {
+        "max": 0.532586,
+        "median": 0.263034,
+        "min": 0.257614,
+        "p95": 0.532586
+      }
+    }
+  },
+  "workload_metadata": {
+    "details": {
+      "qdrant": {
+        "hits": 80,
+        "points": 500,
+        "queries": 16
+      },
+      "vocabulary": 546
+    },
+    "gil_disabled": false,
+    "jit_available": false,
+    "jit_enabled": false,
+    "rss_after_mib": 91.47,
+    "rss_before_mib": 24.36,
+    "threads": 1
+  }
+}

@@ -26,7 +26,7 @@ For standalone changes, install the reviewed checkout with `python -m pip instal
 '.[mcp]' pytest` in an isolated environment and run
 `python -m pytest -q tests/standalone`. This acceptance suite needs no Hermes
 checkout or live model. It uses real embedded storage and a localhost fixture.
-The standalone CI matrix requires Linux/macOS/Windows on Python 3.11 and 3.14.
+The standalone CI matrix requires Linux and Windows Python 3.11/3.15 plus a representative macOS Python 3.15 job.
 
 ## Checks that must pass
 
@@ -39,7 +39,7 @@ Every pull request must pass the same gates CI enforces:
 ```
 
 - Ruff lint and formatting.
-- The canonical Hermes test runner on Python 3.11 and 3.14 (CI runs the minimum
+- The canonical Hermes test runner on Python 3.11 host contracts (CI runs the minimum
   supported release and the latest Hermes `main`. Locally one host is enough).
 - Pull requests require SonarCloud, Snyk Code and the required security-scan
   gate. The credential-free dependency-lock policy also runs on each PR. The

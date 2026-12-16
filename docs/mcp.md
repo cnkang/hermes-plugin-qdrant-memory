@@ -106,8 +106,9 @@ See [Native Owner setup](shared-memory/remote-owner.md#native-hermes-owner).
 ## Evidence and limits
 
 The [validation record](validation.md#source-preview-validation-2026-10-12)
-links the tested source revision. It records 27 standalone contracts across
-Linux, macOS and Windows with Python 3.11/3.14. The contracts include real CLI
+links the tested source revision. It recorded 27 standalone contracts across
+Linux, macOS and Windows with Python 3.11/3.14. The current Linux-first CI adds
+Linux Python 3.15 and a representative macOS Python 3.15 job. The contracts include real CLI
 subprocesses and official MCP clients. The companion skill also has isolated local Codex CLI, OpenCode
 and Pi integration checks and shared/private scope E2E.
 
