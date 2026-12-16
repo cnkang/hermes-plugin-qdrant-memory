@@ -1,6 +1,7 @@
 """Qdrant named-vector storage with mandatory scope filters and pipeline identity."""
 
 import logging
+import re
 import time
 from importlib.metadata import version
 from threading import BoundedSemaphore, Thread
@@ -68,7 +69,12 @@ def _start_qdrant_version_probe(client):
             from qdrant_client.common.version_check import is_compatible
 
             server_version = client.http.service_api.root().version
-            if not is_compatible(version("qdrant-client"), server_version):
+            # The SDK may debug-log invalid version strings. Supply only the
+            # numeric major/minor values it compares.
+            server_series = re.match(r"([0-9]{1,8}\.[0-9]{1,8})(?:\.|$)", server_version)
+            if not server_series:
+                raise ValueError("Qdrant version is invalid")
+            if not is_compatible(version("qdrant-client"), server_series[1]):
                 LOG.warning("Qdrant client and server versions may be incompatible")
         except Exception:
             LOG.warning("Unable to check Qdrant client-server compatibility")
