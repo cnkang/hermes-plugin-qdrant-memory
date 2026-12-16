@@ -369,14 +369,14 @@ def test_client_parses_bytes_and_guards_the_error_envelope(monkeypatch):
             return FakeStream(self._body)
 
     monkeypatch.setattr(
-        client.httpx2, "Client", lambda **kwargs: FakeClient(b'{"error": "not-a-dict"}')
+        client.httpx, "Client", lambda **kwargs: FakeClient(b'{"error": "not-a-dict"}')
     )
     assert client.call(SHARED_URL, "t" * 40, "qdrant_memory_search", {"query": "q"}) == {
         "error": {"type": "SharedClientError", "retryable": False}
     }
 
     for body in (b"not-json", b"[" * 5000 + b"]" * 5000):
-        monkeypatch.setattr(client.httpx2, "Client", lambda **kwargs: FakeClient(body))
+        monkeypatch.setattr(client.httpx, "Client", lambda **kwargs: FakeClient(body))
         # Python versions with an iterative JSON decoder can parse the nested
         # array; it must still fail the object-envelope contract.
         with pytest.raises(
@@ -384,6 +384,6 @@ def test_client_parses_bytes_and_guards_the_error_envelope(monkeypatch):
         ):
             client.call(SHARED_URL, "t" * 40, "qdrant_memory_search", {"query": "q"})
 
-    monkeypatch.setattr(client.httpx2, "Client", lambda **kwargs: FakeClient(b"[1, 2]"))
+    monkeypatch.setattr(client.httpx, "Client", lambda **kwargs: FakeClient(b"[1, 2]"))
     with pytest.raises(ValueError, match="not a JSON object"):
         client.call(SHARED_URL, "t" * 40, "qdrant_memory_search", {"query": "q"})

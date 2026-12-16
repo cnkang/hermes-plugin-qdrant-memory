@@ -1,19 +1,6 @@
 # Changelog
 
 ## Unreleased
-- Migrate first-party HTTP clients from `httpx` to Pydantic-maintained `httpx2`
-  (`httpx2>=2.18.1,<3`) and require MCP Python SDK 2.x (`mcp>=2.3,<3`). Remove
-  MCP SDK 1.x production compatibility branches and SDK 1.x CI lanes while
-  retaining legacy MCP protocol negotiation (`2025-11-25` handshakes) and
-  modern SDK 2.x (`2026-07-28`) clients. The Qdrant REST client boundary
-  requests identity encoding and rejects non-identity responses through
-  official client options. Runtime 0.8.0 is not published. Releases remain
-  blocked while `qdrant-client==1.20.1` still resolves affected `httpx`, and
-  Hermes hosts pinned to `httpx2==2.15.1` require the upstream repin in
-  https://github.com/NousResearch/hermes-agent/pull/170936. Published Runtime
-  0.7.3 and MCP 0.3.7 keep their historical dependency and compatibility
-  statements.
-
 - State the DSH support policy in the README and shared-memory guide: only
   DSH `0.3.0-rc.2`, the latest published 0.3.0 prerelease, is supported.
   DSH 0.2.x and earlier 0.3.0 prereleases are not. No Runtime code changes.

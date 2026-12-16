@@ -43,7 +43,7 @@ class HTTPEmbeddingProvider:
 
     def __init__(self, cfg, client=None, *, secret_reader=None):
         """Bind the pipeline identity and create or accept an owned HTTP client."""
-        import httpx2
+        import httpx
 
         reader = secret if secret_reader is None else secret_reader
         key = cfg.get("api_key") or reader(cfg.get("api_key_env", "EMBEDDING_API_KEY"))
@@ -53,7 +53,7 @@ class HTTPEmbeddingProvider:
         self.cfg = cfg
         self.dimensions = int(cfg["dimensions"])
         self.fingerprint = fingerprint(cfg)
-        self.client = client or httpx2.Client(
+        self.client = client or httpx.Client(
             timeout=cfg["timeout_seconds"],
             headers={"Authorization": f"Bearer {key}"} if key else {},
         )

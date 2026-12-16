@@ -22,7 +22,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import anyio
-import httpx2
+import httpx
 import uvicorn
 
 from qdrant_memory.config import DEFAULTS, embedding_config, merge
@@ -631,7 +631,7 @@ def main():
             remote = OPENROUTER.OpenRouterSession(profile)
             remote.preflight()
         if profile["local_models"]:
-            with httpx2.Client(trust_env=False, timeout=5) as http:
+            with httpx.Client(trust_env=False, timeout=5) as http:
                 models = http.get(profile["ollama_url"] + "/api/tags").json()["models"]
             report["models"] = select_installed_models(profile, models)
         report["generation_route"] = profile["llm"]["model"]

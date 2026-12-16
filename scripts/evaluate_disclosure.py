@@ -6,7 +6,7 @@ import math
 import sys
 from pathlib import Path
 
-import httpx2
+import httpx
 from evaluate_final_answers import MODEL, OPTIONS, ask, contexts, grade, model_identity, parse_json
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -83,7 +83,7 @@ def main():
     validate_baseline(baseline, dataset["queries"])
     modes = ["compact", "expand", "adaptive"]
     cases = []
-    with httpx2.Client(base_url="http://127.0.0.1:11434", trust_env=False, timeout=120) as client:
+    with httpx.Client(base_url="http://127.0.0.1:11434", trust_env=False, timeout=120) as client:
         if model_identity(client) != (baseline["digest"], baseline["ollama"]):
             raise ValueError("Baseline generation environment mismatch")
         for i, (query, memories) in enumerate(zip(dataset["queries"], rows, strict=True)):
@@ -93,7 +93,7 @@ def main():
                 try:
                     result = ask(client, query["query"], delivered)
                     case.update(result, correct=grade(result["final"], query["expected"]))
-                except (httpx2.HTTPError, ValueError, TypeError, KeyError) as exc:
+                except (httpx.HTTPError, ValueError, TypeError, KeyError) as exc:
                     case.update(error=type(exc).__name__, correct=False)
                 cases.append(case)
     report = {

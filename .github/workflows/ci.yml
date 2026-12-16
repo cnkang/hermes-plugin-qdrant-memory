@@ -288,7 +288,7 @@ jobs:
           if-no-files-found: error
 
   mcp-coverage:
-    name: MCP SDK 2.x protocol coverage
+    name: MCP SDK 1.x and 2.x protocol coverage
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -305,28 +305,27 @@ jobs:
           repository: NousResearch/hermes-agent
           ref: 4787e4d56fc8d9265d4c7d3c0fe5accee86b4078
           path: .pm-host
-      - name: Collect supported SDK 2.x range endpoints in isolated environments
+      - name: Collect both SDK branches in isolated environments
         working-directory: .pm-host
         env:
           HERMES_HOME: ${{ runner.temp }}/mcp-coverage-home
           HERMES_RUNTIME_DIR: ${{ runner.temp }}/mcp-coverage-runtime
         run: |
-          index=0
-          for sdk in 'mcp==2.3.0' 'mcp>=2.3,<3'; do
-            python -m pm.build_env --python "$(python -c 'import sys; print(sys.executable)')" --out "$RUNNER_TEMP/mcp-coverage-$index" \
+          for sdk in 1 2; do
+            upper=$((sdk + 1))
+            python -m pm.build_env --python "$(python -c 'import sys; print(sys.executable)')" --out "$RUNNER_TEMP/mcp-coverage-$sdk" \
               --requirement "hermes-plugin-qdrant-memory[remote] @ file://$GITHUB_WORKSPACE" \
-              --requirement "$sdk" \
+              --requirement "mcp>=$sdk,<$upper" \
               --requirement 'pytest>=8,<10' --requirement 'pytest-cov>=6,<8'
-            python "$GITHUB_WORKSPACE/scripts/verify_ci_python.py" --expected 3.14 --environment "$RUNNER_TEMP/mcp-coverage-$index" --require-distribution
+            python "$GITHUB_WORKSPACE/scripts/verify_ci_python.py" --expected 3.14 --environment "$RUNNER_TEMP/mcp-coverage-$sdk" --require-distribution
             cd "$GITHUB_WORKSPACE"
             COVERAGE_FILE="$GITHUB_WORKSPACE/.coverage-mcp" \
-              "$RUNNER_TEMP/mcp-coverage-$index/bin/python" -m pytest -q tests/standalone \
+              "$RUNNER_TEMP/mcp-coverage-$sdk/bin/python" -m pytest -q tests/standalone \
               --cov=qdrant_memory --cov-report= --cov-append
             cd .pm-host
-            index=$((index + 1))
           done
           cd "$GITHUB_WORKSPACE"
-          "$RUNNER_TEMP/mcp-coverage-0/bin/python" -m coverage xml \
+          "$RUNNER_TEMP/mcp-coverage-2/bin/python" -m coverage xml \
             --data-file=.coverage-mcp -o coverage-mcp.xml
       - name: Save MCP protocol coverage for SonarCloud
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

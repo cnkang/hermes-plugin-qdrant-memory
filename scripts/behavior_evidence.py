@@ -546,6 +546,7 @@ def audited_mcp(destination, trace):
     """Wrap the real SDK server and record its catalogue and dispatch boundaries."""
     import anyio
     from mcp.server.stdio import stdio_server
+    from mcp.types import ListToolsRequest
 
     from qdrant_memory.mcp_server import create_server
 
@@ -563,13 +564,26 @@ def audited_mcp(destination, trace):
             record(audit_dispatch(name, arguments))
             return call_tool(runtime, name, arguments)
 
-        # SDK 2.x calls the catalogue directly for a protocol request instead
-        # of refreshing a tool cache before every request.
+        # SDK 1.x refreshes its tool cache by invoking the request handler with
+        # None. SDK 2.x calls the catalogue directly only for a protocol request.
+        from mcp.server import Server
+
+        sdk1 = hasattr(Server, "list_tools")
         server = create_server(
             runtime,
-            tool_schemas=lambda: record_catalogue(schemas()),
+            tool_schemas=schemas if sdk1 else lambda: record_catalogue(schemas()),
             invoke_tool=invoke,
         )
+        if sdk1:
+            list_tools = server.request_handlers[ListToolsRequest]
+
+            async def observe_list(request):
+                result = await list_tools(request)
+                if request is not None:
+                    record_catalogue(schemas())
+                return result
+
+            server.request_handlers[ListToolsRequest] = observe_list
 
         async def run():
             async with stdio_server() as (read, write):

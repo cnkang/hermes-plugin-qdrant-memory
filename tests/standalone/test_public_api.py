@@ -210,7 +210,7 @@ def test_official_inprocess_client_scoped_tools_and_path_denial(profile):
 
     @asynccontextmanager
     async def connected_client(server):
-        """Run both real SDK loops using the SDK memory transport."""
+        """Run both real SDK loops using the memory transport shared by 1.x and 2.x."""
         async with create_client_server_memory_streams() as (client_streams, server_streams):
             async with anyio.create_task_group() as tasks:
                 tasks.start_soon(

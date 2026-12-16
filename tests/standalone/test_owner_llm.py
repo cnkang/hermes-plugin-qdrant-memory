@@ -2,7 +2,7 @@
 
 import json
 
-import httpx2
+import httpx
 import pytest
 
 from qdrant_memory.config import validate_url
@@ -52,9 +52,9 @@ def test_json_object_mode_enforces_the_same_local_schema(value, valid):
         body = json.loads(request.content)
         assert body["response_format"] == {"type": "json_object"}
         assert '"additionalProperties": false' in body["messages"][0]["content"]
-        return httpx2.Response(200, json={"choices": [{"message": {"content": json.dumps(value)}}]})
+        return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(value)}}]})
 
-    llm.client = httpx2.Client(transport=httpx2.MockTransport(complete))
+    llm.client = httpx.Client(transport=httpx.MockTransport(complete))
     schema = {
         "type": "object",
         "properties": {"ready": {"type": "boolean"}},
@@ -94,9 +94,9 @@ def test_json_object_mode_preserves_nested_numeric_bounds(importance):
     value = {
         "memories": [{"text": "synthetic", "category": ["preference"], "importance": importance}]
     }
-    llm.client = httpx2.Client(
-        transport=httpx2.MockTransport(
-            lambda request: httpx2.Response(
+    llm.client = httpx.Client(
+        transport=httpx.MockTransport(
+            lambda request: httpx.Response(
                 200, json={"choices": [{"message": {"content": json.dumps(value)}}]}
             )
         )
@@ -122,9 +122,9 @@ def test_json_object_mode_rejects_non_finite_numbers(constant):
         }
     )
     llm.client.close()
-    llm.client = httpx2.Client(
-        transport=httpx2.MockTransport(
-            lambda request: httpx2.Response(
+    llm.client = httpx.Client(
+        transport=httpx.MockTransport(
+            lambda request: httpx.Response(
                 200, json={"choices": [{"message": {"content": '{"score": ' + constant + "}"}}]}
             )
         )
@@ -155,9 +155,9 @@ def test_json_object_decode_failure_does_not_retain_provider_exception():
         }
     )
     llm.client.close()
-    llm.client = httpx2.Client(
-        transport=httpx2.MockTransport(
-            lambda request: httpx2.Response(
+    llm.client = httpx.Client(
+        transport=httpx.MockTransport(
+            lambda request: httpx.Response(
                 200,
                 json={"choices": [{"message": {"content": "synthetic-private-output not JSON"}}]},
             )
@@ -229,7 +229,7 @@ def test_forced_tool_response_is_data_and_must_satisfy_the_schema(issue):
         if issue == "overflow":
             call["function"]["arguments"] = '{"ready":1e999}'
         calls = [] if issue == "missing" else [call, call] if issue == "multiple" else [call]
-        return httpx2.Response(
+        return httpx.Response(
             200,
             json={
                 "choices": [
@@ -241,7 +241,7 @@ def test_forced_tool_response_is_data_and_must_satisfy_the_schema(issue):
             },
         )
 
-    llm.client = httpx2.Client(transport=httpx2.MockTransport(complete))
+    llm.client = httpx.Client(transport=httpx.MockTransport(complete))
     try:
         if issue is None:
             assert llm.complete_structured(
@@ -300,7 +300,7 @@ def test_configured_owner_extraction_uses_structured_schema(monkeypatch, require
         assert body.get("provider") == (
             None if required is None else {"require_parameters": required}
         )
-        return httpx2.Response(
+        return httpx.Response(
             200,
             json={
                 "choices": [
@@ -323,7 +323,7 @@ def test_configured_owner_extraction_uses_structured_schema(monkeypatch, require
             },
         )
 
-    llm.client = httpx2.Client(transport=httpx2.MockTransport(complete))
+    llm.client = httpx.Client(transport=httpx.MockTransport(complete))
     try:
         assert (
             Extractor(llm, cfg).extract({"user": "cats", "assistant": "ack"})[0]["text"] == "cats"
@@ -377,14 +377,14 @@ def test_truncated_structured_output_is_not_accepted(monkeypatch):
 
     def response(request):
         budgets.append(json.loads(request.content)["max_tokens"])
-        return httpx2.Response(
+        return httpx.Response(
             200,
             json={
                 "choices": [{"finish_reason": "length", "message": {"content": '{"memories": []}'}}]
             },
         )
 
-    llm.client = httpx2.Client(transport=httpx2.MockTransport(response))
+    llm.client = httpx.Client(transport=httpx.MockTransport(response))
     try:
         prepared = Extractor(llm, cfg)
         with pytest.raises(ValueError, match="truncated"):
@@ -425,11 +425,9 @@ def test_reasoning_effort_requires_explicit_configuration(effort):
 
     def response(request):
         requests.append(json.loads(request.content))
-        return httpx2.Response(
-            200, json={"choices": [{"message": {"content": '{"memories": []}'}}]}
-        )
+        return httpx.Response(200, json={"choices": [{"message": {"content": '{"memories": []}'}}]})
 
-    llm.client = httpx2.Client(transport=httpx2.MockTransport(response))
+    llm.client = httpx.Client(transport=httpx.MockTransport(response))
     try:
         assert Extractor(llm, cfg).extract({"user": "synthetic", "assistant": "ack"}) == []
         if effort is None:

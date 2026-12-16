@@ -3,7 +3,7 @@
 import json
 import os
 
-import httpx2
+import httpx
 import pytest
 
 from qdrant_memory.config import DEFAULTS, fingerprint, load_config, merge, validate_url
@@ -99,7 +99,7 @@ def test_keyless_remote_embedding_requires_https_before_client_creation(monkeypa
     """Private memory text needs TLS off loopback even without a credential."""
     monkeypatch.setattr("qdrant_memory.embedding.secret", lambda name: None)
     created = []
-    monkeypatch.setattr(httpx2, "Client", lambda **kwargs: created.append(kwargs))
+    monkeypatch.setattr(httpx, "Client", lambda **kwargs: created.append(kwargs))
     cfg = merge(DEFAULTS["embedding"], {"base_url": "http://embed.example"})
 
     with pytest.raises(ValueError, match="Private-content endpoints require HTTPS"):
@@ -111,7 +111,7 @@ def test_embedding_secret_requires_https_before_http_client_creation(monkeypatch
     """Environment-resolved embedding keys cannot reach remote HTTP endpoints."""
     monkeypatch.setattr("qdrant_memory.embedding.secret", lambda name: "resolved-key")
     created = []
-    monkeypatch.setattr(httpx2, "Client", lambda **kwargs: created.append(kwargs))
+    monkeypatch.setattr(httpx, "Client", lambda **kwargs: created.append(kwargs))
     cfg = merge(DEFAULTS["embedding"], {"base_url": "http://embed.example"})
 
     with pytest.raises(ValueError, match="Private-content endpoints require HTTPS"):
@@ -130,8 +130,8 @@ def test_embedding_wire_contract(provider, monkeypatch):
         """Serve controlled embedding responses and capture outgoing requests."""
         requests.append(request)
         if provider == "ollama":
-            return httpx2.Response(200, json={"embeddings": [[1, 0], [0, 1]]})
-        return httpx2.Response(
+            return httpx.Response(200, json={"embeddings": [[1, 0], [0, 1]]})
+        return httpx.Response(
             200,
             json={"data": [{"index": 1, "embedding": [0, 1]}, {"index": 0, "embedding": [1, 0]}]},
         )
@@ -146,7 +146,7 @@ def test_embedding_wire_contract(provider, monkeypatch):
             else "https://example.test",
         },
     )
-    client = httpx2.Client(transport=httpx2.MockTransport(handler))
+    client = httpx.Client(transport=httpx.MockTransport(handler))
     embedder = HTTPEmbeddingProvider(cfg, client)
     assert embedder.embed_documents(["cat", "dog"]) == [[1, 0], [0, 1]]
     request = requests[0]
@@ -160,9 +160,9 @@ def test_embedding_wire_contract(provider, monkeypatch):
 def test_embedding_dimensions_and_fallback(monkeypatch):
     """Verify embedding dimensions and fallback."""
     monkeypatch.setattr("qdrant_memory.embedding.secret", lambda name: None)
-    client = httpx2.Client(
-        transport=httpx2.MockTransport(
-            lambda req: httpx2.Response(200, json={"embeddings": [[1, 0, 0]]})
+    client = httpx.Client(
+        transport=httpx.MockTransport(
+            lambda req: httpx.Response(200, json={"embeddings": [[1, 0, 0]]})
         )
     )
     embedder = HTTPEmbeddingProvider(merge(DEFAULTS["embedding"], {"dimensions": 2}), client)
@@ -184,12 +184,12 @@ def test_retry_classification_and_redaction(code, attempts):
     def action():
         """Fail transiently before allowing the retry contract to succeed."""
         calls.append(1)
-        response = httpx2.Response(
-            code, request=httpx2.Request("GET", "https://example.test"), text="sentinel-secret"
+        response = httpx.Response(
+            code, request=httpx.Request("GET", "https://example.test"), text="sentinel-secret"
         )
         response.raise_for_status()
 
-    with pytest.raises(httpx2.HTTPStatusError) as error:
+    with pytest.raises(httpx.HTTPStatusError) as error:
         run_with_retry(
             action, {"max_attempts": 3, "backoff_base_seconds": 0, "backoff_max_seconds": 0}
         )

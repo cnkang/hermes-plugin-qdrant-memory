@@ -362,10 +362,10 @@ def start_container(name, image, ports, *, environment=None, extra=(), arguments
 
 def wait_for_qdrant(port, api_key, *, timeout=90.0):
     """Wait until Qdrant answers an authenticated version request."""
-    import httpx2
+    import httpx
 
     def probe():
-        response = httpx2.get(
+        response = httpx.get(
             f"http://127.0.0.1:{port}/",
             headers={"api-key": api_key},
             timeout=3,
@@ -391,14 +391,14 @@ class Toxic:
 
     def create(self, name, listen_port, upstream_port):
         """Create one TCP proxy from a loopback listener to a host listener."""
-        import httpx2
+        import httpx
 
         listen = (
             f"127.0.0.1:{listen_port}"
             if self.upstream_host == "127.0.0.1"
             else f"0.0.0.0:{listen_port}"
         )
-        response = httpx2.post(
+        response = httpx.post(
             f"{self.api}/proxies",
             json={
                 "name": name,
@@ -414,9 +414,9 @@ class Toxic:
 
     def add(self, name, toxic, attributes, *, toxicity=1.0):
         """Attach one toxic to a proxy."""
-        import httpx2
+        import httpx
 
-        response = httpx2.post(
+        response = httpx.post(
             f"{self.api}/proxies/{name}/toxics",
             json={"name": toxic, "type": toxic, "attributes": attributes, "toxicity": toxicity},
             timeout=10,
@@ -427,22 +427,22 @@ class Toxic:
 
     def list_toxics(self, name):
         """Return the toxics currently attached to one proxy."""
-        import httpx2
+        import httpx
 
-        response = httpx2.get(f"{self.api}/proxies/{name}/toxics", timeout=10, trust_env=False)
+        response = httpx.get(f"{self.api}/proxies/{name}/toxics", timeout=10, trust_env=False)
         response.raise_for_status()
         return response.json()
 
     def clear(self, name):
         """Remove every toxic from a proxy, one explicit name at a time."""
-        import httpx2
+        import httpx
 
         removed = []
         for toxic in self.list_toxics(name):
             toxic_name = toxic.get("name")
             if not toxic_name:
                 continue
-            response = httpx2.delete(
+            response = httpx.delete(
                 f"{self.api}/proxies/{name}/toxics/{toxic_name}", timeout=10, trust_env=False
             )
             if response.status_code not in (204, 404):
@@ -452,10 +452,10 @@ class Toxic:
 
     def wait_ready(self, timeout=60.0):
         """Wait until the control API answers."""
-        import httpx2
+        import httpx
 
         def probe():
-            return httpx2.get(f"{self.api}/version", timeout=3, trust_env=False).status_code == 200
+            return httpx.get(f"{self.api}/version", timeout=3, trust_env=False).status_code == 200
 
         return wait_until(probe, timeout=timeout, interval=0.3)
 

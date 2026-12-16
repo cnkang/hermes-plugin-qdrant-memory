@@ -37,10 +37,10 @@ def test_multi_subject_replacements_update_only_their_own_records(
     )
     delegate = None
     if real_model:
-        import httpx2
+        import httpx
 
         # This test facade uses only a local model, without inherited credentials.
-        delegate = httpx2.Client(trust_env=False, timeout=30)
+        delegate = httpx.Client(trust_env=False, timeout=30)
 
     class TwoFactLLM(LLM):
         """Fix extraction inputs while exercising real relation and mutation paths."""

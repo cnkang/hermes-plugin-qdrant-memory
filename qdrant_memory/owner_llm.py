@@ -4,7 +4,7 @@ import math
 import os
 from types import SimpleNamespace
 
-import httpx2
+import httpx
 
 from .config import validate_url
 from .http_response import read_identity_json
@@ -77,7 +77,7 @@ class OwnerLLM:
         if not isinstance(self.model, str) or not self.model:
             raise ValueError("An explicit extraction model is required")
         headers = {"Authorization": "Bearer " + key} if key else {}
-        self.client = httpx2.Client(
+        self.client = httpx.Client(
             headers=headers, trust_env=False, follow_redirects=False, timeout=30
         )
 

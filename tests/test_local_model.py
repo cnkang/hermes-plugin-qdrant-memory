@@ -7,7 +7,7 @@ import os
 import stat
 from pathlib import Path
 
-import httpx2
+import httpx
 import portalocker
 import pytest
 
@@ -26,7 +26,7 @@ def model_source(monkeypatch):
             for name, content in data.items()
         },
     )
-    client = httpx2.AsyncClient
+    client = httpx.AsyncClient
     requests = []
 
     async def respond(request):
@@ -38,12 +38,12 @@ def model_source(monkeypatch):
         value = data[request.url.path.rsplit("/", 1)[-1]]
         if callable(value):
             return await value(request)
-        if isinstance(value, httpx2.AsyncByteStream):
-            return httpx2.Response(200, stream=value)
-        return httpx2.Response(200, stream=httpx2.ByteStream(value))
+        if isinstance(value, httpx.AsyncByteStream):
+            return httpx.Response(200, stream=value)
+        return httpx.Response(200, stream=httpx.ByteStream(value))
 
     monkeypatch.setattr(
-        httpx2, "AsyncClient", lambda **kw: client(**kw, transport=httpx2.MockTransport(respond))
+        httpx, "AsyncClient", lambda **kw: client(**kw, transport=httpx.MockTransport(respond))
     )
     return local_model, data, requests
 
@@ -86,8 +86,8 @@ def test_transient_connect_timeout_retries_within_one_prepare(tmp_path, model_so
     async def flaky(_request):
         if failures["left"]:
             failures["left"] -= 1
-            raise httpx2.ConnectTimeout("synthetic connect timeout")
-        return httpx2.Response(200, stream=httpx2.ByteStream(original))
+            raise httpx.ConnectTimeout("synthetic connect timeout")
+        return httpx.Response(200, stream=httpx.ByteStream(original))
 
     data[first] = flaky
     monkeypatch.setattr(module, "DOWNLOAD_RETRY_BASE_SECONDS", 0)
@@ -103,13 +103,13 @@ def test_exhausted_connect_timeouts_leave_no_ready_cache(tmp_path, model_source,
     first = next(iter(data))
 
     async def always_timeout(_request):
-        raise httpx2.ConnectTimeout("synthetic connect timeout")
+        raise httpx.ConnectTimeout("synthetic connect timeout")
 
     data[first] = always_timeout
     monkeypatch.setattr(module, "DOWNLOAD_ATTEMPTS", 2)
     monkeypatch.setattr(module, "DOWNLOAD_RETRY_BASE_SECONDS", 0)
     monkeypatch.setattr(module, "DOWNLOAD_RETRY_MAX_SECONDS", 0)
-    with pytest.raises(httpx2.ConnectTimeout):
+    with pytest.raises(httpx.ConnectTimeout):
         module.prepare_model(tmp_path)
     with pytest.raises(module.LocalModelNotPreparedError):
         module.verify_model(tmp_path)
@@ -124,7 +124,7 @@ def test_slow_download_has_a_fresh_bounded_window_per_artifact(
     """Allow slow complete transfers without publishing an over-budget cache."""
     module, data, requests = model_source
 
-    class Delayed(httpx2.AsyncByteStream):
+    class Delayed(httpx.AsyncByteStream):
         def __init__(self, content):
             self.content = content
 
@@ -154,7 +154,7 @@ def test_slow_fragments_are_cancelled_before_a_megabyte_and_release_resources(
     first = next(iter(data))
     original = data[first]
 
-    class Drip(httpx2.AsyncByteStream):
+    class Drip(httpx.AsyncByteStream):
         chunks = 0
         cancelled = False
         closed = False
@@ -196,7 +196,7 @@ def test_total_download_budget_cancels_a_sequence_of_individually_valid_transfer
     module, data, requests = model_source
     original = dict(data)
 
-    class Delayed(httpx2.AsyncByteStream):
+    class Delayed(httpx.AsyncByteStream):
         def __init__(self, content):
             self.content = content
 
@@ -227,7 +227,7 @@ def test_deadline_cancels_waiting_for_response_headers(tmp_path, model_source, m
         nonlocal cancelled
         try:
             await asyncio.sleep(1)
-            return httpx2.Response(200, content=b"late")
+            return httpx.Response(200, content=b"late")
         except asyncio.CancelledError:
             cancelled = True
             raise
@@ -245,7 +245,7 @@ def test_https_redirect_guard_runs_before_a_downgraded_request(tmp_path, model_s
     module, data, requests = model_source
 
     async def redirect(_request):
-        return httpx2.Response(302, headers={"location": "http://example.invalid/model"})
+        return httpx.Response(302, headers={"location": "http://example.invalid/model"})
 
     data[next(iter(data))] = redirect
     with pytest.raises(module.LocalModelIntegrityError, match="HTTPS"):
@@ -410,7 +410,7 @@ def test_prepare_never_reads_encoded_body(tmp_path, model_source, status):
     first = next(iter(data))
     original = data[first]
 
-    class Unread(httpx2.AsyncByteStream):
+    class Unread(httpx.AsyncByteStream):
         async def __aiter__(self):
             raise AssertionError("response body was read")
             yield b""
@@ -419,9 +419,9 @@ def test_prepare_never_reads_encoded_body(tmp_path, model_source, status):
         headers = {"content-encoding": "gzip"}
         if status == 302:
             if request.url.query == b"redirected":
-                return httpx2.Response(200, stream=httpx2.ByteStream(original))
+                return httpx.Response(200, stream=httpx.ByteStream(original))
             headers["location"] = str(request.url.copy_with(query=b"redirected"))
-        return httpx2.Response(status, headers=headers, stream=Unread())
+        return httpx.Response(status, headers=headers, stream=Unread())
 
     data[first] = respond
     if status == 302:
@@ -441,7 +441,7 @@ def test_redirect_with_embedded_credentials_is_not_followed(tmp_path, model_sour
     module, data, requests = model_source
 
     async def redirect(_request):
-        return httpx2.Response(302, headers={"location": "https://untrusted@example.invalid/model"})
+        return httpx.Response(302, headers={"location": "https://untrusted@example.invalid/model"})
 
     data[next(iter(data))] = redirect
     with pytest.raises(module.LocalModelIntegrityError, match="redirect credentials"):

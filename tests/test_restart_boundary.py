@@ -7,7 +7,7 @@ import sys
 import threading
 import time
 
-import httpx2
+import httpx
 
 from qdrant_memory.remote_client import remote_error
 
@@ -77,7 +77,7 @@ def test_a_killed_listener_reports_a_replayable_outcome(tmp_path):
 
     async def cut():
         """Send one request and return the transport failure it raises."""
-        async with httpx2.AsyncClient(trust_env=False, timeout=30) as client:
+        async with httpx.AsyncClient(trust_env=False, timeout=30) as client:
             try:
                 await client.post(f"http://127.0.0.1:{port}/mcp", json={"event_id": "turn-1"})
             except Exception as exc:  # the failure class is the assertion target

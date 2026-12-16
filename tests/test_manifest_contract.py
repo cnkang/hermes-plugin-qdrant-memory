@@ -50,11 +50,11 @@ def test_hermes_manifest_parser_surfaces_v2_metadata():
     assert parsed.tags == ["memory", "qdrant", "vector-search"]
     assert parsed.python_dependencies == [
         "qdrant-client>=1.15,<2",
-        "httpx2>=2.18.1,<3",
+        "httpx>=0.28,<1",
         "portalocker>=3.2,<4",
         "jsonschema>=4.23,<5",
         "pywin32>=311,<313; sys_platform == 'win32'",
-        "mcp>=2.3,<3",
+        "mcp>=1.30,<3",
         "uvicorn>=0.35,<1",
     ]
     assert parsed.provides_hooks == []

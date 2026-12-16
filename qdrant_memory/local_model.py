@@ -215,10 +215,10 @@ async def _download_with_retry(client, staging, name, expected):
 
 async def _download_artifacts(staging):
     """Share one client while giving each artifact a separate cancellable window."""
-    import httpx2
+    import httpx
 
-    async with httpx2.AsyncClient(
-        timeout=httpx2.Timeout(30, connect=30),
+    async with httpx.AsyncClient(
+        timeout=httpx.Timeout(30, connect=30),
         headers={"Accept-Encoding": "identity"},
         follow_redirects=False,
         event_hooks={"request": [_require_https]},

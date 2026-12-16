@@ -148,7 +148,7 @@ def run_smoke(adapter, profile_name="smoke-ollama"):
             remote = core.OPENROUTER.OpenRouterSession(profile, max_requests=40)
             remote.preflight()
         if profile["local_models"]:
-            with core.httpx2.Client(trust_env=False, timeout=5) as http:
+            with core.httpx.Client(trust_env=False, timeout=5) as http:
                 response = http.get(profile["ollama_url"] + "/api/tags")
                 response.raise_for_status()
                 models = core.select_installed_models(profile, response.json()["models"])

@@ -4,7 +4,7 @@ import asyncio
 import ssl
 from datetime import UTC, datetime
 
-import httpx2
+import httpx
 import pytest
 
 from qdrant_memory import remote_client
@@ -12,6 +12,7 @@ from qdrant_memory.remote_client import (
     RemoteStatusError,
     call_remote,
     control_event,
+    http_module,
     remote_error,
     send_event,
 )
@@ -20,26 +21,30 @@ from ..helpers import runtime
 from .test_device_grants import grant
 
 TOKEN = "a" * 40
-HTTP = httpx2
+HTTP = http_module()
 
 
 def _mcp_error(code):
     """Build one official SDK protocol error with a fixed error code."""
     import mcp.shared.exceptions as exceptions
+    from mcp.types import ErrorData
 
+    legacy = getattr(exceptions, "McpError", None)
+    if legacy is not None:
+        return legacy(ErrorData(code=code, message="synthetic"))
     return exceptions.MCPError(code, "synthetic")
 
 
 @pytest.mark.parametrize(
     ("exc", "reason", "retryable"),
     [
-        (httpx2.ConnectError("synthetic"), "unreachable", True),
-        (httpx2.ConnectTimeout("synthetic"), "unreachable", True),
-        (httpx2.ReadTimeout("synthetic"), "timeout", True),
-        (httpx2.WriteTimeout("synthetic"), "timeout", True),
-        (httpx2.RemoteProtocolError("synthetic"), "outcome_unknown", True),
-        (httpx2.ReadError("synthetic"), "outcome_unknown", True),
-        (httpx2.WriteError("synthetic"), "outcome_unknown", True),
+        (httpx.ConnectError("synthetic"), "unreachable", True),
+        (httpx.ConnectTimeout("synthetic"), "unreachable", True),
+        (httpx.ReadTimeout("synthetic"), "timeout", True),
+        (httpx.WriteTimeout("synthetic"), "timeout", True),
+        (httpx.RemoteProtocolError("synthetic"), "outcome_unknown", True),
+        (httpx.ReadError("synthetic"), "outcome_unknown", True),
+        (httpx.WriteError("synthetic"), "outcome_unknown", True),
         (ConnectionResetError("synthetic"), "outcome_unknown", True),
         (ConnectionAbortedError("synthetic"), "outcome_unknown", True),
         (BrokenPipeError("synthetic"), "outcome_unknown", True),
@@ -54,7 +59,7 @@ def _mcp_error(code):
                 "unhandled",
                 [
                     PermissionError("Remote MCP redirects are forbidden"),
-                    httpx2.ReadError("synthetic"),
+                    httpx.ReadError("synthetic"),
                 ],
             ),
             "protocol_error",
@@ -87,6 +92,20 @@ def test_transport_failures_classify_for_replay(exc, reason, retryable):
     assert error["retryable"] is retryable
 
 
+def _legacy_stream_error():
+    """Return the SDK 1.x class name with the code under ``error``."""
+
+    class McpError(Exception):
+        """Stand in for one SDK 1.x transport error."""
+
+        def __init__(self):
+            """Keep the connection-closed code in the SDK 1.x location."""
+            super().__init__("synthetic")
+            self.error = type("ErrorData", (), {"code": -32000})()
+
+    return McpError()
+
+
 def _current_stream_error():
     """Return the SDK 2.x class name with the code on the exception."""
 
@@ -105,8 +124,9 @@ def _current_stream_error():
     "exc",
     [
         _mcp_error(-32000),
+        _legacy_stream_error(),
         _current_stream_error(),
-        ExceptionGroup("unhandled", [ValueError("synthetic"), httpx2.ReadError("synthetic")]),
+        ExceptionGroup("unhandled", [ValueError("synthetic"), httpx.ReadError("synthetic")]),
     ],
 )
 def test_interrupted_streams_are_indeterminate(exc):
@@ -125,7 +145,7 @@ def test_deterministic_protocol_error_is_not_replayable():
 
 def test_replay_field_names_the_idempotency_key():
     """Clients learn which identifier to replay and never invent a second one."""
-    cut = httpx2.RemoteProtocolError("synthetic")
+    cut = httpx.RemoteProtocolError("synthetic")
     assert remote_error(cut, replay="request_id")["replay"] == "request_id"
     assert remote_error(cut, replay="event_id")["replay"] == "event_id"
     assert "replay" not in remote_error(RemoteStatusError(403), replay="request_id")
@@ -150,7 +170,7 @@ class DropResponse(HTTP.AsyncBaseTransport):
             self.attempts += 1
             if self.attempts <= self.drops:
                 await response.aread()
-                raise httpx2.ReadError("synthetic response loss", request=request)
+                raise httpx.ReadError("synthetic response loss", request=request)
         return response
 
 
@@ -215,10 +235,10 @@ def test_lost_event_response_replays_to_the_same_event(tmp_path, monkeypatch):
     rt, device = _shared_owner(tmp_path)
     lifecycle = OwnerLifecycle(SharedOwner(rt, [device]))
     app = create_gateway(lifecycle.owner, allowed_hosts=["memory.test"], lifecycle=lifecycle)
-    constructor = httpx2.AsyncClient
-    dropper = DropResponse(httpx2.ASGITransport(app=app), drops=1)
+    constructor = httpx.AsyncClient
+    dropper = DropResponse(httpx.ASGITransport(app=app), drops=1)
     monkeypatch.setattr(
-        httpx2,
+        httpx,
         "AsyncClient",
         lambda **kwargs: constructor(transport=dropper, **kwargs),
     )
@@ -253,18 +273,18 @@ def test_rejection_is_not_replayed(tmp_path, monkeypatch):
 
     rt, device = _shared_owner(tmp_path)
     app = create_gateway(SharedOwner(rt, [device]), allowed_hosts=["memory.test"])
-    constructor = httpx2.AsyncClient
+    constructor = httpx.AsyncClient
     attempts = []
 
     def rejected(_request):
         """Answer every attempt with an authentication rejection."""
         attempts.append(1)
-        return httpx2.Response(401)
+        return httpx.Response(401)
 
     monkeypatch.setattr(
-        httpx2,
+        httpx,
         "AsyncClient",
-        lambda **kwargs: constructor(transport=httpx2.MockTransport(rejected), **kwargs),
+        lambda **kwargs: constructor(transport=httpx.MockTransport(rejected), **kwargs),
     )
 
     async def check():
@@ -331,10 +351,10 @@ def test_lost_control_response_replays_one_cancellation(tmp_path, monkeypatch):
     lifecycle = OwnerLifecycle(SharedOwner(rt, [device]))
     monkeypatch.setattr(rt, "process_event", lambda _: None)
     app = create_gateway(lifecycle.owner, allowed_hosts=["memory.test"], lifecycle=lifecycle)
-    constructor = httpx2.AsyncClient
-    dropper = DropResponse(httpx2.ASGITransport(app=app), drops=1, match=b'"cancel"')
+    constructor = httpx.AsyncClient
+    dropper = DropResponse(httpx.ASGITransport(app=app), drops=1, match=b'"cancel"')
     monkeypatch.setattr(
-        httpx2,
+        httpx,
         "AsyncClient",
         lambda **kwargs: constructor(transport=dropper, **kwargs),
     )
@@ -378,10 +398,10 @@ def test_replay_budget_and_jitter_are_bounded(monkeypatch):
     async def cut():
         """Fail with a replayable cut on every attempt."""
         attempts.append(1)
-        raise httpx2.RemoteProtocolError("synthetic")
+        raise httpx.RemoteProtocolError("synthetic")
 
     prepared = module._replay(cut)
-    with pytest.raises(httpx2.RemoteProtocolError):
+    with pytest.raises(httpx.RemoteProtocolError):
         asyncio.run(prepared)
     assert len(attempts) == module.RETRY_ATTEMPTS
     assert len(sleeps) == module.RETRY_ATTEMPTS - 1
@@ -405,14 +425,14 @@ def test_retry_after_one_second_is_honored(monkeypatch):
         """Reject once with a one-second window, then commit the event."""
         attempts.append(1)
         if len(attempts) == 1:
-            return httpx2.Response(503, headers={"Retry-After": "1"})
-        return httpx2.Response(200, json={"event_id": "turn-1", "status": "COMMITTED"})
+            return httpx.Response(503, headers={"Retry-After": "1"})
+        return httpx.Response(200, json={"event_id": "turn-1", "status": "COMMITTED"})
 
-    constructor = httpx2.AsyncClient
+    constructor = httpx.AsyncClient
     monkeypatch.setattr(
-        httpx2,
+        httpx,
         "AsyncClient",
-        lambda **kwargs: constructor(transport=httpx2.MockTransport(handler), **kwargs),
+        lambda **kwargs: constructor(transport=httpx.MockTransport(handler), **kwargs),
     )
     result = asyncio.run(send_event("https://memory.test/mcp", TOKEN, {"event_id": "turn-1"}))
     assert result["status"] == "COMMITTED"
@@ -463,14 +483,14 @@ def test_slow_failure_is_left_to_the_durable_outbox(monkeypatch):
     async def slow_cut():
         """Fail after a timeout-sized wait."""
         attempts.append(1)
-        raise httpx2.ReadTimeout("synthetic")
+        raise httpx.ReadTimeout("synthetic")
 
     prepared = module._replay(slow_cut)
-    with pytest.raises(httpx2.ReadTimeout):
+    with pytest.raises(httpx.ReadTimeout):
         asyncio.run(prepared)
     assert len(attempts) == 1
     assert sleeps == []
-    assert remote_error(httpx2.ReadTimeout("synthetic"))["retryable"] is True
+    assert remote_error(httpx.ReadTimeout("synthetic"))["retryable"] is True
 
 
 def test_rate_limit_window_is_left_to_the_outbox(monkeypatch):
@@ -484,17 +504,17 @@ def test_rate_limit_window_is_left_to_the_outbox(monkeypatch):
         raise AssertionError("a long Retry-After must not sleep and retry")
 
     monkeypatch.setattr(module, "RETRY_SLEEP", sleep)
-    constructor = httpx2.AsyncClient
+    constructor = httpx.AsyncClient
 
     def limited(_request):
         """Answer with the saturation window that the gateway sends."""
         attempts.append(1)
-        return httpx2.Response(429, headers={"Retry-After": "60"})
+        return httpx.Response(429, headers={"Retry-After": "60"})
 
     monkeypatch.setattr(
-        httpx2,
+        httpx,
         "AsyncClient",
-        lambda **kwargs: constructor(transport=httpx2.MockTransport(limited), **kwargs),
+        lambda **kwargs: constructor(transport=httpx.MockTransport(limited), **kwargs),
     )
     prepared = send_event("https://memory.test/mcp", TOKEN, {"event_id": "turn-1"})
     with pytest.raises(RemoteStatusError) as caught:
@@ -543,8 +563,8 @@ def test_control_error_stays_machine_readable_after_retries(monkeypatch):
     import qdrant_memory.remote_client as module
 
     bodies = [
-        httpx2.Response(503, json={"error": {"type": "OwnerEventError", "retryable": True}}),
-        httpx2.Response(400, json={"error": {"type": "KeyError", "retryable": False}}),
+        httpx.Response(503, json={"error": {"type": "OwnerEventError", "retryable": True}}),
+        httpx.Response(400, json={"error": {"type": "KeyError", "retryable": False}}),
     ]
     attempts = []
 
@@ -559,11 +579,11 @@ def test_control_error_stays_machine_readable_after_retries(monkeypatch):
         attempts.append(1)
         return bodies[min(len(attempts), len(bodies)) - 1]
 
-    constructor = httpx2.AsyncClient
+    constructor = httpx.AsyncClient
     monkeypatch.setattr(
-        httpx2,
+        httpx,
         "AsyncClient",
-        lambda **kwargs: constructor(transport=httpx2.MockTransport(handler), **kwargs),
+        lambda **kwargs: constructor(transport=httpx.MockTransport(handler), **kwargs),
     )
     result = asyncio.run(control_event("https://memory.test/mcp", TOKEN, "turn-1", "status"))
     assert result["error"]["type"] == "KeyError"
@@ -590,13 +610,13 @@ def test_control_retry_after_60_is_left_to_the_outbox(monkeypatch):
     def handler(_request):
         """Reject every attempt with a long Retry-After window."""
         attempts.append(1)
-        return httpx2.Response(503, headers={"Retry-After": "60"}, json=body)
+        return httpx.Response(503, headers={"Retry-After": "60"}, json=body)
 
-    constructor = httpx2.AsyncClient
+    constructor = httpx.AsyncClient
     monkeypatch.setattr(
-        httpx2,
+        httpx,
         "AsyncClient",
-        lambda **kwargs: constructor(transport=httpx2.MockTransport(handler), **kwargs),
+        lambda **kwargs: constructor(transport=httpx.MockTransport(handler), **kwargs),
     )
     result = asyncio.run(control_event("https://memory.test/mcp", TOKEN, "turn-1", "status"))
     assert len(attempts) == 1
@@ -622,13 +642,13 @@ def test_exhausted_control_retry_names_the_event_to_replay(monkeypatch):
     def handler(_request):
         """Keep rejecting so the adapter spends its whole retry budget."""
         attempts.append(1)
-        return httpx2.Response(503, json=body)
+        return httpx.Response(503, json=body)
 
-    constructor = httpx2.AsyncClient
+    constructor = httpx.AsyncClient
     monkeypatch.setattr(
-        httpx2,
+        httpx,
         "AsyncClient",
-        lambda **kwargs: constructor(transport=httpx2.MockTransport(handler), **kwargs),
+        lambda **kwargs: constructor(transport=httpx.MockTransport(handler), **kwargs),
     )
     result = asyncio.run(control_event("https://memory.test/mcp", TOKEN, "turn-1", "status"))
     assert len(attempts) == module.RETRY_ATTEMPTS
@@ -642,7 +662,7 @@ def test_stdio_bridge_keeps_the_replay_envelope_for_a_terminal_group(monkeypatch
 
     def lost(*_args, **_kwargs):
         """Raise the same terminal group anyio produces for a dropped response."""
-        raise ExceptionGroup("lost response", [httpx2.ReadError("peer reset")])
+        raise ExceptionGroup("lost response", [httpx.ReadError("peer reset")])
 
     monkeypatch.setattr(remote_client, "call_remote", lost)
     mutation = remote_client._invoke_remote(
@@ -692,10 +712,10 @@ def test_stdio_bridge_does_not_swallow_grouped_base_exceptions(monkeypatch):
 @pytest.mark.parametrize("encoded", [False, True])
 def test_event_stream_is_bounded_before_decoding(monkeypatch, status, encoded):
     """Reject oversized or encoded receipts and preserve HTTP retry metadata."""
-    constructor = httpx2.AsyncClient
+    constructor = httpx.AsyncClient
     closed = []
 
-    class Receipt(httpx2.AsyncByteStream):
+    class Receipt(httpx.AsyncByteStream):
         async def __aiter__(self):
             if encoded:
                 raise AssertionError("Encoded body was consumed")
@@ -711,13 +731,13 @@ def test_event_stream_is_bounded_before_decoding(monkeypatch, status, encoded):
         headers = {"Retry-After": "60"}
         if encoded:
             headers["Content-Encoding"] = "gzip"
-        return httpx2.Response(status, headers=headers, stream=Receipt())
+        return httpx.Response(status, headers=headers, stream=Receipt())
 
     monkeypatch.setattr(remote_client, "MAX_EVENT_RESPONSE_BYTES", 4)
     monkeypatch.setattr(
-        httpx2,
+        httpx,
         "AsyncClient",
-        lambda **kwargs: constructor(transport=httpx2.MockTransport(handler), **kwargs),
+        lambda **kwargs: constructor(transport=httpx.MockTransport(handler), **kwargs),
     )
     request = send_event("https://memory.test/mcp", TOKEN, {"event_id": "one"})
     if status == 200:
@@ -742,10 +762,10 @@ def test_mcp_encoding_policy_preserves_status():
 @pytest.mark.parametrize("cancel", [True, False])
 def test_event_deadline_closes_slow_receipt(monkeypatch, cancel):
     """A stalled body cannot outlive the request budget even without a read timeout."""
-    constructor = httpx2.AsyncClient
+    constructor = httpx.AsyncClient
     closed = []
 
-    class SlowReceipt(httpx2.AsyncByteStream):
+    class SlowReceipt(httpx.AsyncByteStream):
         async def __aiter__(self):
             yield b"{"
             if cancel:
@@ -757,13 +777,13 @@ def test_event_deadline_closes_slow_receipt(monkeypatch, cancel):
             closed.append(True)
 
     def handler(request):
-        return httpx2.Response(200, stream=SlowReceipt())
+        return httpx.Response(200, stream=SlowReceipt())
 
     monkeypatch.setattr(remote_client, "REQUEST_TIMEOUT_SECONDS", 0.1)
     monkeypatch.setattr(
-        httpx2,
+        httpx,
         "AsyncClient",
-        lambda **kwargs: constructor(transport=httpx2.MockTransport(handler), **kwargs),
+        lambda **kwargs: constructor(transport=httpx.MockTransport(handler), **kwargs),
     )
     request = send_event("https://memory.test/mcp", TOKEN, {"event_id": "one"}, retry=cancel)
     with pytest.raises(asyncio.CancelledError if cancel else TimeoutError) as caught:

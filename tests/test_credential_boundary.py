@@ -3,7 +3,7 @@
 import asyncio
 from threading import Event, Thread
 
-import httpx2
+import httpx
 import pytest
 
 from qdrant_memory.credential_detector import CREDENTIAL_REJECTED, CredentialContentError
@@ -27,7 +27,7 @@ def test_shared_client_rejects_search_before_http(monkeypatch):
     def unexpected_client(*_args, **_kwargs):
         raise AssertionError("Rejected search reached Shared Client HTTP transport")
 
-    monkeypatch.setattr(shared_client.httpx2, "Client", unexpected_client)
+    monkeypatch.setattr(shared_client.httpx, "Client", unexpected_client)
     with pytest.raises(CredentialContentError, match=CREDENTIAL_REJECTED):
         call(
             SHARED_URL,
@@ -78,7 +78,7 @@ def test_shared_client_transmits_only_screened_snapshot(monkeypatch):
             gate.set()
             return FakeResponse()
 
-    monkeypatch.setattr(shared_client.httpx2, "Client", FakeClient)
+    monkeypatch.setattr(shared_client.httpx, "Client", FakeClient)
     arguments = {"query": "prefer cats"}
     worker = Thread(target=lambda: call(SHARED_URL, "t" * 40, "qdrant_memory_search", arguments))
     worker.start()
@@ -129,7 +129,7 @@ def test_shared_owner_http_rejects_search_without_embedding(tmp_path, monkeypatc
                 {"query": SECRET},
             )
         # Bypass the Shared Client screen to prove Owner-side defense in depth.
-        with httpx2.Client(trust_env=False, follow_redirects=False, timeout=5) as client:
+        with httpx.Client(trust_env=False, follow_redirects=False, timeout=5) as client:
             response = client.post(
                 f"http://127.0.0.1:{server.server_port}/v1/tool",
                 headers={
@@ -223,10 +223,13 @@ def test_call_remote_transmits_detached_snapshot_after_setup_delay(monkeypatch):
         async def __aexit__(self, exc_type, exc, tb):
             return False
 
+    class FakeHttp:
+        AsyncClient = FakeClient
+
     import mcp
     import mcp.client.streamable_http as streamable_http
 
-    monkeypatch.setattr(remote_client.httpx2, "AsyncClient", FakeClient)
+    monkeypatch.setattr(remote_client, "http_module", lambda: FakeHttp)
     monkeypatch.setattr(streamable_http, "streamable_http_client", lambda *a, **k: FakeStreams())
     monkeypatch.setattr(mcp, "ClientSession", lambda *_args, **_kwargs: FakeSession())
     monkeypatch.setattr(remote_client, "_tool_value", lambda _result: {"memories": []})
@@ -258,11 +261,9 @@ def test_remote_search_rejection_never_builds_http_client(monkeypatch):
     from qdrant_memory import remote_client
 
     monkeypatch.setattr(
-        remote_client.httpx2,
-        "AsyncClient",
-        lambda *_args, **_kwargs: (_ for _ in ()).throw(
-            AssertionError("Rejected remote search reached HTTP")
-        ),
+        remote_client,
+        "http_module",
+        lambda: (_ for _ in ()).throw(AssertionError("Rejected remote search reached HTTP")),
     )
     with pytest.raises(RemoteRequestNotSent, match=CREDENTIAL_REJECTED):
         asyncio.run(

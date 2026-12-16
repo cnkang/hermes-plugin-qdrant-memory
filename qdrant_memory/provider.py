@@ -334,7 +334,7 @@ class QdrantMemoryProvider(MemoryProvider):
         try:
             load_config(active_home(), self.overrides)
             return bool(
-                importlib.util.find_spec("qdrant_client") and importlib.util.find_spec("httpx2")
+                importlib.util.find_spec("qdrant_client") and importlib.util.find_spec("httpx")
             )
         except (ValueError, TypeError, KeyError):
             return False

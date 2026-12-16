@@ -659,9 +659,9 @@ class Runner:
     @staticmethod
     def _set_proxy(toxic, name, enabled):
         """Enable or disable one toxiproxy proxy."""
-        import httpx2
+        import httpx
 
-        response = httpx2.post(
+        response = httpx.post(
             f"{toxic.api}/proxies/{name}",
             json={"enabled": enabled},
             timeout=10,

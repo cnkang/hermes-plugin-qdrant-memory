@@ -844,9 +844,9 @@ def test_phase2_policy_requires_the_correct_value_and_qualifiers(case_id, memory
 )
 def test_optional_cost_capture_never_invents_missing_tokens(usage, expected):
     """Reject malformed or missing usage rather than treating it as zero."""
-    import httpx2
+    import httpx
 
-    assert runner()["usage_from_response"](httpx2.Response(200), [usage]) == expected
+    assert runner()["usage_from_response"](httpx.Response(200), [usage]) == expected
 
 
 @pytest.mark.parametrize(
@@ -859,7 +859,7 @@ def test_optional_cost_capture_never_invents_missing_tokens(usage, expected):
 )
 def test_cost_capture_reads_usage_from_the_bounded_owner_stream(content, finish_reason, error):
     """Recorded usage survives OwnerLLM's single bounded read, even when output fails."""
-    import httpx2
+    import httpx
 
     choice = {"message": {"content": content}, "finish_reason": finish_reason}
     body = json.dumps(
@@ -876,10 +876,8 @@ def test_cost_capture_reads_usage_from_the_bounded_owner_stream(content, finish_
         }
     )
     llm.close()
-    llm.client = httpx2.Client(
-        transport=httpx2.MockTransport(
-            lambda _: httpx2.Response(200, stream=httpx2.ByteStream(body))
-        )
+    llm.client = httpx.Client(
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, stream=httpx.ByteStream(body)))
     )
     observed, usages = impl["record_owner_usage"](llm)
     try:

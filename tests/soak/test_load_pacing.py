@@ -393,7 +393,9 @@ def test_remote_client_can_disable_internal_replay(monkeypatch):
         lambda *args, **kwargs: _AsyncContext((None, None)),
         raising=False,
     )
-    monkeypatch.setattr(remote_client, "httpx2", SimpleNamespace(AsyncClient=_HttpClient))
+    monkeypatch.setattr(
+        remote_client, "http_module", lambda: SimpleNamespace(AsyncClient=_HttpClient)
+    )
     monkeypatch.setattr(remote_client, "validate_endpoint", lambda url: None)
     monkeypatch.setattr(remote_client, "validate_arguments", lambda *args: None)
     monkeypatch.setattr(remote_client, "_tool_value", lambda value: {"ok": True})

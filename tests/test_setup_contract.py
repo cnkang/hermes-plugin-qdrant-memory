@@ -71,7 +71,7 @@ def test_provider_discovery_needs_no_prepared_runtime_dependencies(tmp_path):
 
     A fresh home runs ``hermes memory setup`` before anything installs the
     plugin's dependencies; discovery loads the provider package, so the import
-    chain must not require portalocker, qdrant-client or HTTPX2 yet.
+    chain must not require portalocker, qdrant-client or httpx yet.
     """
     home = tmp_path / "profile"
     (home / "plugins").mkdir(parents=True)
@@ -80,7 +80,7 @@ def test_provider_discovery_needs_no_prepared_runtime_dependencies(tmp_path):
     code = """
 import sys
 
-BLOCKED = {"portalocker", "qdrant_client", "httpx2"}
+BLOCKED = {"portalocker", "qdrant_client", "httpx"}
 
 
 class _BlockRuntimeDeps:

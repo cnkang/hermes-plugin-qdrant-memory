@@ -7,7 +7,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 import anyio
-import httpx2
+import httpx
 
 from qdrant_memory.quality_metrics import (
     MUTATION_CHECKS,
@@ -28,7 +28,7 @@ def is_denied(value):
         if id(error) in seen:
             continue
         seen.add(id(error))
-        if isinstance(error, httpx2.HTTPStatusError) and error.response.status_code in (401, 403):
+        if isinstance(error, httpx.HTTPStatusError) and error.response.status_code in (401, 403):
             return True
         if isinstance(error, BaseExceptionGroup):
             pending.extend(error.exceptions)
@@ -40,7 +40,7 @@ def is_denied(value):
 def probe_denial(url, certificate, token):
     """Observe HTTP authentication when an SDK discards the original status in MCPError."""
     try:
-        with httpx2.Client(
+        with httpx.Client(
             verify=ssl.create_default_context(cafile=certificate),
             trust_env=False,
             follow_redirects=False,
@@ -64,7 +64,7 @@ def probe_denial(url, certificate, token):
                 },
             )
         return response.status_code in (401, 403)
-    except httpx2.HTTPError:
+    except httpx.HTTPError:
         return False
 
 

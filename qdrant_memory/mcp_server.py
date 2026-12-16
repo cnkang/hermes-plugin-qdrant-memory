@@ -23,7 +23,7 @@ def create_tool_server(tool_schemas, invoke_tool):
 
     async def list_tools():
         """Advertise only the shared explicit-memory schemas."""
-        # MCP requires an async handler; allow cancellation before building schemas.
+        # Both SDKs require an async handler; allow cancellation before building schemas.
         await anyio.lowlevel.checkpoint()
         return [
             Tool(name=item["name"], description=item["description"], inputSchema=item["parameters"])
@@ -47,12 +47,19 @@ def create_tool_server(tool_schemas, invoke_tool):
                 isError=True,
             )
 
+    if hasattr(Server, "list_tools"):
+        # SDK 1.x registers handlers with decorators.
+        server = Server("qdrant-memory")
+        server.list_tools()(list_tools)
+        server.call_tool(validate_input=False)(invoke)
+        return server
+
     async def on_list_tools(context, params):
-        """Adapt MCP SDK request handlers to the shared tool catalogue."""
+        """Adapt SDK 2.x request handlers to the shared tool catalogue."""
         return ListToolsResult(tools=await list_tools())
 
     async def on_call_tool(context, params):
-        """Keep validation and sanitized tool errors on the SDK handler path."""
+        """Keep validation and sanitized tool errors identical across SDK versions."""
         return await invoke(params.name, params.arguments)
 
     return Server("qdrant-memory", on_list_tools=on_list_tools, on_call_tool=on_call_tool)

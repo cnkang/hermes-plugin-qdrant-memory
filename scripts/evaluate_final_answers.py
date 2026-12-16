@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from time import monotonic
 
-import httpx2
+import httpx
 
 MODEL = "qwen3:8b"
 OPTIONS = {"temperature": 0, "seed": 41, "num_ctx": 4096, "num_predict": 128}
@@ -146,7 +146,7 @@ def main():
     ranked = args.ranking.read_bytes()
     rows = contexts(dataset, parse_json(ranked), digest)
     cases = []
-    with httpx2.Client(base_url="http://127.0.0.1:11434", trust_env=False, timeout=120) as client:
+    with httpx.Client(base_url="http://127.0.0.1:11434", trust_env=False, timeout=120) as client:
         model_digest, ollama_version = model_identity(client)
         for i, (query, memories) in enumerate(zip(dataset["queries"], rows, strict=True), 1):
             lanes = [("no_memory", []), ("full_retrieval", memories)]
@@ -155,7 +155,7 @@ def main():
                 try:
                     result = ask(client, query["query"], supplied)
                     case.update(result, correct=grade(result["final"], query["expected"]))
-                except (httpx2.HTTPError, KeyError, ValueError, TypeError) as exc:
+                except (httpx.HTTPError, KeyError, ValueError, TypeError) as exc:
                     case.update(error=type(exc).__name__, correct=False)
                 cases.append(case)
     report = {

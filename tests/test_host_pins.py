@@ -10,26 +10,26 @@ HOST = """
 [project]
 name = "hermes-agent"
 version = "0.0.0"
-dependencies = ["httpx2==2.18.1"]
+dependencies = ["httpx[socks]==0.28.1"]
 
 [project.optional-dependencies]
-mcp = ["mcp==2.3.0"]
+mcp = ["mcp==2.0.0"]
 
 [dependency-groups]
-dev = ["mcp==2.3.0"]
+dev = ["mcp==2.0.0"]
 """
 
 PLUGIN_OK = """
 [project]
 name = "hermes-plugin-example"
 version = "1.0.0"
-dependencies = ["httpx2>=2.18.1,<3"]
+dependencies = ["httpx>=0.28,<1"]
 
 [project.optional-dependencies]
-mcp = ["mcp>=2.3,<3"]
+mcp = ["mcp>=1.30,<3"]
 """
 
-PLUGIN_CONFLICT = PLUGIN_OK.replace("mcp>=2.3,<3", "mcp>=2.4,<3")
+PLUGIN_CONFLICT = PLUGIN_OK.replace("mcp>=1.30,<3", "mcp>=1.30,<2")
 
 
 def write(tmp_path: Path, name: str, text: str) -> Path:
@@ -65,14 +65,14 @@ def test_conflicting_pin_fails_with_names(tmp_path):
     plugin = write(tmp_path, "plugin", PLUGIN_CONFLICT)
     result = run(host, plugin)
     assert result.returncode == 1
-    assert "mcp==2.3.0" in result.stderr
-    assert "<3,>=2.4" in result.stderr
+    assert "mcp==2.0.0" in result.stderr
+    assert "<2,>=1.30" in result.stderr
     assert "outside the plugin's range" in result.stderr
 
 
 def test_marker_filtered_pin_is_skipped(tmp_path):
     """A host pin whose marker excludes this interpreter is not a conflict."""
-    filtered = HOST.replace('"mcp==2.3.0"', "\"mcp==2.3.0; python_version < '3.0'\"")
+    filtered = HOST.replace('"mcp==2.0.0"', "\"mcp==2.0.0; python_version < '3.0'\"")
     host = write(tmp_path, "host", filtered)
     plugin = write(tmp_path, "plugin", PLUGIN_CONFLICT)
     result = run(host, plugin)
@@ -87,8 +87,8 @@ def test_emit_writes_shared_pins(tmp_path):
     result = run(host, plugin, "--emit-requirements", str(output))
     assert result.returncode == 0, result.stderr
     content = output.read_text(encoding="utf-8")
-    assert "mcp==2.3.0" in content
-    assert "httpx2==2.18.1" in content
+    assert "mcp==2.0.0" in content
+    assert "httpx[socks]==0.28.1" in content
 
 
 def test_plugin_requirement_includes_extras(tmp_path):
@@ -102,7 +102,7 @@ def test_plugin_requirement_includes_extras(tmp_path):
 
 def test_wildcard_host_pin_passes(tmp_path):
     """A wildcard host pin inside the plugin's range passes."""
-    host = write(tmp_path, "host", HOST.replace('"mcp==2.3.0"', '"mcp==2.*"'))
+    host = write(tmp_path, "host", HOST.replace('"mcp==2.0.0"', '"mcp==2.*"'))
     plugin = write(tmp_path, "plugin", PLUGIN_OK)
     result = run(host, plugin)
     assert result.returncode == 0, result.stderr
@@ -110,7 +110,7 @@ def test_wildcard_host_pin_passes(tmp_path):
 
 def test_wildcard_host_pin_conflict_fails(tmp_path):
     """A wildcard host pin outside the plugin's range fails."""
-    host = write(tmp_path, "host", HOST.replace('"mcp==2.3.0"', '"mcp==3.*"'))
+    host = write(tmp_path, "host", HOST.replace('"mcp==2.0.0"', '"mcp==3.*"'))
     plugin = write(tmp_path, "plugin", PLUGIN_OK)
     result = run(host, plugin)
     assert result.returncode == 1
@@ -119,15 +119,15 @@ def test_wildcard_host_pin_conflict_fails(tmp_path):
 
 def test_overlapping_ranges_pass(tmp_path):
     """Ranges that overlap between boundary literals pass."""
-    host = write(tmp_path, "host", HOST.replace('"mcp==2.3.0"', '"mcp>2,<3"'))
-    plugin = write(tmp_path, "plugin", PLUGIN_OK.replace("mcp>=2.3,<3", "mcp>=2,<3"))
+    host = write(tmp_path, "host", HOST.replace('"mcp==2.0.0"', '"mcp>1,<2"'))
+    plugin = write(tmp_path, "plugin", PLUGIN_OK.replace("mcp>=1.30,<3", "mcp>=1,<=2"))
     result = run(host, plugin)
     assert result.returncode == 0, result.stderr
 
 
 def test_inconsistent_host_pins_fail(tmp_path):
     """Two different exact host pins for one package fail with a clear message."""
-    host = write(tmp_path, "host", HOST.replace('dev = ["mcp==2.3.0"]', 'dev = ["mcp==2.4.0"]'))
+    host = write(tmp_path, "host", HOST.replace('dev = ["mcp==2.0.0"]', 'dev = ["mcp==2.1.0"]'))
     plugin = write(tmp_path, "plugin", PLUGIN_OK)
     result = run(host, plugin)
     assert result.returncode == 1
@@ -150,7 +150,7 @@ def test_combined_emit_and_print_mode(tmp_path):
 def test_missing_include_group_fails(tmp_path):
     """An include-group entry that names a missing group fails."""
     host_text = HOST.replace(
-        'dev = ["mcp==2.3.0"]', 'dev = ["mcp==2.3.0", {include-group = "missing"}]'
+        'dev = ["mcp==2.0.0"]', 'dev = ["mcp==2.0.0", {include-group = "missing"}]'
     )
     host = write(tmp_path, "host", host_text)
     plugin = write(tmp_path, "plugin", PLUGIN_OK)
@@ -161,7 +161,7 @@ def test_missing_include_group_fails(tmp_path):
 
 def test_normalized_exact_pins_pass(tmp_path):
     """Equivalent exact pins written differently are not inconsistent."""
-    host_text = HOST.replace('dev = ["mcp==2.3.0"]', 'dev = ["mcp==2.3"]')
+    host_text = HOST.replace('dev = ["mcp==2.0.0"]', 'dev = ["mcp==2.0"]')
     host = write(tmp_path, "host", host_text)
     plugin = write(tmp_path, "plugin", PLUGIN_OK)
     result = run(host, plugin)
@@ -171,7 +171,7 @@ def test_normalized_exact_pins_pass(tmp_path):
 def test_include_group_origin_is_declaring_group(tmp_path):
     """Nested include-group entries keep their declaring group as the origin."""
     host_text = HOST.replace(
-        'dev = ["mcp==2.3.0"]', 'dev = [{include-group = "base"}]\nbase = ["mcp==1.0"]'
+        'dev = ["mcp==2.0.0"]', 'dev = [{include-group = "base"}]\nbase = ["mcp==1.0"]'
     )
     host = write(tmp_path, "host", host_text)
     plugin = write(tmp_path, "plugin", PLUGIN_OK)

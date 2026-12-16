@@ -46,17 +46,17 @@ def test_remote_error_unwraps_groups_and_names_the_cause():
 
 def test_remote_error_maps_status_codes_without_remote_text():
     """Authentication and business failures keep distinct, redacted codes."""
-    import httpx2
+    import httpx
 
-    request = httpx2.Request("POST", "https://owner.test/mcp")
-    unauthorized = httpx2.HTTPStatusError(
-        "secret body", request=request, response=httpx2.Response(401, request=request)
+    request = httpx.Request("POST", "https://owner.test/mcp")
+    unauthorized = httpx.HTTPStatusError(
+        "secret body", request=request, response=httpx.Response(401, request=request)
     )
     error = remote_error(ExceptionGroup("unhandled", [unauthorized]))
     assert error["reason"] == "authentication_rejected"
     assert "secret" not in str(error)
-    conflict = httpx2.HTTPStatusError(
-        "secret body", request=request, response=httpx2.Response(409, request=request)
+    conflict = httpx.HTTPStatusError(
+        "secret body", request=request, response=httpx.Response(409, request=request)
     )
     assert remote_error(conflict)["reason"] == "business_error"
 

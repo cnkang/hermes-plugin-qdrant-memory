@@ -4,7 +4,7 @@ import json
 import os
 import re
 
-import httpx2
+import httpx
 
 from .credential_detector import detach_arguments, reject_credential_content
 from .shared_protocol import validate_loopback_url
@@ -38,9 +38,9 @@ def _screen_tool_arguments(name, arguments):
 def call(url, token, name, arguments, *, timeout=120):
     """Call only a literal loopback address with no redirects or environment proxies."""
     # Convert at the trust boundary: only a bounded numeric port can vary;
-    # neither an untrusted URL string nor its host/path reaches HTTPX2.
+    # neither an untrusted URL string nor its host/path reaches HTTPX.
     port = validate_loopback_url(url)
-    endpoint = httpx2.URL("http://127.0.0.1/v1/tool", port=port)
+    endpoint = httpx.URL("http://127.0.0.1/v1/tool", port=port)
     if not isinstance(token, str) or len(token) < 32:
         raise ValueError("A high-entropy shared credential is required")
     # Detach before screening so a caller-owned mapping cannot change after the
@@ -48,7 +48,7 @@ def call(url, token, name, arguments, *, timeout=120):
     arguments = detach_arguments(arguments)
     _screen_tool_arguments(name, arguments)
     with (
-        httpx2.Client(trust_env=False, follow_redirects=False, timeout=timeout) as client,
+        httpx.Client(trust_env=False, follow_redirects=False, timeout=timeout) as client,
         client.stream(
             "POST",
             endpoint,

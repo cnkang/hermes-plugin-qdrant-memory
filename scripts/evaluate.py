@@ -13,7 +13,7 @@ from importlib.metadata import version
 from pathlib import Path
 from urllib.parse import urlsplit
 
-import httpx2
+import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -256,7 +256,7 @@ def ollama_residency(base_url, model):
     if parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
         return None
     try:
-        with httpx2.Client(timeout=5, trust_env=False, follow_redirects=False) as client:
+        with httpx.Client(timeout=5, trust_env=False, follow_redirects=False) as client:
             response = client.get(base_url.rstrip("/") + "/api/ps")
             response.raise_for_status()
             payload_data = response.json()
@@ -267,7 +267,7 @@ def ollama_residency(base_url, model):
             if isinstance(row, dict) and row.get("name") == model:
                 return {"loaded": True, "digest": row.get("digest")}
         return {"loaded": False, "digest": None}
-    except (httpx2.HTTPError, ValueError, AttributeError, TypeError):
+    except (httpx.HTTPError, ValueError, AttributeError, TypeError):
         return None
 
 
@@ -584,7 +584,7 @@ def evaluation_embedding(home, endpoint):
     if endpoint is None:
         return cfg, build_embedder(None, cfg)
     pipeline = embedding_config(cfg)
-    client = httpx2.Client(
+    client = httpx.Client(
         timeout=pipeline["timeout_seconds"], trust_env=False, follow_redirects=False
     )
     return cfg, HTTPEmbeddingProvider(pipeline, client=client, secret_reader=lambda _name: None)

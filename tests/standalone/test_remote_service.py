@@ -5,11 +5,10 @@ import json
 import signal
 from contextlib import contextmanager
 
-import httpx2
 import pytest
 import uvicorn
 
-from qdrant_memory.remote_client import call_remote
+from qdrant_memory.remote_client import call_remote, http_module
 from qdrant_memory.remote_gateway import _graceful_sigterm, serve
 from qdrant_memory.shared_client import call
 from qdrant_memory.shared_service import make_server
@@ -104,11 +103,12 @@ def test_service_shares_owner_and_drains_before_runtime_close(
         )
         assert "error" not in saved
         app = server.config.app
-        constructor = httpx2.AsyncClient
+        http = http_module()
+        constructor = http.AsyncClient
         monkeypatch.setattr(
-            httpx2,
+            http,
             "AsyncClient",
-            lambda **kw: constructor(transport=httpx2.ASGITransport(app=app), **kw),
+            lambda **kw: constructor(transport=http.ASGITransport(app=app), **kw),
         )
 
         async def remote():
