@@ -48,6 +48,30 @@ the latest Hermes `main` (each run records the moving ref's checked-out SHA).
 Linux/macOS/Windows compatibility has a separate six-job matrix. See
 [CI services](ci.md).
 
+## Independent modern stdio MCP acceptance
+
+The native Hermes provider, ordinary CLI, and existing MCP/remote extras keep
+their compatibility metadata and HTTP behavior. The development-only modern stdio
+entry point is explicitly selected by a harness in a dedicated virtual
+environment. Do not add its newer dependency floors to the Hermes plugin extra.
+
+Build and install the candidate Runtime wheel in a clean virtual environment,
+then install the qualified `httpx2==2.18.1` and `mcp==2.3.0`. Initialize a
+disposable standalone profile with the existing CLI before starting the server.
+The launcher uses the environment's absolute interpreter path, for example:
+
+```text
+/path/to/dedicated/venv/bin/python -I -m qdrant_memory.modern_mcp --home /path/to/disposable/profile
+```
+
+The entry point checks the isolation and dependency floors before touching
+that profile. It reserves stdout for MCP, uses HTTPX2 for standalone HTTP
+embeddings, and shares the same tools, scope, writer lease, and recovery code
+as the default stdio server. Use a separate profile and storage scope from
+active Hermes deployments. Remote and shared Owner routes are not changed.
+Qdrant Client still brings legacy HTTPX, so this is not a release-security
+waiver or a claim that legacy HTTPX has been removed.
+
 ## Hermes verify manifest
 
 `.hermes/environment.json` defines a scoped smoke check for `hermes verify`.
