@@ -62,8 +62,8 @@ PROFILES: dict[str, dict[str, Any]] = {
             "tests/test_local_model*.py",
             "tests/standalone/test_managed_setup.py",
             "scripts/start_quality_ollama.sh",
-            ".github/workflows/local-embedding.yml",
-            ".github/scripts/ci_platform_scope.py",
+            ".github/workflows/**",
+            ".github/scripts/**",
         ),
     },
 }

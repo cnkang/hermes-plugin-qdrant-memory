@@ -73,13 +73,13 @@ and 3.15 have numpy 2.5.5; not a controlled JIT or free-threaded build):
 
 | Metric (median) | Python 3.11.15 | Python 3.14.11 | Python 3.15.3 |
 |---|---:|---:|---:|
-| CLI `--help` cold startup | 36.3 ms | 51.0 ms | 51.7 ms |
-| Core import subprocess | 15.6 ms | 20.1 ms | 19.0 ms |
-| JSON encode (500 records) | 0.73 ms | 0.69 ms | 0.55 ms |
-| JSON decode | 0.55 ms | 0.76 ms | 0.63 ms |
-| Qdrant in-memory upsert (500 points) | 5.83 ms | 5.72 ms | 6.78 ms |
-| Qdrant in-memory query (16 queries) | 1.35 ms | 1.26 ms | 1.14 ms |
-| Peak RSS after workload | 103.3 MiB | 116.1 MiB | 93.8 MiB |
+| CLI `--help` cold startup | 36.9 ms | 60.3 ms | 57.3 ms |
+| Core import subprocess | 18.5 ms | 26.0 ms | 19.7 ms |
+| JSON encode (500 records) | 0.73 ms | 0.68 ms | 0.54 ms |
+| JSON decode | 0.54 ms | 0.72 ms | 0.63 ms |
+| Qdrant in-memory upsert (500 points) | 5.78 ms | 5.71 ms | 7.04 ms |
+| Qdrant in-memory query (16 queries) | 1.49 ms | 1.24 ms | 1.38 ms |
+| First-run peak RSS after workload | 84.6 MiB | 91.5 MiB | 93.6 MiB |
 
 The sample shows **no decisive interpreter-only speedup** on this host; the
 difference is within the noise/dependency variance for most workloads, and

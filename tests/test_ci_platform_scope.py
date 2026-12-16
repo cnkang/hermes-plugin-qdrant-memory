@@ -54,6 +54,7 @@ def test_embedding_scope_is_limited_to_embedding_sensitive_paths():
     assert module.classify("runtime-embedding", ["qdrant_memory/embedding.py"]) is True
     assert module.classify("runtime-embedding", ["requirements-local.txt"]) is True
     assert module.classify("runtime-embedding", [".github/workflows/local-embedding.yml"]) is True
+    assert module.classify("runtime-embedding", [".github/workflows/platform-compat.yml"]) is True
     assert module.classify("runtime-embedding", []) is True
 
 
