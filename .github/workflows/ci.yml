@@ -172,9 +172,10 @@ jobs:
         env:
           HERMES_PYTHON: ${{ github.workspace }}/.test-env/bin/python
           TEST_PYTHON_VERSION: ${{ matrix.python }}
+          TEST_HOST_NAME: ${{ matrix.host.name }}
           QDRANT_CONTAINER: ${{ job.services.qdrant.id }}
         run: |
-          if [ "$TEST_PYTHON_VERSION" = '3.14' ]; then
+          if [ "$TEST_PYTHON_VERSION" = '3.11' ] && [ "$TEST_HOST_NAME" = 'minimum' ]; then
             # Serial append avoids concurrent writers to the same coverage database.
             scripts/run_tests.sh "$GITHUB_WORKSPACE/tests" -j 1 --file-retries 0 -- \
               --tb=short --cov=qdrant_memory --cov-report= --cov-append \

@@ -167,12 +167,12 @@ snapshots remain in the validation record.
 See [validation evidence](validation.md) for exact-SHA run links and the
 [release notes](releases/v0.1.0.md) for the published release's support limits.
 
-Ruff lint/format, the Python 3.11 and 3.14 behavior-contract jobs, and the separate
-Snyk dependency and code jobs run
-independently in parallel. Both Python versions run files serially because remote
-tests restart their disposable server. Python 3.14 collects coverage. SonarCloud
-waits for the test matrix and consumes that artifact, then waits for its quality
-gate. The Snyk jobs in `ci.yml` run on pushes to `main` and manual dispatches
+Ruff lint/format, the Python 3.11 behavior-contract jobs (minimum and latest
+Hermes host), and the separate Snyk dependency and code jobs run independently
+in parallel. The host contract lanes run files serially because remote tests
+restart their disposable server. The minimum Hermes host lane collects
+coverage; SonarCloud waits for the test matrix and consumes that artifact, then
+waits for its quality gate. The Snyk jobs in `ci.yml` run on pushes to `main` and manual dispatches
 targeting `main`; their `monitor` steps run only on pushes. The required test
 matrix validates the support range endpoints. It covers the minimum supported release
 v0.21.5 (v2026.9.24, `f97608f`) and the latest Hermes `main`. The `main` ref
@@ -272,8 +272,8 @@ to the exact Hermes SHA printed in that run summary.
 The **Host pin compatibility** job reconciles every host pin with the plugin's
 dependency specifiers. It covers each package that the plugin also requires,
 including pins in optional extras and dependency groups. It checks the minimum and
-the latest host checkouts. It runs under Python 3.11 and 3.14 and records each
-resolved host revision in the run summary. It then co-resolves the host pins for
+the latest host checkouts. It runs under Python 3.11 and records each resolved
+host revision in the run summary. It then co-resolves the host pins for
 shared packages together with the plugin's optional extras through the pinned
 dependency builder. A pin outside the plugin's range, or a resolution that
 cannot satisfy both sides, fails the job. This mirrors the dependency manager's
