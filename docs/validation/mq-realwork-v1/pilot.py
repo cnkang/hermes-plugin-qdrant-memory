@@ -70,7 +70,7 @@ def prepare(home, client, dataset):
     with session(home, client) as rt:
         for item in dataset["records"] + dataset["foreign"]:
             scope = OTHER if item in dataset["foreign"] else OWNER
-            ids[item["key"]] = rt.add(item["text"], scope)
+            ids[item["key"]] = rt.add(item["text"], scope)["id"]
     with session(home, client) as rt:
         first = dataset["records"][0]
         replay = rt.add(first["text"], OWNER)
@@ -89,7 +89,7 @@ def prepare(home, client, dataset):
             )
         for key in dataset["deletes"]:
             dispatch(rt, "qdrant_memory_delete", {"id": ids[key]}, OWNER, "edit")
-    return {key: value["id"] for key, value in ids.items()}
+    return ids
 
 
 def probe(client, rt, dataset, ids):
