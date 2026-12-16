@@ -163,10 +163,10 @@ def test_remote_requests_are_declined_before_http_client_construction(monkeypatc
     """Verify real remote admission rejects contaminated arguments before transport."""
     from qdrant_memory import remote_client
 
-    def unexpected_transport():
+    def unexpected_transport(*args, **kwargs):
         raise AssertionError("Rejected input reached remote transport")
 
-    monkeypatch.setattr(remote_client, "http_module", unexpected_transport)
+    monkeypatch.setattr(remote_client.httpx2, "AsyncClient", unexpected_transport)
     monkeypatch.setattr(remote_client, "_event_request", unexpected_transport)
     with pytest.raises(RemoteRequestNotSent, match=CREDENTIAL_REJECTED):
         asyncio.run(
@@ -198,7 +198,7 @@ def test_shared_client_search_screening_matches_private_tools(monkeypatch):
     def unexpected_client(*_args, **_kwargs):
         raise AssertionError("Rejected Shared Client search reached HTTP")
 
-    monkeypatch.setattr(shared_client.httpx, "Client", unexpected_client)
+    monkeypatch.setattr(shared_client.httpx2, "Client", unexpected_client)
     for query in (SECRET, SLACK_APP_FIXTURE, SENDGRID_FIXTURE):
         with pytest.raises(CredentialContentError, match=CREDENTIAL_REJECTED) as raised:
             shared_call(SHARED_URL, "t" * 40, "qdrant_memory_search", {"query": query})

@@ -1,13 +1,13 @@
 """Provider adapters enforce response limits at their HTTP boundary."""
 
-import httpx
+import httpx2
 import pytest
 
 from qdrant_memory import embedding, owner_llm
 from qdrant_memory.config import DEFAULTS
 
 
-class ObservedStream(httpx.SyncByteStream):
+class ObservedStream(httpx2.SyncByteStream):
     """Record reads and close calls without a network or large fixture."""
 
     def __init__(self, chunks):
@@ -47,7 +47,7 @@ def provider(request):
 
 def _call(module, transport):
     """Exercise the production request path with an isolated transport."""
-    with httpx.Client(transport=transport, follow_redirects=True) as client:
+    with httpx2.Client(transport=transport, follow_redirects=True) as client:
         if module is embedding:
             cfg = {**DEFAULTS["embedding"], "base_url": "https://example.invalid", "dimensions": 2}
             return embedding.HTTPEmbeddingProvider(
@@ -97,14 +97,14 @@ def test_provider_checks_encoding_and_caps_stream(provider, monkeypatch, encodin
         headers = {"location": "https://other.invalid/"} if status == 307 else {}
         if encoding is not None:
             headers["content-encoding"] = encoding
-        return httpx.Response(status, stream=stream, headers=headers)
+        return httpx2.Response(status, stream=stream, headers=headers)
 
-    transport = httpx.MockTransport(respond)
+    transport = httpx2.MockTransport(respond)
     if scenario == "exact":
         assert _call(module, transport) == expected
         assert stream.reads == 2
     elif scenario == "status":
-        error = httpx.HTTPStatusError if module is embedding else owner_llm.OwnerProviderStatus
+        error = httpx2.HTTPStatusError if module is embedding else owner_llm.OwnerProviderStatus
         with pytest.raises(error):
             _call(module, transport)
         assert stream.reads == 0

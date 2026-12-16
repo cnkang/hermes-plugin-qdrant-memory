@@ -13,7 +13,7 @@ import tempfile
 import time
 from pathlib import Path
 
-import httpx
+import httpx2
 
 
 def token(secret, collection, access):
@@ -110,7 +110,7 @@ def main():
             )
             url = "https://127.0.0.1:" + port
             context = ssl.create_default_context(cafile=str(root / "cert.pem"))
-            with httpx.Client(verify=context, trust_env=False) as client:
+            with httpx2.Client(verify=context, trust_env=False) as client:
                 for attempt in range(100):
                     try:
                         if (
@@ -118,7 +118,7 @@ def main():
                             == 200
                         ):
                             break
-                    except httpx.HTTPError:
+                    except httpx2.HTTPError:
                         pass
                     time.sleep(0.1)
                 else:

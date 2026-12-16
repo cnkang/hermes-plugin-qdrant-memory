@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 
-import httpx
+import httpx2
 import pytest
 
 from scripts import evaluate_final_answers as runner
@@ -46,8 +46,8 @@ def test_truncated_generation_cannot_earn_abstention_credit():
         "model": MODEL,
         "message": {"content": '{"status":"unknown","values":[]}'},
     }
-    transport = httpx.MockTransport(lambda request: httpx.Response(200, json=body))
-    with httpx.Client(base_url="http://example.invalid", transport=transport) as client:
+    transport = httpx2.MockTransport(lambda request: httpx2.Response(200, json=body))
+    with httpx2.Client(base_url="http://example.invalid", transport=transport) as client:
         with pytest.raises(ValueError, match="Incomplete"):
             ask(client, "Which code?", [])
 
@@ -81,16 +81,16 @@ def test_failed_requests_are_recorded_and_signal_incomplete_run(monkeypatch, tmp
 
     def serve(request):
         if request.url.path == "/api/tags":
-            return httpx.Response(200, json={"models": [{"name": MODEL, "digest": digest}]})
+            return httpx2.Response(200, json={"models": [{"name": MODEL, "digest": digest}]})
         if request.url.path == "/api/version":
-            return httpx.Response(200, json={"version": "fake"})
+            return httpx2.Response(200, json={"version": "fake"})
         assert request.url.path == "/api/chat"
         calls.append(request)
         if len(calls) == 1:
-            return httpx.Response(200, json=[])
+            return httpx2.Response(200, json=[])
         if len(calls) == 2:
-            return httpx.Response(503)
-        return httpx.Response(
+            return httpx2.Response(503)
+        return httpx2.Response(
             200,
             json={
                 "model": MODEL,
@@ -102,11 +102,11 @@ def test_failed_requests_are_recorded_and_signal_incomplete_run(monkeypatch, tmp
             },
         )
 
-    client = httpx.Client
+    client = httpx2.Client
     monkeypatch.setattr(
-        runner.httpx,
+        runner.httpx2,
         "Client",
-        lambda **kwargs: client(transport=httpx.MockTransport(serve), **kwargs),
+        lambda **kwargs: client(transport=httpx2.MockTransport(serve), **kwargs),
     )
     monkeypatch.setattr(sys, "argv", ["eval", str(dataset), str(ranking), str(output)])
     if digest is None:
@@ -151,7 +151,7 @@ def test_existing_output_rejected_before_generation(tmp_path, monkeypatch, alias
     else:
         output.write_bytes(b"prior evidence")
     monkeypatch.setattr(sys, "argv", ["eval", str(dataset), str(ranking), str(output)])
-    monkeypatch.setattr(runner.httpx, "Client", lambda **kw: pytest.fail("unexpected client"))
+    monkeypatch.setattr(runner.httpx2, "Client", lambda **kw: pytest.fail("unexpected client"))
     with pytest.raises(FileExistsError):
         runner.main()
     assert ranking.read_bytes() == original
@@ -164,7 +164,7 @@ def test_ambiguous_stop_reason_cannot_hide_truncation():
         b'{"model":"qwen3:8b","done":true,"done_reason":"length","done_reason":"stop",'
         b'"message":{"content":"{}"},"prompt_eval_count":4,"eval_count":1}'
     )
-    transport = httpx.MockTransport(lambda request: httpx.Response(200, content=body))
-    with httpx.Client(base_url="http://example.invalid", transport=transport) as client:
+    transport = httpx2.MockTransport(lambda request: httpx2.Response(200, content=body))
+    with httpx2.Client(base_url="http://example.invalid", transport=transport) as client:
         with pytest.raises(ValueError, match="Duplicate"):
             ask(client, "Which code?", [])

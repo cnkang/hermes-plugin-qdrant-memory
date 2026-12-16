@@ -3,7 +3,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends nginx openssl &
 WORKDIR /app
 COPY pyproject.toml README.md LICENSE /app/
 COPY qdrant_memory /app/qdrant_memory
-ARG MCP_REQUIREMENT=mcp>=1.30,<2
+ARG MCP_REQUIREMENT=mcp>=2.3,<3
 RUN pip install --no-cache-dir '.[remote]' 'pytest>=8,<10' "$MCP_REQUIREMENT"
 COPY tests/__init__.py /app/tests/__init__.py
 COPY tests/helpers.py /app/tests/helpers.py

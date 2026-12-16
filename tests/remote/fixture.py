@@ -11,7 +11,7 @@ from contextlib import ExitStack
 from importlib.metadata import version
 from pathlib import Path
 
-import httpx
+import httpx2 as httpx
 import uvicorn
 from qdrant_client import QdrantClient
 

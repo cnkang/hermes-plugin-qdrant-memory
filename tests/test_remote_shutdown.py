@@ -10,7 +10,7 @@ import threading
 import time
 from pathlib import Path
 
-import httpx
+import httpx2
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -122,7 +122,7 @@ def test_real_gateway_sigterm_closes_owner_resources(tmp_path):
     try:
         bound = read_binding()
         deadline = time.monotonic() + 15
-        with httpx.Client(trust_env=False, timeout=1) as client:
+        with httpx2.Client(trust_env=False, timeout=1) as client:
             while True:
                 try:
                     response = client.get(
@@ -131,7 +131,7 @@ def test_real_gateway_sigterm_closes_owner_resources(tmp_path):
                     )
                     assert response.status_code == 403
                     break
-                except httpx.TransportError:
+                except httpx2.TransportError:
                     if time.monotonic() > deadline:
                         raise
                     time.sleep(0.02)

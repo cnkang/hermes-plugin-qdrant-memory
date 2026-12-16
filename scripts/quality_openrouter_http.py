@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from email.utils import parsedate_to_datetime
 
-import httpx
+import httpx2
 
 from qdrant_memory import embedding, owner_llm
 from qdrant_memory.embedding import validate_vectors
@@ -58,7 +58,7 @@ def classification(status, message=""):
     }.get(status, "provider_unavailable" if status >= 500 else "invalid_response")
 
 
-class OpenRouterHTTP(httpx.BaseTransport):
+class OpenRouterHTTP(httpx2.BaseTransport):
     """Guard the existing model clients without changing Runtime or scoring rules."""
 
     def __init__(
@@ -78,7 +78,7 @@ class OpenRouterHTTP(httpx.BaseTransport):
         if not 1 <= max_attempts <= 3 or not 1 <= max_requests <= 512:
             raise OpenRouterFailure("configuration_error")
         self.models, self.key = models, key
-        self.transport = transport or httpx.HTTPTransport(retries=0)
+        self.transport = transport or httpx2.HTTPTransport(retries=0)
         self.clock, self.sleep = clock, sleep
         self.max_attempts, self.max_requests = max_attempts, max_requests
         self.aliases, self.clients = {}, []
@@ -111,7 +111,7 @@ class OpenRouterHTTP(httpx.BaseTransport):
 
     def client(self):
         """Return an isolated client with TLS verification and no ambient proxies."""
-        client = httpx.Client(
+        client = httpx2.Client(
             transport=self,
             headers={"Authorization": "Bearer " + self.key},
             timeout=30,
@@ -170,7 +170,7 @@ class OpenRouterHTTP(httpx.BaseTransport):
         headers.pop("content-length", None)
         # The size limit counts raw bytes, so compressed bodies are not accepted.
         headers["accept-encoding"] = "identity"
-        return kind, httpx.Request(
+        return kind, httpx2.Request(
             request.method, request.url, headers=headers, json=body, extensions=request.extensions
         )
 
@@ -260,7 +260,7 @@ class OpenRouterHTTP(httpx.BaseTransport):
         if not all(text in self.embedding_cache for text in inputs):
             return None
         self.embedding_cache_hits += len(inputs)
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "model": self.embedding_cache[inputs[0]][1],
@@ -289,7 +289,7 @@ class OpenRouterHTTP(httpx.BaseTransport):
                 body.extend(chunk)
         finally:
             response.close()
-        return httpx.Response(
+        return httpx2.Response(
             response.status_code,
             headers=response.headers,
             content=bytes(body),
@@ -314,7 +314,7 @@ class OpenRouterHTTP(httpx.BaseTransport):
                 self.attempts[kind] += 1
                 try:
                     response = self._read(kind, prepared, self.transport.handle_request(prepared))
-                except httpx.TransportError:
+                except httpx2.TransportError:
                     self.errors["network_error"] += 1
                     if attempt + 1 == self.max_attempts:
                         self.fail("network_error")

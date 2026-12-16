@@ -556,10 +556,10 @@ class SoakClient:
 
         import ssl
 
-        import httpx
+        import httpx2
 
         name = tool if tool.startswith("qdrant_memory_") else "qdrant_memory_" + tool
-        # httpx treats a bare path as an SSL context, so build the context here.
+        # HTTPX2 treats a bare path as an SSL context, so build the context here.
         context = ssl.create_default_context(cafile=str(self.ca_file))
         status = None
         content_type = ""
@@ -570,7 +570,7 @@ class SoakClient:
         async with slots:
             slot_wait_ms = round((self.clock() - slot_started) * 1000, 3)
             if self.deadline is None or self.clock() < self.deadline:
-                async with httpx.AsyncClient(
+                async with httpx2.AsyncClient(
                     verify=context, trust_env=False, timeout=30, follow_redirects=False
                 ) as http:
                     async with http.stream(

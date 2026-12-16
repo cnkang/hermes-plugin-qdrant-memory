@@ -4,7 +4,7 @@ import asyncio
 import inspect
 import json
 
-import httpx
+import httpx2
 import pytest
 
 from qdrant_memory.remote_gateway import create_gateway, create_shared_server
@@ -30,8 +30,8 @@ def test_real_sdk_http_crud_isolation_and_request_authentication(tmp_path):
 
     async def check():
         async with app.router.lifespan_context(app):
-            async with httpx.AsyncClient(
-                transport=httpx.ASGITransport(app=app), base_url="http://memory.test"
+            async with httpx2.AsyncClient(
+                transport=httpx2.ASGITransport(app=app), base_url="http://memory.test"
             ) as client:
 
                 async def rpc(token, method, params=None, **headers):
@@ -101,6 +101,52 @@ def test_real_sdk_http_crud_isolation_and_request_authentication(tmp_path):
         rt.store.close()
 
 
+def test_real_sdk_modern_protocol_over_streamable_http(tmp_path):
+    """A modern protocol client discovers and calls the real HTTP gateway."""
+    from mcp import ClientSession
+    from mcp.client.streamable_http import streamable_http_client
+
+    rt = runtime(tmp_path)
+    token = "a" * 40
+    owner = SharedOwner(rt, [grant(token, "mac")])
+    app = create_gateway(owner, allowed_hosts=["memory.test"])
+
+    async def check():
+        """Negotiate the modern protocol era and execute a real tool call."""
+        async with app.router.lifespan_context(app):
+            async with httpx2.AsyncClient(
+                transport=httpx2.ASGITransport(app=app),
+                base_url="http://memory.test",
+                headers={"Authorization": "Bearer " + token},
+            ) as http:
+                async with streamable_http_client(
+                    "http://memory.test/mcp", http_client=http
+                ) as streams:
+                    async with ClientSession(streams[0], streams[1]) as session:
+                        await session.discover()
+                        assert session.protocol_version == "2026-07-28"
+                        tools = await session.list_tools()
+                        assert len(tools.tools) == 4
+                        added = await session.call_tool(
+                            "qdrant_memory_add",
+                            {"text": "Modern HTTP fact", "request_id": "modern-http"},
+                        )
+                        assert added.model_dump(by_alias=True)["isError"] is False
+                        found = await session.call_tool(
+                            "qdrant_memory_search", {"query": "Modern HTTP fact"}
+                        )
+                        assert found.model_dump(by_alias=True)["isError"] is False
+                        assert json.loads(found.content[0].text)["memories"][0]["text"] == (
+                            "Modern HTTP fact"
+                        )
+
+    try:
+        asyncio.run(check())
+    finally:
+        rt.ledger.close()
+        rt.store.close()
+
+
 def test_empty_or_wildcard_host_allowlist_rejected(tmp_path):
     """There is no permissive public gateway default."""
     rt = runtime(tmp_path)
@@ -125,8 +171,8 @@ def test_lifecycle_route_opt_in_and_bounded_event_admission(tmp_path):
 
     async def check():
         async with app.router.lifespan_context(app):
-            async with httpx.AsyncClient(
-                transport=httpx.ASGITransport(app=app), base_url="http://memory.test"
+            async with httpx2.AsyncClient(
+                transport=httpx2.ASGITransport(app=app), base_url="http://memory.test"
             ) as client:
                 event = {
                     "event_id": "http-event",
@@ -162,8 +208,8 @@ def test_unauthenticated_flood_cannot_spend_authenticated_quota(tmp_path):
 
     async def check():
         async with app.router.lifespan_context(app):
-            async with httpx.AsyncClient(
-                transport=httpx.ASGITransport(app=app), base_url="http://memory.test"
+            async with httpx2.AsyncClient(
+                transport=httpx2.ASGITransport(app=app), base_url="http://memory.test"
             ) as client:
                 for _ in range(241):
                     await client.post("/mcp", json={})

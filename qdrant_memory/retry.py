@@ -6,15 +6,41 @@ import time
 from .models import PayloadLimitError
 
 
+def _qdrant_transport_retryable(exc):
+    """Classify one failure crossing qdrant-client's public exception boundary.
+
+    qdrant-client 1.20.x still uses HTTPX 0.x internally and wraps transport
+    failures in ``ResponseHandlingException``. This helper is the only place
+    where the Runtime recognizes that third-party HTTPX exception family;
+    first-party clients use HTTPX2 and never reach it.
+    """
+    from qdrant_client.http import exceptions as qdrant_exceptions
+
+    seen = set()
+    current = exc
+    while isinstance(current, qdrant_exceptions.ResponseHandlingException):
+        if id(current) in seen:
+            return False
+        seen.add(id(current))
+        current = current.source
+    if isinstance(current, (TimeoutError, ConnectionError)):
+        return True
+    try:
+        import httpx
+    except ImportError:  # pragma: no cover - qdrant-client installs httpx
+        return False
+    return isinstance(current, httpx.TransportError)
+
+
 def retryable(exc):
     """Classify transport and selected transient status failures without parsing messages."""
-    import httpx
+    import httpx2
     from qdrant_client.http.exceptions import ResponseHandlingException
 
-    if isinstance(exc, ResponseHandlingException):
-        return retryable(exc.source)
-    if isinstance(exc, (TimeoutError, ConnectionError, httpx.TransportError)):
+    if isinstance(exc, (TimeoutError, ConnectionError, httpx2.TransportError)):
         return True
+    if isinstance(exc, ResponseHandlingException):
+        return _qdrant_transport_retryable(exc)
     # grpc is optional in QdrantClient, including prefer_grpc deployments.
     if hasattr(exc, "code") and callable(exc.code):
         import grpc

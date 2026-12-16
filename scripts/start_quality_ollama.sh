@@ -43,18 +43,18 @@ import os
 import runpy
 import subprocess
 import time
-import httpx
+import httpx2
 
 module = runpy.run_path("scripts/evaluate_owner_lifecycle.py")
 profile = module["model_profile"](os.environ["MODEL_PROFILE"])
-with httpx.Client(trust_env=False, timeout=30) as client:
+with httpx2.Client(trust_env=False, timeout=30) as client:
     deadline = time.monotonic() + 60
     while True:
         try:
             version = client.get(profile["ollama_url"] + "/api/version")
             version.raise_for_status()
             break
-        except httpx.HTTPError:
+        except httpx2.HTTPError:
             if time.monotonic() >= deadline:
                 raise RuntimeError("Test Ollama did not start") from None
             time.sleep(1)

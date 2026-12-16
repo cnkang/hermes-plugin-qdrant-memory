@@ -40,6 +40,13 @@ class CollectionCompatibilityError(ValueError):
     """Reject a collection whose schema or embedding identity cannot be trusted."""
 
 
+def _reject_encoded_rest_response(response):
+    """Reject Qdrant REST bodies that would trigger legacy HTTPX decoders."""
+    encoding = (response.headers.get("Content-Encoding") or "identity").strip().lower()
+    if encoding not in {"", "identity"}:
+        raise ValueError("Qdrant REST response used an unexpected Content-Encoding")
+
+
 def build_client(cfg):
     """Create the embedded, self-hosted or Cloud Qdrant client."""
     from qdrant_client import QdrantClient
@@ -55,6 +62,8 @@ def build_client(cfg):
         api_key=q["api_key"],
         timeout=q["timeout_seconds"],
         prefer_grpc=q["prefer_grpc"],
+        headers={"Accept-Encoding": "identity"},
+        event_hooks={"response": [_reject_encoded_rest_response]},
     )
 
 

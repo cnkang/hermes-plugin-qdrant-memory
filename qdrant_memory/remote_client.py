@@ -8,8 +8,9 @@ import ssl
 import time
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
-from importlib.metadata import version
 from urllib.parse import urlsplit
+
+import httpx2
 
 from .credential_detector import (
     CredentialContentError,
@@ -58,17 +59,6 @@ def validate_endpoint(url):
     if not valid:
         raise ValueError("Remote endpoint must be an HTTPS /mcp URL without credentials")
     return url
-
-
-def http_module():
-    """Match the official SDK's HTTP client type without changing the Runtime client."""
-    if int(version("mcp").split(".")[0]) >= 2:
-        import httpx2
-
-        return httpx2
-    import httpx
-
-    return httpx
 
 
 class RemoteRequestNotSent(ValueError):
@@ -192,13 +182,12 @@ def _parse_retry_after(value):
 async def _event_request(url, token, body, *, ca_file, path):
     """Post one event body over the verified, non-redirecting transport."""
     import anyio
-    import httpx
 
     validate_endpoint(url)
     if not isinstance(token, str) or not 32 <= len(token) <= 1000 or not token.isascii():
         raise ValueError("A provisioned service credential is required")
     context = ssl.create_default_context(cafile=ca_file)
-    async with httpx.AsyncClient(
+    async with httpx2.AsyncClient(
         verify=context,
         trust_env=False,
         follow_redirects=False,
@@ -414,12 +403,11 @@ async def call_remote(url, token, name, arguments, *, ca_file=None, retry=True):
         # saw the request; the caller must not treat it as a replayable
         # transport failure.
         raise RemoteRequestNotSent(str(exc)) from exc
-    http = http_module()
     context = ssl.create_default_context(cafile=ca_file)
 
     async def request():
         async with (
-            http.AsyncClient(
+            httpx2.AsyncClient(
                 verify=context,
                 trust_env=False,
                 follow_redirects=False,
@@ -471,24 +459,6 @@ def _exception_chain(exc, limit=8):
     return chain
 
 
-def _transport_types(name):
-    """Collect one exception class from each supported HTTP client module."""
-    modules = []
-    try:
-        import httpx
-
-        modules.append(httpx)
-    except ImportError:  # pragma: no cover - httpx ships with the remote extra
-        return ()
-    try:
-        alternate = http_module()
-    except ImportError:  # the optional MCP transport is not installed
-        alternate = None
-    if alternate is not None and alternate is not httpx:
-        modules.append(alternate)
-    return tuple(getattr(module, name, ()) for module in modules)
-
-
 def _status_from(item):
     """Return an HTTP status carried directly or by a wrapped response."""
     status = getattr(item, "status_code", None)
@@ -534,30 +504,29 @@ def _transport_reason(leaves):
     if any(isinstance(leaf, PermissionError) for leaf in leaves):
         return "protocol_error"
     if any(
-        isinstance(leaf, _transport_types("RemoteProtocolError"))
-        or isinstance(leaf, _transport_types("ReadError"))
-        or isinstance(leaf, _transport_types("WriteError"))
-        or isinstance(leaf, (ConnectionResetError, ConnectionAbortedError, BrokenPipeError))
+        isinstance(
+            leaf,
+            (
+                httpx2.RemoteProtocolError,
+                httpx2.ReadError,
+                httpx2.WriteError,
+                ConnectionResetError,
+                ConnectionAbortedError,
+                BrokenPipeError,
+            ),
+        )
         for leaf in leaves
     ):
         return "outcome_unknown"
     if any(_stream_closed(leaf) for leaf in leaves):
         return "outcome_unknown"
-    if any(
-        isinstance(leaf, _transport_types("ConnectError"))
-        or isinstance(leaf, _transport_types("ConnectTimeout"))
-        for leaf in leaves
-    ):
+    if any(isinstance(leaf, (httpx2.ConnectError, httpx2.ConnectTimeout)) for leaf in leaves):
         return "unreachable"
-    if any(
-        isinstance(leaf, _transport_types("TimeoutException") + (TimeoutError,)) for leaf in leaves
-    ):
+    if any(isinstance(leaf, (httpx2.TimeoutException, TimeoutError)) for leaf in leaves):
         return "timeout"
     if any(isinstance(leaf, ConnectionError) for leaf in leaves):
         return "unreachable"
-    if any(
-        type(leaf).__name__ in {"McpError", "MCPError", "BrokenResourceError"} for leaf in leaves
-    ):
+    if any(type(leaf).__name__ in {"MCPError", "BrokenResourceError"} for leaf in leaves):
         return "protocol_error"
     return "remote_error"
 
@@ -580,7 +549,7 @@ def remote_error(exc, replay=None):
             reason = "tls_failed"
         else:
             reason = _owner_reason(status, error_type, owner_retry) or _transport_reason(leaves)
-    except ImportError:  # pragma: no cover - httpx ships with the remote extra
+    except ImportError:  # pragma: no cover - optional anyio/MCP modules for transports
         pass
     result = {
         "type": type(leaves[0]).__name__,
@@ -610,13 +579,9 @@ def _stream_closed(exc):
             return True
     except (ImportError, AttributeError):  # pragma: no cover - anyio ships with MCP
         pass
-    # SDK 1.x names the class McpError and SDK 2.x names it MCPError.
-    if type(exc).__name__ not in {"McpError", "MCPError"}:
+    if type(exc).__name__ != "MCPError":
         return False
-    error = getattr(exc, "error", None)
-    code = getattr(error, "code", None)
-    if code is None:
-        code = getattr(exc, "code", None)
+    code = getattr(exc, "code", None)
     try:
         from mcp.types import CONNECTION_CLOSED
 

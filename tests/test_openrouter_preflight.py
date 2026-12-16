@@ -5,7 +5,7 @@ import json
 import runpy
 from pathlib import Path
 
-import httpx
+import httpx2
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -65,7 +65,7 @@ def prepare(
             if path.endswith("/endpoints"):
                 kind = "embed" if "/embed:free/" in path else "chat"
                 row = rows[kind]
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     json={
                         "data": {
@@ -81,7 +81,7 @@ def prepare(
                     },
                 )
             kind = "embed" if path.endswith("/embeddings/models") else "chat"
-            return httpx.Response(200, json={"data": [rows[kind]]})
+            return httpx2.Response(200, json={"data": [rows[kind]]})
         body = json.loads(request.content)
         if path.endswith("/chat/completions"):
             assert body["provider"]["require_parameters"] is True
@@ -110,7 +110,7 @@ def prepare(
                         }
                     ],
                 }
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "model": "fixture/chat" if response_base else "fixture/chat-20261022",
@@ -119,7 +119,7 @@ def prepare(
                 },
             )
         assert len(body["input"]) == 2
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "model": "fixture/embed" if response_base else "fixture/embed-20261022",
@@ -132,7 +132,7 @@ def prepare(
     session = module["OpenRouterSession"](
         selected,
         key="synthetic-private-key",
-        transport=httpx.MockTransport(handler),
+        transport=httpx2.MockTransport(handler),
         clock=lambda: 0.0,
         sleep=lambda _: None,
     )

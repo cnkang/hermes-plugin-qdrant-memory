@@ -16,7 +16,7 @@ from queue import Empty, Queue
 from tempfile import TemporaryFile
 from threading import Thread
 
-import httpx
+import httpx2
 import pytest
 
 from qdrant_memory.models import Scope
@@ -403,7 +403,7 @@ def test_concurrent_processes_and_transport_boundaries(profile):
                 for r in updates
                 if "error" in r
             )
-        with httpx.Client(trust_env=False) as http:
+        with httpx2.Client(trust_env=False) as http:
             body = {"name": "qdrant_memory_search", "arguments": {"query": "fact"}}
             headers = {"Authorization": "Bearer " + TOKENS["reader"]}
             assert http.post(url + "/v1/tool", json=body).status_code == 403

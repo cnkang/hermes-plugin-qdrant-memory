@@ -48,7 +48,7 @@ def test_invalid_archived_baseline_stops_before_generation(tmp_path, monkeypatch
     (tmp_path / "answers.json").write_text(raw, encoding="utf-8")
     (tmp_path / "main-ranking.json").write_bytes((ARCHIVE / "main-ranking.json").read_bytes())
     monkeypatch.setitem(module, "ARCHIVE", tmp_path)
-    monkeypatch.setattr(module["httpx"], "Client", lambda **kw: pytest.fail("unexpected client"))
+    monkeypatch.setattr(module["httpx2"], "Client", lambda **kw: pytest.fail("unexpected client"))
     with pytest.raises(ValueError, match="Baseline|Duplicate"):
         module["main"]()
 

@@ -4,7 +4,7 @@ import json
 from contextlib import contextmanager
 from threading import Event, Thread
 
-import httpx
+import httpx2
 import pytest
 
 from qdrant_memory.shared_client import call
@@ -252,7 +252,7 @@ def test_http_boundary_rejects_untrusted_requests(profile, mutation):
         elif mutation == "envelope":
             data["owner_id"] = "forged"
         body = "" if mutation == "size" else json.dumps(data)
-        response = httpx.post(url + path, headers=headers, content=body, trust_env=False)
+        response = httpx2.post(url + path, headers=headers, content=body, trust_env=False)
         assert response.status_code in {400, 403}
         assert set(response.json()) == {"error"}
         assert TOKENS["dsh"] not in response.text

@@ -254,7 +254,7 @@ def test_unsafe_native_admission_is_rejected_before_storage(tmp_path, change, pr
 )
 def test_protected_native_gateway_lifecycle_and_shutdown(tmp_path, monkeypatch):
     """The actual Native loopback MCP listener shares one Runtime and drains cleanly."""
-    import httpx
+    import httpx2
 
     from qdrant_memory.config import backend_destination, embedding_config, fingerprint
     from qdrant_memory.models import digest
@@ -331,7 +331,7 @@ def test_protected_native_gateway_lifecycle_and_shutdown(tmp_path, monkeypatch):
             "user": "cats remote lifecycle",
             "assistant": "ack",
         }
-        with httpx.Client(trust_env=False) as http:
+        with httpx2.Client(trust_env=False) as http:
             response = http.post(
                 f"http://127.0.0.1:{port}/events",
                 headers={"Host": "memory.test", "Authorization": "Bearer " + token},

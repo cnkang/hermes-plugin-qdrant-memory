@@ -7,7 +7,7 @@ from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 
-import httpx
+import httpx2
 import pytest
 
 
@@ -48,9 +48,9 @@ def test_model_probe_failure_produces_redacted_fail_artifact(tmp_path, monkeypat
     monkeypatch.delenv("QM_QUALITY_UNUSED_KEY", raising=False)
 
     def fail(**kwargs):
-        raise httpx.ConnectError("synthetic-secret-must-not-leak")
+        raise httpx2.ConnectError("synthetic-secret-must-not-leak")
 
-    monkeypatch.setattr(module["main"].__globals__["httpx"], "Client", fail)
+    monkeypatch.setattr(module["main"].__globals__["httpx2"], "Client", fail)
     assert module["main"]() == 1
     report = json.loads(output.read_text())
     assert report["status"] == "FAIL"
@@ -190,7 +190,7 @@ def test_diagnostic_success_cannot_certify_baseline(tmp_path, monkeypatch, capsy
             raise RuntimeError("synthetic scenario failure")
         return {"status": "FAIL" if problem == "mutation" else "PASS"}
 
-    monkeypatch.setattr(globals_["httpx"], "Client", InstalledModelProbe)
+    monkeypatch.setattr(globals_["httpx2"], "Client", InstalledModelProbe)
     monkeypatch.setitem(globals_, "OwnerLLM", lambda *_args: SimpleNamespace(close=lambda: None))
     monkeypatch.setitem(globals_, "evaluate", baseline)
     monkeypatch.setattr(

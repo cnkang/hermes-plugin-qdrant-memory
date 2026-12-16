@@ -37,11 +37,11 @@ def extraction_reason(exc):
     if isinstance(exc, OwnerExtractionTruncated):
         return "output_truncated"
     try:
-        import httpx
-    except ImportError:  # pragma: no cover - httpx ships with the remote extra
-        httpx = None
-    if httpx is not None:
-        reason = _httpx_reason(exc, httpx)
+        import httpx2
+    except ImportError:  # pragma: no cover - httpx2 is a base Runtime dependency
+        httpx2 = None
+    if httpx2 is not None:
+        reason = _http_client_reason(exc, httpx2)
         if reason is not None:
             return reason
     return _status_attribute_reason(exc)
@@ -60,18 +60,18 @@ def _known_status_reason(status):
     return None
 
 
-def _httpx_reason(exc, httpx):
-    """Map an httpx-specific failure, or ``None`` for an unrelated exception.
+def _http_client_reason(exc, httpx2):
+    """Map an HTTPX2 failure, or ``None`` for an unrelated exception.
 
     Timeouts are matched before the transport base class so a connect timeout
     is not reported as an unreachable provider.
     """
-    if isinstance(exc, httpx.TimeoutException) or isinstance(exc, TimeoutError):
+    if isinstance(exc, httpx2.TimeoutException) or isinstance(exc, TimeoutError):
         return "timeout"
-    if isinstance(exc, httpx.HTTPStatusError):
+    if isinstance(exc, httpx2.HTTPStatusError):
         status = exc.response.status_code
         return _known_status_reason(status) or _status_class_reason(status)
-    if isinstance(exc, (httpx.TransportError, ConnectionError)):
+    if isinstance(exc, (httpx2.TransportError, ConnectionError)):
         return "provider_unreachable"
     return None
 

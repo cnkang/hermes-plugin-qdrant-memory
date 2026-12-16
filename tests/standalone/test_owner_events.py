@@ -131,7 +131,7 @@ def test_event_management_http_reuses_auth_and_rejects_scope_parameters(tmp_path
     """Event controls are opt-in Owner endpoints, never new MCP memory tools."""
     import asyncio
 
-    import httpx
+    import httpx2
 
     from qdrant_memory.remote_gateway import create_gateway
 
@@ -143,8 +143,8 @@ def test_event_management_http_reuses_auth_and_rejects_scope_parameters(tmp_path
 
     async def check():
         async with app.router.lifespan_context(app):
-            async with httpx.AsyncClient(
-                transport=httpx.ASGITransport(app=app), base_url="http://memory.test"
+            async with httpx2.AsyncClient(
+                transport=httpx2.ASGITransport(app=app), base_url="http://memory.test"
             ) as http:
                 headers = {"Authorization": "Bearer " + token}
                 await http.post("/events", headers=headers, json=event())
@@ -178,7 +178,7 @@ def test_production_event_client_control_and_cancelled_replay(tmp_path, monkeypa
     """The CLI transport receives cancellation as a terminal result, not a write ack."""
     import asyncio
 
-    import httpx
+    import httpx2
 
     from qdrant_memory.remote_client import control_event, send_event
     from qdrant_memory.remote_gateway import create_gateway
@@ -188,11 +188,11 @@ def test_production_event_client_control_and_cancelled_replay(tmp_path, monkeypa
     lifecycle = OwnerLifecycle(SharedOwner(rt, [grant(token, "mac")]))
     monkeypatch.setattr(rt, "process_event", lambda _: None)
     app = create_gateway(lifecycle.owner, allowed_hosts=["memory.test"], lifecycle=lifecycle)
-    constructor = httpx.AsyncClient
+    constructor = httpx2.AsyncClient
     monkeypatch.setattr(
-        httpx,
+        httpx2,
         "AsyncClient",
-        lambda **kwargs: constructor(transport=httpx.ASGITransport(app=app), **kwargs),
+        lambda **kwargs: constructor(transport=httpx2.ASGITransport(app=app), **kwargs),
     )
 
     async def check():

@@ -8,7 +8,7 @@ import sys
 import time
 from pathlib import Path
 
-import httpx
+import httpx2
 import pytest
 
 from qdrant_memory import standalone
@@ -44,7 +44,7 @@ def prepared_profile(tmp_path, monkeypatch):
     def offline_http(*args, **kwargs):
         pytest.fail("CPU inference/setup must not contact any HTTP service")
 
-    monkeypatch.setattr(httpx.Client, "send", offline_http)
+    monkeypatch.setattr(httpx2.Client, "send", offline_http)
     home = tmp_path / "cpu-profile"
     started = time.monotonic()
     assert (
@@ -74,7 +74,7 @@ def test_offline_guard_still_rejects_ollama_and_http_services(prepared_profile):
     with socket.socket() as connection:
         with pytest.raises(pytest.fail.Exception, match="network service"):
             connection.connect(("127.0.0.1", 11434))
-    with httpx.Client() as client:
+    with httpx2.Client() as client:
         with pytest.raises(pytest.fail.Exception, match="HTTP service"):
             client.post("http://127.0.0.1:11434/api/embed", json={"input": "synthetic"})
 

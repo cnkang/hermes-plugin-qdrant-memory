@@ -6,7 +6,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from qdrant_memory.qdrant_store import build_client
+from qdrant_memory.qdrant_store import _reject_encoded_rest_response, build_client
 
 from .helpers import config
 
@@ -20,7 +20,14 @@ def test_remote_backend_client_contract(mode, url, monkeypatch):
     monkeypatch.setattr("qdrant_client.QdrantClient", factory)
     cfg = config(qdrant={"mode": mode, "url": url, "api_key": "sentinel", "prefer_grpc": True})
     build_client(cfg)
-    factory.assert_called_once_with(url=url, api_key="sentinel", timeout=5, prefer_grpc=True)
+    factory.assert_called_once_with(
+        url=url,
+        api_key="sentinel",
+        timeout=5,
+        prefer_grpc=True,
+        headers={"Accept-Encoding": "identity"},
+        event_hooks={"response": [_reject_encoded_rest_response]},
+    )
 
 
 def test_collection_partition_keeps_failed_writes_from_other_targets(tmp_path):

@@ -5,7 +5,7 @@ import runpy
 from pathlib import Path
 from types import SimpleNamespace
 
-import httpx
+import httpx2
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -199,9 +199,9 @@ def test_real_facade_records_selected_models_without_disclosing_credentials(monk
     monkeypatch.setenv("OPENROUTER_API_KEY", "synthetic-secret")
     llm = module["OwnerLLM"](profile["llm"])
     llm.client.close()
-    llm.client = httpx.Client(
-        transport=httpx.MockTransport(
-            lambda request: httpx.Response(
+    llm.client = httpx2.Client(
+        transport=httpx2.MockTransport(
+            lambda request: httpx2.Response(
                 200,
                 json={
                     "model": selected,
@@ -248,7 +248,7 @@ def test_recorder_keeps_the_owner_size_limit_before_parsing(monkeypatch):
     monkeypatch.setattr(owner_llm, "_MAX_OWNER_RESPONSE_BYTES", 8)
     reads = []
 
-    class Chunks(httpx.SyncByteStream):
+    class Chunks(httpx2.SyncByteStream):
         """Count raw chunk reads of a synthetic oversized response."""
 
         def __iter__(self):
@@ -259,8 +259,8 @@ def test_recorder_keeps_the_owner_size_limit_before_parsing(monkeypatch):
 
     llm = module["OwnerLLM"](profile["llm"])
     llm.client.close()
-    llm.client = httpx.Client(
-        transport=httpx.MockTransport(lambda request: httpx.Response(200, stream=Chunks()))
+    llm.client = httpx2.Client(
+        transport=httpx2.MockTransport(lambda request: httpx2.Response(200, stream=Chunks()))
     )
     recorder = module["RecordingLLM"](llm, [], profile)
     try:

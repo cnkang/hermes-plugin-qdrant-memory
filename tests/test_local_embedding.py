@@ -119,15 +119,15 @@ def test_cpu_profile_does_not_resolve_embedding_service_credentials(tmp_path):
 
 def test_cpu_startup_never_downloads_a_missing_model(tmp_path, monkeypatch):
     """Keep normal MCP startup free of implicit model downloads."""
-    import httpx
+    import httpx2
 
     from qdrant_memory import local_model
 
     def forbidden(*args, **kwargs):
         pytest.fail("Normal provider startup must not download models")
 
-    monkeypatch.setattr(httpx.Client, "send", forbidden)
-    monkeypatch.setattr(httpx.AsyncClient, "send", forbidden)
+    monkeypatch.setattr(httpx2.Client, "send", forbidden)
+    monkeypatch.setattr(httpx2.AsyncClient, "send", forbidden)
     cfg = local_cfg(tmp_path / "models")
     with pytest.raises(local_model.LocalModelNotPreparedError):
         build_embedder(None, cfg)

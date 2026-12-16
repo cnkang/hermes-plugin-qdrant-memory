@@ -5,7 +5,7 @@ import json
 import runpy
 from pathlib import Path
 
-import httpx
+import httpx2
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,7 +35,7 @@ def build(handler, **options):
     transport = module["OpenRouterHTTP"](
         {"chat": "fixture/chat:free", "embedding": "fixture/embed:free"},
         "synthetic-private-key",
-        transport=httpx.MockTransport(handler),
+        transport=httpx2.MockTransport(handler),
         clock=clock.read,
         sleep=clock.sleep,
         **options,
@@ -47,7 +47,7 @@ def build(handler, **options):
 
 def answer(model="fixture/chat-20261022", cost=0):
     """Return a synthetic successful chat response without conversation content."""
-    return httpx.Response(200, json={"model": model, "usage": {"cost": cost}})
+    return httpx2.Response(200, json={"model": model, "usage": {"cost": cost}})
 
 
 def post(client):
@@ -66,7 +66,7 @@ def test_network_retries_are_bounded_and_classified(recover):
         attempts.append(True)
         if recover and len(attempts) == 2:
             return answer()
-        raise httpx.ConnectError("synthetic-private-key", request=request)
+        raise httpx2.ConnectError("synthetic-private-key", request=request)
 
     transport, _ = build(handler)
     try:
@@ -159,7 +159,7 @@ def test_rejected_identity_has_a_safe_diagnostic_fingerprint(model):
 def test_http_failures_are_classified_without_provider_body(status, classification):
     """Provider errors remain failures and never expose arbitrary server content."""
     transport, _ = build(
-        lambda _: httpx.Response(status, text="synthetic-private-key"), max_attempts=1
+        lambda _: httpx2.Response(status, text="synthetic-private-key"), max_attempts=1
     )
     try:
         with transport.client() as client, pytest.raises(RuntimeError) as error:
@@ -182,7 +182,7 @@ def test_http_failures_are_classified_without_provider_body(status, classificati
 def test_404_route_denials_have_safe_specific_categories(message, expected):
     """Known router reasons are enums; arbitrary provider text stays private."""
     transport, _ = build(
-        lambda _: httpx.Response(
+        lambda _: httpx2.Response(
             404, json={"error": {"message": message + " synthetic-private-key"}}
         )
     )
@@ -203,7 +203,7 @@ def test_retry_after_and_global_spacing_have_bounded_attempts():
 
     def handler(request):
         calls.append(json.loads(request.content)["model"])
-        return httpx.Response(429, headers={"Retry-After": "7"}) if len(calls) == 1 else answer()
+        return httpx2.Response(429, headers={"Retry-After": "7"}) if len(calls) == 1 else answer()
 
     transport, clock = build(handler)
     try:
@@ -246,7 +246,7 @@ def test_excessive_retry_after_fails_without_retrying_early():
 
     def handler(request):
         calls.append(request)
-        return httpx.Response(429, headers={"Retry-After": "3600"})
+        return httpx2.Response(429, headers={"Retry-After": "3600"})
 
     transport, clock = build(handler)
     try:
@@ -264,7 +264,7 @@ def test_daily_free_quota_is_not_retried_as_a_short_rate_limit():
 
     def handler(request):
         calls.append(request)
-        return httpx.Response(
+        return httpx2.Response(
             429, json={"error": {"message": "Rate limit exceeded: free-models-per-day"}}
         )
 
@@ -307,7 +307,7 @@ def test_embedding_batch_cache_preserves_indices_and_avoids_repeat_calls():
 
     def handler(request):
         calls.append(request)
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "model": "fixture/embed-20261022",
@@ -348,7 +348,7 @@ def test_embedding_batch_cache_preserves_indices_and_avoids_repeat_calls():
 def test_invalid_embedding_vectors_fail_before_qdrant(vector):
     """Only finite nonzero numeric vectors can enter an isolated collection."""
     payload = {"model": "fixture/embed:free", "data": [{"index": 0, "embedding": vector}]}
-    transport, _ = build(lambda _: httpx.Response(200, content=json.dumps(payload)))
+    transport, _ = build(lambda _: httpx2.Response(200, content=json.dumps(payload)))
     try:
         with transport.client() as client, pytest.raises(RuntimeError) as error:
             client.post(
@@ -368,7 +368,7 @@ def test_embedding_dimension_cannot_change_after_probe():
     widths = iter([3, 2])
 
     def handler(_request):
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "model": "fixture/embed:free",
@@ -413,7 +413,7 @@ def test_oversized_inference_body_fails_before_it_is_buffered(monkeypatch, path,
     monkeypatch.setattr(importlib.import_module("qdrant_memory." + module), limit, 12)
     reads = []
 
-    class Chunks(httpx.SyncByteStream):
+    class Chunks(httpx2.SyncByteStream):
         """Count raw chunk reads of a synthetic oversized response."""
 
         def __iter__(self):
@@ -422,7 +422,7 @@ def test_oversized_inference_body_fails_before_it_is_buffered(monkeypatch, path,
                 reads.append(chunk)
                 yield chunk
 
-    transport, _ = build(lambda _: httpx.Response(200, stream=Chunks()))
+    transport, _ = build(lambda _: httpx2.Response(200, stream=Chunks()))
     model = "fixture/chat:free" if path.startswith("chat") else "fixture/embed:free"
     try:
         with transport.client() as client, pytest.raises(RuntimeError) as error:
@@ -443,10 +443,10 @@ def test_inference_requests_identity_bodies_and_rejects_compressed_ones():
     def handler(request):
         encodings.append(request.headers["accept-encoding"])
         if len(encodings) == 1:
-            return httpx.Response(
-                200, stream=httpx.ByteStream(json.dumps({"model": "fixture/chat:free"}).encode())
+            return httpx2.Response(
+                200, stream=httpx2.ByteStream(json.dumps({"model": "fixture/chat:free"}).encode())
             )
-        return httpx.Response(200, headers={"content-encoding": "gzip"}, content=b"\x1f\x8b")
+        return httpx2.Response(200, headers={"content-encoding": "gzip"}, content=b"\x1f\x8b")
 
     transport, _ = build(handler)
     try:
