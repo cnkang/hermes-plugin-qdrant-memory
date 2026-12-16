@@ -1,5 +1,6 @@
 """Assert remote Qdrant response policy on the stock SDK transport."""
 
+import logging
 from importlib.metadata import version
 from threading import Event
 
@@ -98,6 +99,32 @@ def test_version_probe_preserves_mismatch_warning_without_remote_details(monkeyp
         assert output == ["Qdrant client and server versions may be incompatible"]
     finally:
         client.close()
+
+
+def test_invalid_qdrant_version_is_not_sent_to_sdk_logging(monkeypatch, caplog):
+    """Version diagnostics must not echo malformed response content."""
+    warned = Event()
+    logger = logging.getLogger("qdrant_memory.qdrant_store")
+    real_warning = logger.warning
+
+    def warning(message):
+        real_warning(message)
+        warned.set()
+
+    monkeypatch.setattr(logger, "warning", warning)
+    with caplog.at_level(logging.DEBUG):
+        client = _remote(
+            monkeypatch,
+            lambda _: httpx.Response(
+                200, json={"title": "Qdrant", "version": "invalid.fixture-redaction-sentinel"}
+            ),
+        )
+        try:
+            assert warned.wait(5)
+            assert "Unable to check Qdrant client-server compatibility" in caplog.text
+            assert "fixture-redaction-sentinel" not in caplog.text
+        finally:
+            client.close()
 
 
 def test_remote_rest_guard_preserves_normal_requests(monkeypatch):
