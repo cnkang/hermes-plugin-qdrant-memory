@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from unittest.mock import Mock
+from unittest.mock import ANY, Mock
 
 import pytest
 
@@ -19,8 +19,18 @@ def test_remote_backend_client_contract(mode, url, monkeypatch):
     factory = Mock()
     monkeypatch.setattr("qdrant_client.QdrantClient", factory)
     cfg = config(qdrant={"mode": mode, "url": url, "api_key": "sentinel", "prefer_grpc": True})
-    build_client(cfg)
-    factory.assert_called_once_with(url=url, api_key="sentinel", timeout=5, prefer_grpc=True)
+    probe = Mock()
+    monkeypatch.setattr("qdrant_memory.qdrant_store._start_qdrant_version_probe", probe)
+    assert build_client(cfg) is factory.return_value
+    factory.assert_called_once_with(
+        url=url,
+        api_key="sentinel",
+        timeout=5,
+        prefer_grpc=True,
+        check_compatibility=False,
+        event_hooks=ANY,
+    )
+    probe.assert_called_once_with(factory.return_value)
 
 
 def test_collection_partition_keeps_failed_writes_from_other_targets(tmp_path):
