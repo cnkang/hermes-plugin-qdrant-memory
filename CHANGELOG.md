@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.8.0 (candidate)
+
+- Keep the native Hermes floor at 0.21.5 and the existing MCP SDK range
+  (`mcp>=1.30,<3`). Add an opt-in [modern stdio entry point](docs/releases/0.8.0.md)
+  that checks interpreter isolation and dependency versions before profile
+  access. Its HTTP embedding transport uses HTTPX2, not a replacement for
+  HTTPX throughout the dependency graph.
+- Bound remote Owner lifecycle receipts to 8 MiB and reject unexpected
+  response encodings. The general MCP stream is not subject to this size cap.
 - Add Linux-first native platform qualification: narrow macOS jobs behind a
   trusted-base changed-path policy, run the full generic matrix plus a
   representative native macOS job on `main` and manual dispatch, remove
@@ -15,8 +24,8 @@
   [Python 3.15 qualification](docs/python-315.md) without changing production
   defaults.
 - State the DSH support policy in the README and shared-memory guide: only
-  DSH `0.3.0-rc.2`, the latest published 0.3.0 prerelease, is supported.
-  DSH 0.2.x and earlier 0.3.0 prereleases are not. No Runtime code changes.
+  DSH `0.3.0-rc.2` is the contract-test target. Newer registry versions do
+  not automatically qualify. The broken npm Bundle `0.2.0-rc.6` stays blocked.
 
 - Bound HTTP embedding and Owner LLM JSON response bodies to 32 MiB and 4 MiB
   respectively. These clients request uncompressed responses and reject

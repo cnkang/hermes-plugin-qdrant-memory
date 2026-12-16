@@ -30,6 +30,11 @@ Runtime 0.7.3 is published on PyPI, and the source pin above is the commit that
 the release tag points at. Do not substitute this branch or an unreviewed commit
 for the release tag.
 
+The [0.8.0 candidate](docs/releases/0.8.0.md) is not a public install target.
+Its optional `qdrant_memory.modern_mcp` runs in its own virtual environment.
+Do not add its SDK or HTTPX2 requirements to Hermes. The regular MCP entry
+point retains SDK 1.x (from 1.30) and 2.x support.
+
 ## 1. Hermes with a new memory destination
 
 Use the active Hermes profile. If there is no profile yet, create one through
@@ -209,6 +214,10 @@ Catalog pin 可能落后于 PyPI 和最新 Runtime 源码；发布 PyPI 不会�
 
 Runtime 0.7.3 已发布到 PyPI，上面的源码 pin 就是发行 tag 指向的提交。不要用本分支或
 未经审核的 commit 替代发行 tag。
+
+[0.8.0 候选版](docs/releases/0.8.0.zh-CN.md)尚未公开发布。
+可选的 `qdrant_memory.modern_mcp` 在独立虚拟环境中运行，不要把它的 SDK 或 HTTPX2
+版本要求加到 Hermes 主环境。原有 MCP 入口继续支持 SDK 1.x（从 1.30 起）和 2.x。
 
 ### 1. Hermes 新建记忆目的地
 

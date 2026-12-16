@@ -47,6 +47,11 @@ Keep one writer per destination. See [shared setup](docs/shared-memory/README.md
 > This release does not change retrieval defaults, memory identity, payloads, scope rules or the four explicit MCP tools. No data migration, re-embedding or index rebuild is required. Restoring a recovery point discards writes made after it.
 > See [release notes](docs/releases/0.7.3.md) and [validation](docs/validation.md).
 
+**Unpublished [0.8.0 candidate](docs/releases/0.8.0.md):** correction safeguards,
+offline `health` and an opt-in modern stdio server are not part of the public
+0.7.3 wheel. The [dependency security gate](docs/design/httpx-snyk-23352778-decision.md)
+still blocks publication. Keep the public install pins below.
+
 Keep readable exports and original
 harness data when switching tools. Prefer supported harness import/export APIs.
 Use portable handoff when native bulk import is unavailable. Uninstalling an

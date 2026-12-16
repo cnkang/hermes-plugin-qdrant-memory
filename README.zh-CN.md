@@ -42,6 +42,10 @@
 > 本次发行不改变检索默认值、记忆身份、payload、作用域规则或四个显式 MCP 工具。无需数据迁移、重新嵌入或重建索引。恢复到某个检查点会丢弃之后的写入。
 > 参见[发布说明](docs/releases/0.7.3.zh-CN.md)和[验证记录](docs/validation.md)。
 
+**[0.8.0 候选版](docs/releases/0.8.0.zh-CN.md)尚未发布：** 防止旧写入覆盖纠正结果、
+离线 `health` 和可选的独立现代 stdio 服务均不在公开的 0.7.3 wheel 内。
+[依赖安全门禁](docs/design/httpx-snyk-23352778-decision.md)仍阻止发布，请保留下方的公开安装版本。
+
 切换工具时保留可阅读的导出和原始 harness 数据。优先使用各 harness 支持的导入导出
 接口；没有原生批量导入时使用通用交接包。卸载集成不删除记忆、备份和来源。
 授权迁移及原生采纳的边界见 [Codex 可移植流程](docs/codex-memory.md)。
