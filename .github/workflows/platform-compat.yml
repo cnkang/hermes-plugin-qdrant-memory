@@ -144,23 +144,18 @@ jobs:
           PY
 
   local-contracts-macos:
-    name: Local contracts (${{ matrix.os }}, Python ${{ matrix.python }})
+    name: Local contracts (macos-latest, Python 3.11)
     needs: scope
     if: ${{ needs.scope.result == 'success' && needs.scope.outputs.native == 'true' }}
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-latest
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest]
-        python: ['3.11']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
-          python-version: ${{ matrix.python }}
+          python-version: 3.11
       - name: Check out fixed supported-range Hermes host and dependency manager
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -205,7 +200,7 @@ jobs:
             --requirements "$RUNNER_TEMP/host-test-requirements.txt"
       - name: Verify Python matrix interpreter and install target
         shell: bash
-        run: python scripts/verify_ci_python.py --expected "${{ matrix.python }}" --environment "$GITHUB_WORKSPACE/.test-env" --distribution hermes-plugin-qdrant-memory --require-distribution
+        run: python scripts/verify_ci_python.py --expected "3.11" --environment "$GITHUB_WORKSPACE/.test-env" --distribution hermes-plugin-qdrant-memory --require-distribution
       - name: Run local behavior and host lifecycle contracts
         shell: bash
         env:
