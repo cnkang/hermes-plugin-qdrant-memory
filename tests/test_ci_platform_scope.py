@@ -132,9 +132,9 @@ def test_main_cli_fails_closed_when_git_diff_is_unavailable(tmp_path, capsys):
 
 def test_workflows_consult_the_trusted_scope_before_macos_jobs():
     """Each native-sensitive workflow depends on and honors the trusted scope job."""
-    import yaml
+    from ruamel.yaml import YAML
 
-    parser = yaml.safe_load
+    parser = YAML(typ="safe").load
     for name, generic_job, mac_job in (
         ("platform-compat.yml", "local-contracts", "local-contracts-macos"),
         ("standalone.yml", "standalone", "standalone-macos"),
@@ -147,8 +147,9 @@ def test_workflows_consult_the_trusted_scope_before_macos_jobs():
         assert "if" not in generic, name
         mac = workflow["jobs"][mac_job]
         assert "scope" in mac.get("needs", []), name
-        assert "matrix." not in mac["if"], name
         assert "needs.scope" in mac["if"], name
-        assert mac["strategy"]["matrix"]["os"] == ["macos-latest"], name
+        assert "strategy" not in mac, name
+        assert "macos-latest" in mac["name"], name
+        assert "matrix." not in str(mac), name
         scope_steps = workflow["jobs"]["scope"]["steps"]
         assert any("ci_platform_scope.py" in step.get("run", "") for step in scope_steps), name
