@@ -1,0 +1,258 @@
+{
+  "cnkang/hermes-plugin-qdrant-memory": {
+    "runs_total": 800,
+    "runs_sampled": 20,
+    "macos_jobs_sampled": 35,
+    "workflows": {
+      "platform-compat.yml": {
+        "runs": 200,
+        "events": {
+          "pull_request": 162,
+          "push": 38
+        },
+        "sampled_runs": 5,
+        "macos_jobs": 10,
+        "queue_median": 429.0,
+        "queue_p95": 1390.0,
+        "exec_median": 438.5,
+        "exec_p95": 502.0,
+        "unacquired": 0,
+        "failures": [],
+        "runner_minutes": 70.7,
+        "pr_mac_runs": 3,
+        "push_mac_runs": 2,
+        "wall_median": 1045.0
+      },
+      "standalone.yml": {
+        "runs": 200,
+        "events": {
+          "pull_request": 162,
+          "push": 38
+        },
+        "sampled_runs": 5,
+        "macos_jobs": 20,
+        "queue_median": 394.5,
+        "queue_p95": 1187.0,
+        "exec_median": 268.0,
+        "exec_p95": 295.0,
+        "unacquired": 0,
+        "failures": [],
+        "runner_minutes": 86.6,
+        "pr_mac_runs": 3,
+        "push_mac_runs": 2,
+        "wall_median": 1021.0
+      },
+      "local-embedding.yml": {
+        "runs": 200,
+        "events": {
+          "pull_request": 162,
+          "push": 38
+        },
+        "sampled_runs": 5,
+        "macos_jobs": 5,
+        "queue_median": 215.0,
+        "queue_p95": 706.0,
+        "exec_median": 137.0,
+        "exec_p95": 145.0,
+        "unacquired": 0,
+        "failures": [],
+        "runner_minutes": 10.8,
+        "pr_mac_runs": 3,
+        "push_mac_runs": 2,
+        "wall_median": 370.0
+      },
+      "ci.yml": {
+        "runs": 200,
+        "events": {
+          "pull_request": 137,
+          "push": 63
+        },
+        "sampled_runs": 5,
+        "macos_jobs": 0,
+        "queue_median": null,
+        "queue_p95": null,
+        "exec_median": null,
+        "exec_p95": null,
+        "unacquired": 0,
+        "failures": [],
+        "runner_minutes": 0.0,
+        "pr_mac_runs": 0,
+        "push_mac_runs": 0,
+        "wall_median": 1535.0
+      }
+    }
+  },
+  "cnkang/qdrant-memory-mcp": {
+    "runs_total": 967,
+    "runs_sampled": 25,
+    "macos_jobs_sampled": 55,
+    "workflows": {
+      "ci.yml": {
+        "runs": 200,
+        "events": {
+          "pull_request": 111,
+          "push": 89
+        },
+        "sampled_runs": 5,
+        "macos_jobs": 20,
+        "queue_median": 61.5,
+        "queue_p95": 1710.0,
+        "exec_median": 400.5,
+        "exec_p95": 814.0,
+        "unacquired": 2,
+        "failures": [
+          {
+            "job": "Distribution (macos-latest, Python 3.11, SDK 2.x-latest)",
+            "conclusion": "cancelled",
+            "started": true,
+            "steps": 20
+          },
+          {
+            "job": "Distribution (macos-latest, Python 3.14, SDK 2.x-minimum)",
+            "conclusion": "cancelled",
+            "started": true,
+            "steps": 20
+          },
+          {
+            "job": "Distribution (macos-latest, Python 3.11, SDK 2.x-minimum)",
+            "conclusion": "cancelled",
+            "started": true,
+            "steps": 0
+          },
+          {
+            "job": "Distribution (macos-latest, Python 3.14, SDK 2.x-latest)",
+            "conclusion": "cancelled",
+            "started": true,
+            "steps": 0
+          }
+        ],
+        "runner_minutes": 82.9,
+        "pr_mac_runs": 3,
+        "push_mac_runs": 2,
+        "wall_median": 834.0
+      },
+      "cross-harness.yml": {
+        "runs": 200,
+        "events": {
+          "pull_request": 111,
+          "push": 89
+        },
+        "sampled_runs": 5,
+        "macos_jobs": 15,
+        "queue_median": 105.0,
+        "queue_p95": 1827.0,
+        "exec_median": 107.0,
+        "exec_p95": 830.0,
+        "unacquired": 3,
+        "failures": [
+          {
+            "job": "Managed CPU setup (macos-latest)",
+            "conclusion": "cancelled",
+            "started": true,
+            "steps": 0
+          },
+          {
+            "job": "MCP adapters (macos-latest)",
+            "conclusion": "cancelled",
+            "started": true,
+            "steps": 0
+          },
+          {
+            "job": "Public npm acceptance (macos-latest)",
+            "conclusion": "cancelled",
+            "started": true,
+            "steps": 0
+          }
+        ],
+        "runner_minutes": 52.3,
+        "pr_mac_runs": 3,
+        "push_mac_runs": 2,
+        "wall_median": 847.0
+      },
+      "managed-bootstrap.yml": {
+        "runs": 200,
+        "events": {
+          "pull_request": 111,
+          "push": 89
+        },
+        "sampled_runs": 5,
+        "macos_jobs": 5,
+        "queue_median": 26.0,
+        "queue_p95": 401.0,
+        "exec_median": 19.0,
+        "exec_p95": 21.0,
+        "unacquired": 0,
+        "failures": [],
+        "runner_minutes": 0.9,
+        "pr_mac_runs": 3,
+        "push_mac_runs": 2,
+        "wall_median": 138.0
+      },
+      "dsh-native.yml": {
+        "runs": 167,
+        "events": {
+          "push": 91,
+          "pull_request": 76
+        },
+        "sampled_runs": 5,
+        "macos_jobs": 5,
+        "queue_median": 17.0,
+        "queue_p95": 668.0,
+        "exec_median": 50.0,
+        "exec_p95": 58.0,
+        "unacquired": 0,
+        "failures": [],
+        "runner_minutes": 4.0,
+        "pr_mac_runs": 0,
+        "push_mac_runs": 5,
+        "wall_median": 217.0
+      },
+      "codex-plugin.yml": {
+        "runs": 200,
+        "events": {
+          "pull_request": 111,
+          "push": 88,
+          "workflow_dispatch": 1
+        },
+        "sampled_runs": 5,
+        "macos_jobs": 10,
+        "queue_median": 88.5,
+        "queue_p95": 616.0,
+        "exec_median": 93.5,
+        "exec_p95": 104.0,
+        "unacquired": 0,
+        "failures": [],
+        "runner_minutes": 11.8,
+        "pr_mac_runs": 3,
+        "push_mac_runs": 2,
+        "wall_median": 594.0
+      }
+    }
+  },
+  "cnkang/skills": {
+    "runs_total": 84,
+    "runs_sampled": 5,
+    "macos_jobs_sampled": 45,
+    "workflows": {
+      "validate.yml": {
+        "runs": 84,
+        "events": {
+          "pull_request": 46,
+          "push": 38
+        },
+        "sampled_runs": 5,
+        "macos_jobs": 45,
+        "queue_median": 1039.0,
+        "queue_p95": 2362.0,
+        "exec_median": 81.0,
+        "exec_p95": 348.0,
+        "unacquired": 0,
+        "failures": [],
+        "runner_minutes": 91.6,
+        "pr_mac_runs": 2,
+        "push_mac_runs": 3,
+        "wall_median": 1915.0
+      }
+    }
+  }
+}

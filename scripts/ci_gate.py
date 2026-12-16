@@ -25,6 +25,7 @@ import os
 ALWAYS_REQUIRED = (
     "lint",
     "tests",
+    "python-compat",
     "mcp-coverage",
     "codex-windows",
     "host-pins",

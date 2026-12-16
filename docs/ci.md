@@ -282,10 +282,12 @@ required security scan gate includes this job.
 
 ## Platform compatibility
 
-`.github/workflows/platform-compat.yml` runs the local behavior and host lifecycle
-contracts on Ubuntu 24.04 LTS, macOS and Windows with Python 3.11 and 3.14. This matrix
-checks platform-specific embedded Qdrant storage behavior alongside the main
-behavior-contract jobs. Like the CI test lane, it installs the reviewed
+`.github/workflows/platform-compat.yml` runs the local behavior and host
+lifecycle contracts on Ubuntu 24.04 LTS and Windows with the Python 3.11 baseline;
+a representative macOS Python 3.11 job runs only when the trusted platform scope
+classifies the change as native-sensitive (and on `main`/manual dispatch). The
+Linux-first policy moves the generic Python/SDK matrix to Linux while retaining
+native embedded storage, file-locking, Windows SMB/ACL and recovery checks. Like the CI test lane, it installs the reviewed
 `qdrant-client` pin from `requirements.txt`, not the newest release in range. The
 environment build fails unless `requirements.txt` pins `qdrant-client` exactly once.
 
@@ -381,3 +383,41 @@ Free-tier limits, trigger counts and the settings that only the maintainer can
 change are recorded in [CI free-tier policy](ci-free-tier-policy.md). The
 current risk register and trust boundaries are in
 [CI security audit](ci-security-audit.md).
+
+## Linux-first native platform qualification
+
+Native macOS jobs are risk-based rather than part of every Python/OS/SDK
+combo. Each native-sensitive workflow starts with a small `scope` job that
+checks the changed-path policy from the trusted pull-request base commit
+(`.github/scripts/ci_platform_scope.py`). If the base policy cannot be read or
+the diff cannot be computed, the policy fails closed (`native=true`). The
+policy script itself and all workflow edits are native-sensitive, so a pull
+request cannot change the policy and skip native checks in the same change.
+The policy is evaluated on Linux and adds no secrets or write permissions.
+
+- Linux runs the full generic behavior, Python 3.15 compatibility, MCP SDK
+  1.x/2.x and local CPU model logic.
+- macOS runs only targeted native acceptance on native-sensitive pull
+  requests (minimum/representative Python selected per workflow). A single
+  representative macOS job runs on `main` pushes and manual dispatch, while
+  the generic Linux/Windows matrices remain full. `platform-compat` keeps the
+  Python 3.11 baseline only; `standalone` targets Python 3.11 and 3.15 on
+  Linux and a Python 3.15 / SDK 2.x representative job on macOS.
+- Windows native coverage (pywin32 SMB/ACL) is unchanged; no Windows matrix
+  was added to compensate for macOS reductions.
+- Feature-branch pushes no longer trigger a second heavy lane alongside the
+  pull request (`push` is `main` only). `main` pushes still run the full
+  generic matrix plus the representative native jobs, so the existing tag
+  release gate and its exact-commit evidence remain intact.
+- Required workflow names and the `Required security scan gate` contract are
+  preserved. The new `python-compat` job is part of `scan-gate.needs`, so a
+  Python 3.15 failure blocks the existing required gate. Skipped non-required
+  macOS matrix entries are reported as skipped by GitHub, not as a test pass.
+
+The 30-day GitHub Actions sample (latest 5 runs per selected workflow) found
+that macOS queue time dominated workflow wall time (median ~215–1039 s,
+p95 up to ~2362 s depending on workflow), while actual macOS execution was
+much shorter (median ~19–439 s). See
+[`docs/validation/python-315/ci-audit-30d-summary.json`](validation/python-315/ci-audit-30d-summary.json)
+and [`docs/python-315.md`](python-315.md) for the sample and Python 3.15
+qualification evidence.

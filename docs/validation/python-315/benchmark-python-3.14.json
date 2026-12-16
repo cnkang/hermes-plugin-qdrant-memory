@@ -1,0 +1,189 @@
+{
+  "dataset": {
+    "memories": 500,
+    "queries": 16,
+    "sha256": "b27f3aa8c740726b3b7f5b8408c194d4b3c677daedcbafd05f466af1c0f6d367",
+    "version": "synthetic-multilingual-memories-v1"
+  },
+  "dependencies": {
+    "hermes-plugin-qdrant-memory": "0.7.3",
+    "httpx": "0.29.0",
+    "jsonschema": "4.26.0",
+    "numpy": "2.5.5",
+    "portalocker": "3.2.0",
+    "pydantic": "2.14.4",
+    "qdrant-client": "1.20.1"
+  },
+  "interpreter": {
+    "full": "3.14.11 (main, Dec  8 2026, 12:24:15) [Clang 21.0.0 (clang-2100.4.1.1)]",
+    "gil_disabled": false,
+    "implementation": "CPython",
+    "jit_available": false,
+    "jit_enabled": false,
+    "machine": "arm64",
+    "platform": "darwin",
+    "version": "3.14.11"
+  },
+  "machine": "arm64",
+  "measured_at": "2026-12-16T08:50:47.795846+00:00",
+  "platform": "macOS-27.3-arm64-arm-64bit-Mach-O",
+  "python_executable": "/Users/liukang/.hermes/cache/scratch/bench314/bin/python",
+  "runs": 5,
+  "schema": "qdrant-interpreter-benchmark-v1",
+  "seed": 42,
+  "startup": {
+    "cli_help_seconds": {
+      "samples": [
+        0.124463,
+        0.050969,
+        0.049694,
+        0.050784,
+        0.051794
+      ],
+      "summary": {
+        "max": 0.124463,
+        "median": 0.050969,
+        "min": 0.049694,
+        "p95": 0.124463
+      }
+    },
+    "core_import_seconds": {
+      "samples": [
+        0.021314,
+        0.019861,
+        0.02004,
+        0.020372,
+        0.020131
+      ],
+      "summary": {
+        "max": 0.021314,
+        "median": 0.020131,
+        "min": 0.019861,
+        "p95": 0.021314
+      }
+    },
+    "interpreter_baseline_seconds": {
+      "samples": [
+        0.028911,
+        0.020585,
+        0.02099,
+        0.020725,
+        0.020569
+      ],
+      "summary": {
+        "max": 0.028911,
+        "median": 0.020725,
+        "min": 0.020569,
+        "p95": 0.028911
+      }
+    }
+  },
+  "workload": {
+    "json_decode_seconds": {
+      "samples": [
+        0.0025,
+        0.000714,
+        0.000755,
+        0.000758,
+        0.000713
+      ],
+      "summary": {
+        "max": 0.0025,
+        "median": 0.000755,
+        "min": 0.000713,
+        "p95": 0.0025
+      }
+    },
+    "json_encode_seconds": {
+      "samples": [
+        0.00071,
+        0.000721,
+        0.000688,
+        0.000687,
+        0.000694
+      ],
+      "summary": {
+        "max": 0.000721,
+        "median": 0.000694,
+        "min": 0.000687,
+        "p95": 0.000721
+      }
+    },
+    "qdrant_query_seconds": {
+      "samples": [
+        0.001383,
+        0.001499,
+        0.001259,
+        0.001159,
+        0.00117
+      ],
+      "summary": {
+        "max": 0.001499,
+        "median": 0.001259,
+        "min": 0.001159,
+        "p95": 0.001499
+      }
+    },
+    "qdrant_upsert_seconds": {
+      "samples": [
+        0.007188,
+        0.005675,
+        0.006528,
+        0.005716,
+        0.005695
+      ],
+      "summary": {
+        "max": 0.007188,
+        "median": 0.005716,
+        "min": 0.005675,
+        "p95": 0.007188
+      }
+    },
+    "text_scan_seconds": {
+      "samples": [
+        0.002571,
+        0.001349,
+        0.001358,
+        0.001426,
+        0.001358
+      ],
+      "summary": {
+        "max": 0.002571,
+        "median": 0.001358,
+        "min": 0.001349,
+        "p95": 0.002571
+      }
+    },
+    "workload_seconds": {
+      "samples": [
+        3.193725,
+        0.26629,
+        0.279814,
+        0.261871,
+        0.262466
+      ],
+      "summary": {
+        "max": 3.193725,
+        "median": 0.26629,
+        "min": 0.261871,
+        "p95": 3.193725
+      }
+    }
+  },
+  "workload_metadata": {
+    "details": {
+      "qdrant": {
+        "hits": 80,
+        "points": 500,
+        "queries": 16
+      },
+      "vocabulary": 546
+    },
+    "gil_disabled": false,
+    "jit_available": false,
+    "jit_enabled": false,
+    "rss_after_mib": 116.12,
+    "rss_before_mib": 26.78,
+    "threads": 1
+  }
+}

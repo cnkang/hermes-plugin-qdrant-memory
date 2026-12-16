@@ -126,10 +126,11 @@ def test_behavior_workflows_require_the_plugin_distribution_in_the_test_environm
             and '--environment "$GITHUB_WORKSPACE/.test-env"' in step.get("run", "")
             and "--distribution hermes-plugin-qdrant-memory" in step.get("run", "")
         ]
-        assert len(verifier_calls) == 1, (workflow_name, verifier_calls)
-        assert "--require-distribution" in verifier_calls[0], (
+        expected = 2 if workflow_name == "platform-compat.yml" else 1
+        assert len(verifier_calls) == expected, (workflow_name, verifier_calls)
+        assert all("--require-distribution" in call for call in verifier_calls), (
             workflow_name,
-            verifier_calls[0],
+            verifier_calls,
         )
 
 

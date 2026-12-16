@@ -1,6 +1,19 @@
 # Changelog
 
 ## Unreleased
+
+- Add Linux-first native platform qualification: narrow macOS jobs behind a
+  trusted-base changed-path policy, run the full generic matrix plus a
+  representative native macOS job on `main` and manual dispatch, remove
+  feature-branch push duplication, and keep the required scan gate and release
+  evidence semantics.
+- Qualify Python 3.15 for Core Runtime, MCP and Remote profiles and the MCP
+  distribution; add a Python 3.15 CI compatibility job and standalone lanes
+  while keeping Python 3.11 as the minimum. Local embeddings remain blocked by
+  the upstream ONNX Runtime wheel gap; Hermes Host declares `<3.15`.
+- Add the reusable interpreter benchmark and Tachyon profiling guidance in
+  [Python 3.15 qualification](docs/python-315.md) without changing production
+  defaults.
 - State the DSH support policy in the README and shared-memory guide: only
   DSH `0.3.0-rc.2`, the latest published 0.3.0 prerelease, is supported.
   DSH 0.2.x and earlier 0.3.0 prereleases are not. No Runtime code changes.
