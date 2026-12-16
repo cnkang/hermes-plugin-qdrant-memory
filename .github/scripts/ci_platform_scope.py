@@ -56,6 +56,8 @@ PROFILES: dict[str, dict[str, Any]] = {
             "qdrant_memory/runtime.py",
             "qdrant_memory/managed_setup.py",
             "qdrant_memory/cli.py",
+            "qdrant_memory/config.py",
+            "qdrant_memory/config_schema.py",
             "qdrant_memory/standalone.py",
             "tests/local_model/**",
             "tests/test_local_embedding*.py",
