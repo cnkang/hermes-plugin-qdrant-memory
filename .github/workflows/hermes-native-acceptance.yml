@@ -39,7 +39,13 @@ jobs:
         run: |
           # Do not mount GitHub credentials, runner caches, HOME, or the Docker socket.
           # Neither the proposed Runtime nor fetched Hermes code runs on the outer runner.
-          docker run --rm -i --cap-drop ALL --security-opt no-new-privileges +            --volume "$GITHUB_WORKSPACE:/checkout:ro" +            --env "RUNTIME_SHA=$GITHUB_SHA" --env "HERMES_REF=$HERMES_REF" +            --env "HOST_KIND=$HOST_KIND" --env PYTHONUNBUFFERED=1 +            "$PYTHON_IMAGE" bash -euo pipefail -s <<'BASH'
+          docker_args=(
+            --rm -i --cap-drop=ALL --security-opt=no-new-privileges
+            --volume "$GITHUB_WORKSPACE:/checkout:ro"
+            --env "RUNTIME_SHA=$GITHUB_SHA" --env "HERMES_REF=$HERMES_REF"
+            --env "HOST_KIND=$HOST_KIND" --env PYTHONUNBUFFERED=1
+          )
+          docker run "${docker_args[@]}" "$PYTHON_IMAGE" bash -euo pipefail -s <<'BASH'
           test "$(git -c safe.directory=/checkout -C /checkout rev-parse HEAD)" = "$RUNTIME_SHA"
           work=$(mktemp -d)
           git -c safe.directory=/checkout clone --no-local --no-tags /checkout "$work/runtime"
