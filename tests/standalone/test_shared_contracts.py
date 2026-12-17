@@ -231,6 +231,33 @@ def test_client_requires_credential_before_connecting():
 
 
 @pytest.mark.parametrize(
+    "name,arguments",
+    [
+        ("qdrant_memory_unknown", {}),
+        ("qdrant_memory_search", {"query": "fixture", "owner_id": "foreign"}),
+        ("qdrant_memory_search", {"query": 5}),
+        ("qdrant_memory_search", {"query": "x" * 65537}),
+        ("qdrant_memory_add", {"text": "fixture"}),
+        ("qdrant_memory_update", {"id": "fixture", "text": "changed", "request_id": "request"}),
+    ],
+)
+def test_client_validates_tool_contract_before_opening_transport(monkeypatch, name, arguments):
+    """Invalid tool envelopes fail locally with the same sanitized Owner result."""
+
+    def unexpected_client(*_args, **_kwargs):
+        pytest.fail("Invalid tool envelope reached the HTTP transport")
+
+    def unexpected_retry_classifier(_exc):
+        pytest.fail("Invalid tool envelope reached transport error classification")
+
+    monkeypatch.setattr("qdrant_memory.shared_client.httpx.Client", unexpected_client)
+    monkeypatch.setattr("qdrant_memory.retry.retryable", unexpected_retry_classifier)
+    assert call(HTTP_ORIGIN, TOKENS["hermes"], name, arguments) == {
+        "error": {"type": "ValueError", "retryable": False}
+    }
+
+
+@pytest.mark.parametrize(
     "mutation", ["origin", "host", "path", "content-type", "auth", "size", "envelope"]
 )
 def test_http_boundary_rejects_untrusted_requests(profile, mutation):
