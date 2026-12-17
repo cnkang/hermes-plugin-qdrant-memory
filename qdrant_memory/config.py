@@ -8,6 +8,8 @@ from copy import deepcopy
 from pathlib import Path
 from urllib.parse import urlsplit
 
+NATIVE_LLM_SECRET = "QDRANT_MEMORY_NATIVE_LLM_API_KEY"
+
 DEFAULTS = {
     "schema_version": 1,
     "scope": {"user_id": "hermes-user", "agent_id": "hermes"},
@@ -132,6 +134,8 @@ def validate(cfg):
         raise ValueError("Collection is required")
     validate_llm(cfg["llm"])
     emb = validate_embedding(cfg)
+    if cfg["llm"]["mode"] == "runtime-local" and cfg["embedding"]["mode"] != "plugin":
+        raise ValueError("Runtime-local Native extraction requires plugin-owned embeddings")
     validate_numbers(cfg, emb)
     validate_search_scope(cfg)
     from .shared_recall import validate_shared_read
@@ -140,16 +144,42 @@ def validate(cfg):
 
 
 def validate_llm(llm):
-    """Validate inherited, auxiliary-task and explicitly overridden LLM routing."""
-    if llm["mode"] not in {"inherit", "task", "override"}:
+    """Validate Hermes-routed and guarded Native-local LLM modes."""
+    if llm["mode"] not in {"inherit", "task", "override", "runtime-local"}:
         raise ValueError("Invalid LLM mode")
     if llm["mode"] == "task" and llm["task"] != "qdrant_memory_extraction":
         raise ValueError("Use the plugin's registered auxiliary task")
     if llm["mode"] == "override" and not all(llm.get(k) for k in ("provider", "model")):
         raise ValueError("LLM override requires provider and model")
+    if llm["mode"] == "runtime-local":
+        _validate_native_local_llm(llm)
     budget = llm.get("max_output_tokens", 800)
     if not isinstance(budget, int) or not 256 <= budget <= 8192:
         raise ValueError("LLM output budget must be an integer between 256 and 8192")
+
+
+def _validate_native_local_llm(llm):
+    """Allow only an explicit, literal-loopback OpenAI-compatible extraction endpoint."""
+    if (
+        llm.get("provider", "openai-compatible") != "openai-compatible"
+        or not isinstance(llm.get("model"), str)
+        or not llm["model"].strip()
+    ):
+        raise ValueError("Runtime-local Native extraction requires an explicit compatible model")
+    if "api_key" in llm or llm.get("api_key_env") not in (None, "", NATIVE_LLM_SECRET):
+        raise ValueError("Runtime-local Native extraction requires its dedicated profile secret")
+    endpoint = llm.get("base_url")
+    if not isinstance(endpoint, str):
+        raise ValueError("Runtime-local Native extraction requires an explicit loopback endpoint")
+    validate_url(endpoint)
+    parsed = urlsplit(endpoint)
+    try:
+        loopback = ipaddress.ip_address(parsed.hostname).is_loopback
+        port = parsed.port
+    except ValueError:
+        loopback, port = False, None
+    if not loopback or port == 0:
+        raise ValueError("Runtime-local Native extraction requires a literal loopback endpoint")
 
 
 def validate_embedding(cfg):
