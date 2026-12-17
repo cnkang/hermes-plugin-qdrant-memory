@@ -37,6 +37,10 @@ independent CLI and MCP support policies do not change. The optional
 SDK or HTTPX2 requirements to Hermes. The regular MCP entry point retains SDK
 1.x (from 1.30) and 2.x support.
 
+If Hermes is older than 1.0.1, keep the existing 0.7.3 pin and a verified
+backup. Upgrade Hermes and check that the active memory provider still
+works before changing the plugin pin.
+
 ## 1. Hermes with a new memory destination
 
 Use the active Hermes profile. If there is no profile yet, create one through
@@ -221,6 +225,9 @@ Runtime 0.7.3 已发布到 PyPI，上面的源码 pin 就是发行 tag 指向的
 其原生插件最低支持 Hermes 1.0.1；Python、独立 CLI 和 MCP 的支持要求不变。
 可选的 `qdrant_memory.modern_mcp` 在独立虚拟环境中运行，不要把它的 SDK 或 HTTPX2
 版本要求加到 Hermes 主环境。原有 MCP 入口继续支持 SDK 1.x（从 1.30 起）和 2.x。
+
+如果 Hermes 低于 1.0.1，保留现有的 0.7.3 固定版本和已验证的备份。先升级 Hermes，
+确认当前记忆 provider 正常运行，再更换插件版本。
 
 ### 1. Hermes 新建记忆目的地
 
