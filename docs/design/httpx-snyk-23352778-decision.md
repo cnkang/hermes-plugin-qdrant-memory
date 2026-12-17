@@ -128,6 +128,12 @@ do not disable the response check or TLS verification to restore access.
   [inherited embedding facade](../../qdrant_memory/embedding.py), the plugin
   initiates that work and Hermes owns its HTTP transport. The Runtime's
   response checks cannot be assumed to cover those delegated calls.
+  The opt-in [Native local extraction route](../configuration.md#opt-in-native-local-extraction)
+  in [PR #226](https://github.com/cnkang/hermes-plugin-qdrant-memory/pull/226)
+  requires plugin-owned embeddings and a literal loopback model endpoint.
+  It rejects redirects and encoded model responses and bounds JSON at 4 MiB,
+  without falling back to Hermes. It does not change the default route or
+  remove standard HTTPX.
 - **Standalone MCP:** A [separate venv and profile](../development.md#independent-modern-stdio-mcp-acceptance)
   keep server dependencies out of third-party client processes. The opt-in
   entry point selects HTTPX2 for its owned HTTP embeddings, not for Qdrant
@@ -139,9 +145,13 @@ do not disable the response check or TLS verification to restore access.
 - **Tool traffic:** The four [tool schemas](../../qdrant_memory/tools.py)
   accept bounded strings and reject extra fields. An incoming tool call cannot
   select a URL, proxy, or caller scope. Endpoints come from the operator's
-  profile and scope comes from the profile or authenticated grant. The local
-  Shared Client currently relies on the fixed loopback Owner to reject invalid
-  tool envelopes before any storage or embedding work.
+  profile and scope comes from the profile or authenticated grant. Since
+  [PR #225](https://github.com/cnkang/hermes-plugin-qdrant-memory/pull/225),
+  the local [Shared Client](../../qdrant_memory/shared_client.py) rejects
+  unknown tools, missing or unexpected arguments, invalid types and oversized
+  strings before opening the loopback connection. The
+  [Owner](../../qdrant_memory/shared_service.py) still authenticates the caller
+  and independently validates the request before storage or embedding.
   Guarded Qdrant responses with non-identity encoding are rejected before
   reading and are not retried. [Tool errors](../../qdrant_memory/mcp_server.py)
   carry sanitized metadata, not the upstream response body. In-process retries
