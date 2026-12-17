@@ -6,8 +6,9 @@ import importlib
 import io
 import shutil
 import subprocess
+import urllib.error
 import zipfile
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -21,12 +22,21 @@ NAME = f"runtime-snyk-evidence-{CI}-1"
 
 
 @pytest.fixture
-def policy(monkeypatch):
+def actual_policy(monkeypatch):
     """Import as the workflow does and isolate the test date."""
     monkeypatch.syspath_prepend(str(ROOT / "scripts"))
     module = importlib.import_module("check_runtime_080_exception")
     monkeypatch.setattr(module, "EXPIRES", "2099-01-01T00:00:00Z")
     return module
+
+
+@pytest.fixture
+def policy(actual_policy, monkeypatch):
+    """Supply committed inputs for API unit tests using a synthetic SHA."""
+    monkeypatch.setattr(
+        actual_policy, "_committed", lambda _sha, name: (actual_policy.ROOT / name).read_bytes()
+    )
+    return actual_policy
 
 
 def _step(name, result="success"):
@@ -75,13 +85,14 @@ def _pypi_review(policy, run):
 class _Fixture:
     """Exact synthetic GitHub data for the successful exception path."""
 
-    def __init__(self, policy):
+    def __init__(self, policy, sha=SHA):
         self.p = policy
+        self.sha = sha
         self.rules = _tag_rules(policy)
         self.reports = [
             {
                 "manifest": name,
-                "manifest_sha256": policy._digest((ROOT / name).read_bytes()),
+                "manifest_sha256": policy._digest(policy._committed(sha, name)),
                 "target_file_reported": False,
                 "display_target_file_reported": True,
                 "exit_code": 1,
@@ -96,9 +107,9 @@ class _Fixture:
             repository=policy.REPO,
             event_name="push",
             ref="refs/heads/main",
-            sha=SHA,
+            sha=self.sha,
             workflow_ref=f"{policy.REPO}/{policy.CI[1]}@refs/heads/main",
-            workflow_sha=SHA,
+            workflow_sha=self.sha,
             run_id=str(CI),
             run_attempt="1",
             version=policy.VERSION,
@@ -151,7 +162,7 @@ class _Fixture:
             digest=f"sha256:{policy._digest(self.archive)}",
             workflow_run=dict(
                 id=CI,
-                head_sha=SHA,
+                head_sha=self.sha,
                 head_branch="main",
                 repository_id=policy.REPO_ID,
                 head_repository_id=policy.REPO_ID,
@@ -166,7 +177,7 @@ class _Fixture:
             path=workflow[1],
             repository={"id": p.REPO_ID},
             head_repository={"id": p.REPO_ID, "full_name": p.REPO},
-            head_sha=SHA,
+            head_sha=self.sha,
             event="push",
             head_branch="main",
             status="completed",
@@ -186,7 +197,7 @@ class _Fixture:
     def api(self, endpoint):
         """Return only the structurally expected read-only API responses."""
         ci_id, cloud_id = self.p.CI[0], self.p.CLOUD[0]
-        query = f"head_sha={SHA}&branch=main&event=push"
+        query = f"head_sha={self.sha}&branch=main&event=push"
         values = {
             "rulesets/24971126": self.rules,
             f"actions/workflows/{ci_id}/runs?{query}": {
@@ -222,7 +233,7 @@ class _Fixture:
 
     def payload(self):
         """Return the complete proposal for the currently visible evidence."""
-        return self.p.observed_payload(self.api, self.download, SHA, CI, CLOUD)
+        return self.p.observed_payload(self.api, self.download, self.sha, CI, CLOUD)
 
 
 def _fixture_signature(payload, signature):
@@ -554,6 +565,105 @@ def test_checkout_must_match_protected_release_and_exact_version(policy, monkeyp
             policy.checkout(api={"branches/main": branch | changed}.__getitem__)
 
 
+def test_preflight_uses_committed_inputs_even_with_a_dirty_worktree(
+    actual_policy, monkeypatch, tmp_path
+):
+    """A dirty risk record, version, lock or key cannot change the signed inputs."""
+    p = actual_policy
+    monkeypatch.setattr(p, "ROOT", tmp_path)
+    p.command(["git", "init", "-q", "--template="])
+    inputs = {
+        "pyproject.toml": b'[project]\nversion = "0.8.0"\n',
+        p.RISK_RECORD: b"committed risk explanation",
+        p.SIGNERS: b"committed public signer",
+        **{name: b"committed lock bytes" for name in p.MANIFESTS},
+    }
+    for name, contents in inputs.items():
+        file = tmp_path / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(contents)
+    p.command(["git", "add", "--", *inputs])
+    p.command(
+        [
+            "git",
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
+            "commit",
+            "-qm",
+            "freeze release inputs",
+        ]
+    )
+    sha = p.command(["git", "rev-parse", "HEAD"]).decode().strip()
+    fixture = _Fixture(p, sha)
+    expected = fixture.payload()
+    for name in inputs:
+        (tmp_path / name).write_bytes(b"modified in the signing workspace")
+    p.command(["git", "add", "--", p.RISK_RECORD])
+    (tmp_path / "approval.json").write_text("untracked signing output")
+
+    branch = {"name": "main", "protected": True, "commit": {"sha": sha}}
+    assert p.checkout({"branches/main": branch}.__getitem__) == sha
+    assert fixture.payload() == expected
+    assert expected["risk_record_sha256"] == p._digest(inputs[p.RISK_RECORD])
+    assert p._committed(sha, p.SIGNERS) == inputs[p.SIGNERS]
+
+
+@pytest.mark.parametrize("mode", ["--prepare", "--preflight"])
+def test_preflight_expiring_during_evidence_validation_writes_nothing(
+    policy, monkeypatch, tmp_path, capsys, mode
+):
+    """Start just before expiry and reject a result that completes at the deadline."""
+    e = _Fixture(policy)
+    report = e.payload()
+    deadline = datetime.fromisoformat(policy.EXPIRES)
+    now = deadline - timedelta(seconds=1)
+    original_observe = policy.observed_payload
+    original_accept = policy._accept
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, _tz=None):
+            return now
+
+    def delayed_evidence(*args):
+        nonlocal now
+        assert now < deadline
+        result = original_observe(*args)
+        now = deadline
+        return result
+
+    replies = {"rulesets/24971126": e.rules, f"git/matching-refs/tags/{policy.TAG}": []}
+    monkeypatch.setattr(policy, "datetime", Clock)
+    monkeypatch.setattr(policy, "checkout", lambda: SHA)
+    monkeypatch.setattr(
+        policy,
+        "gh_api",
+        lambda endpoint: replies[endpoint] if endpoint in replies else e.api(endpoint),
+    )
+    monkeypatch.setattr(policy, "_download_artifact", e.download)
+    monkeypatch.setattr(policy, "_require_ordinary_checks", lambda _: None)
+    monkeypatch.setattr(policy, "check_release_gate", lambda *_: {})
+    monkeypatch.setattr(policy, "observed_payload", delayed_evidence)
+    monkeypatch.setattr(
+        policy,
+        "_accept",
+        lambda raw, sha: original_accept(raw, sha, e.api, e.download, _fixture_signature),
+    )
+    approval, signature = tmp_path / "approval.json", tmp_path / "approval.json.sig"
+    approval.write_bytes(policy.canonical(report))
+    signature.write_text("fixture signature")
+    args = [str(CI), str(CLOUD)] if mode == "--prepare" else [str(approval), str(signature)]
+    with pytest.raises(policy.Denied, match="expired"):
+        policy.offline_preflight([mode, *args])
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "no tag created" not in captured.err
+
+
 def _observed_snyk_job(policy):
     """Use only public, redacted job step states from the reviewed main run."""
     return {
@@ -622,3 +732,224 @@ def test_pypi_review_must_be_real_for_this_run_and_environment(policy, mutation)
     else:
         with pytest.raises(policy.Denied, match="approval"):
             policy._require_pypi_review(replies.__getitem__, run)
+
+
+def _original_publish(policy):
+    run = 51
+    tag = "c" * 40
+    original = _Fixture(policy)._run(run, policy.PUBLISH, "failure")
+    original["head_branch"] = policy.TAG
+    build = {
+        **_step("build"),
+        "started_at": "2026-12-18T00:00:00Z",
+        "completed_at": "2026-12-18T00:03:00Z",
+        "steps": [
+            _step("Attest the built distributions"),
+            _step("Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"),
+        ],
+    }
+    files = dict(
+        zip(
+            policy.DISTRIBUTIONS,
+            (b"wheel from attempt one", b"sdist from attempt one"),
+            strict=True,
+        )
+    )
+    archive = _archive(files)
+    artifact = dict(
+        id=ART,
+        name="runtime-distributions",
+        digest=f"sha256:{policy._digest(archive)}",
+        size_in_bytes=len(archive),
+        expired=False,
+        created_at="2026-12-18T00:02:00Z",
+        workflow_run={
+            "id": run,
+            "head_sha": SHA,
+            "repository_id": policy.REPO_ID,
+            "head_repository_id": policy.REPO_ID,
+        },
+    )
+    replies = {
+        f"actions/runs/{run}/attempts/1": original,
+        f"actions/runs/{run}/attempts/1/jobs?per_page=100": {"total_count": 1, "jobs": [build]},
+        f"actions/runs/{run}/artifacts?per_page=100": {"total_count": 1, "artifacts": [artifact]},
+        f"actions/artifacts/{ART}": artifact,
+        "rulesets/24971126": _tag_rules(policy),
+        f"git/ref/tags/{policy.TAG}": {"object": {"sha": tag, "type": "tag"}},
+        f"git/tags/{tag}": {
+            "sha": tag,
+            "tag": policy.TAG,
+            "message": "annotation is not upload authority",
+            "object": {"sha": SHA, "type": "commit"},
+        },
+    }
+
+    def download(artifact_id):
+        assert artifact_id == ART
+        return archive
+
+    return run, replies, download, files
+
+
+def _public_listing(policy, files):
+    return {
+        "info": {"name": "hermes-plugin-qdrant-memory", "version": policy.VERSION},
+        "urls": [
+            {
+                "filename": name,
+                "size": len(data),
+                "yanked": False,
+                "digests": {"sha256": policy._digest(data)},
+            }
+            for name, data in files.items()
+        ],
+    }
+
+
+@pytest.mark.parametrize(
+    "case, status",
+    [
+        ("two-files", "matching"),
+        ("not-observed", "not_observed"),
+        ("only-wheel", "partial"),
+        ("only-sdist", "partial"),
+        ("yanked", "conflict"),
+        ("size", "conflict"),
+        ("extra", "conflict"),
+        ("digest", "conflict"),
+        ("duplicate", "conflict"),
+    ],
+)
+def test_read_only_pypi_audit_distinguishes_public_states(policy, case, status):
+    """A failed upload can leave zero, one, or both original files publicly visible."""
+    run, replies, download, files = _original_publish(policy)
+    public = _public_listing(policy, files)
+    remote = public["urls"]
+    if case == "not-observed":
+        public = None
+    elif case in {"only-wheel", "only-sdist"}:
+        remote.pop(1 if case == "only-wheel" else 0)
+    elif case == "yanked":
+        remote[0]["yanked"] = True
+    elif case == "size":
+        remote[0]["size"] += 1
+    elif case == "extra":
+        remote.append({**remote[0], "filename": "unexpected.whl"})
+    elif case == "digest":
+        remote[0]["digests"]["sha256"] = "f" * 64
+    elif case == "duplicate":
+        remote.append(remote[0])
+
+    report = policy.audit_pypi(run, replies.__getitem__, download, lambda: public)
+    assert report["status"] == status
+    assert report["commit"] == SHA
+    assert report["artifact_id"] == ART
+    assert set(report["files"]) == set(files)
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "wrong-run",
+        "dispatch",
+        "wrong-tag",
+        "attempt-two",
+        "no-attestation",
+        "later-artifact",
+        "bad-digest",
+    ],
+)
+def test_pypi_audit_requires_authentic_first_attempt_build(policy, case):
+    """Do not compare an unrelated run, unverified package, or a later attempt."""
+    run, replies, download, _ = _original_publish(policy)
+    first = replies[f"actions/runs/{run}/attempts/1"]
+    if case == "wrong-run":
+        first["id"] += 1
+    elif case == "dispatch":
+        first["event"] = "workflow_dispatch"
+    elif case == "wrong-tag":
+        first["head_sha"] = "b" * 40
+    elif case == "attempt-two":
+        first["run_attempt"] = 2
+    elif case == "no-attestation":
+        replies[f"actions/runs/{run}/attempts/1/jobs?per_page=100"]["jobs"][0]["steps"][0][
+            "conclusion"
+        ] = "skipped"
+    elif case == "later-artifact":
+        replies[f"actions/artifacts/{ART}"]["created_at"] = "2026-12-18T00:03:01Z"
+    elif case == "bad-digest":
+        replies[f"actions/artifacts/{ART}"]["digest"] = f"sha256:{'f' * 64}"
+    with pytest.raises(policy.Denied):
+        policy.audit_pypi(
+            run, replies.__getitem__, download, lambda: pytest.fail("untrusted build")
+        )
+
+
+@pytest.mark.parametrize("case", ["matching", "offline", "misidentified", "empty-listing"])
+def test_pypi_audit_cli_is_read_only_and_never_confirms_missing_evidence(
+    policy, monkeypatch, tmp_path, capsys, case
+):
+    """Read-only recovery cannot invoke write authorization, even on a later run."""
+    run, replies, download, files = _original_publish(policy)
+    monkeypatch.setattr(policy, "gh_api", replies.__getitem__)
+    monkeypatch.setattr(policy, "_download_artifact", download)
+    monkeypatch.setattr(policy, "verify_upload", lambda *_: pytest.fail("write policy invoked"))
+    output = tmp_path / "github-output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "2")
+
+    def public():
+        if case == "offline":
+            raise OSError("unavailable")
+        result = _public_listing(policy, files)
+        if case == "misidentified":
+            result["info"]["version"] = "0.8.1"
+        if case == "empty-listing":
+            result["urls"] = []
+        return result
+
+    monkeypatch.setattr(policy, "_read_public_pypi", public)
+    if case == "matching":
+        policy.main(["--audit-pypi", str(run)])
+    else:
+        with pytest.raises(SystemExit) as stopped:
+            policy.main(["--audit-pypi", str(run)])
+        assert stopped.value.code == 1
+    status = policy._decode(capsys.readouterr().out)["status"]
+    assert status == ("matching" if case == "matching" else "inconclusive")
+    assert not output.exists()
+
+
+@pytest.mark.parametrize(
+    "code,target,absent",
+    [
+        (404, None, True),
+        (404, "https://elsewhere.invalid/file", False),
+        (302, None, False),
+        (503, None, False),
+    ],
+)
+def test_public_audit_never_treats_redirects_or_outages_as_absence(
+    policy, monkeypatch, code, target, absent
+):
+    """Read the exact official URL; only a 404 from that URL is not_observed."""
+    expected = "https://pypi.org/pypi/hermes-plugin-qdrant-memory/0.8.0/json"
+
+    class Opener:
+        def open(self, url, *, timeout):
+            assert url == expected and timeout == 30
+            raise urllib.error.HTTPError(target or url, code, "fixture", None, None)
+
+    def build_opener(handler):
+        assert (
+            handler.redirect_request(None, None, 302, "", {}, "https://elsewhere.invalid") is None
+        )
+        return Opener()
+
+    monkeypatch.setattr(policy.urllib.request, "build_opener", build_opener)
+    if absent:
+        assert policy._read_public_pypi() is None
+    else:
+        with pytest.raises(urllib.error.HTTPError):
+            policy._read_public_pypi()

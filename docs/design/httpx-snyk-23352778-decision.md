@@ -217,6 +217,9 @@ run IDs and attempts. The fixed deadline is
    This is a proposal, not an authorization; it fails if either receipt or
    the existing release prerequisites other than the covered finding is absent.
    The privileged preflight must see an explicitly empty tag bypass list.
+   The version, risk record, lock digests, and signer key come from the exact
+   commit's Git objects, not the writable checkout. Read the risk record at
+   that commit before signing. Untracked approval and signature files are fine.
    Before signing, check the authenticated Cloud runner logs at this SHA for
    at least one real pass and zero skips, and verify both Hermes Native lanes
    at this exact SHA each ran and passed fresh install and upgrade.
@@ -224,9 +227,10 @@ run IDs and attempts. The fixed deadline is
    signs the file separately and retains the SSH signature output. Verify both
    files together before tagging using
    `python scripts/check_runtime_080_exception.py --preflight approval.json approval.json.sig > tag-annotation.json`.
-   This also re-fetches the protected GitHub evidence. No tag is created by
-   either command. If the commit or approved run attempt changes, or the
-   evidence or signature is unavailable, stop.
+   This also re-fetches the protected GitHub evidence. A preflight that finishes
+   at or after the deadline writes no tag annotation. Neither command creates
+   a tag. If the commit or approved run attempt changes, or the evidence or
+   signature is unavailable, stop.
 3. Only after independent review and successful preflight, the immutable
    annotated release tag can carry that exact envelope. It is a transport for
    the signature, not authorization by itself. Keep main on the approved
@@ -244,6 +248,37 @@ run IDs and attempts. The fixed deadline is
 
 The approval representation, diagnostics and tests are not an active
 exception. Do not create a tag to try this with incomplete evidence.
+
+### Interrupted PyPI publication: read-only verification
+
+PyPI accepts files individually. A failed GitHub run cannot withdraw a wheel
+or sdist it already accepted, and a subsequent verification failure does not
+show that publishing failed. The repository maintainer owns the incident
+check. Once the original tag-push attempt finishes, use a GitHub CLI session
+that can read the original workflow and artifact:
+
+```sh
+python scripts/check_runtime_080_exception.py --audit-pypi PUBLISH_RUN_ID
+```
+
+This command reads the protected tag's **first** publish attempt and its
+attested build artifact. It checks the build archive SHA-256 and compares the
+exact wheel and sdist filenames, sizes, and SHA-256 digests against public
+PyPI metadata. It does not upload, retry an upload, ask for OIDC or a PyPI
+approval, change the workflow's result, or authorize another attempt. Use
+the original run and artifacts, not locally rebuilt files. The check remains
+read-only after the approval expires.
+
+| Result | Maintainer action |
+| --- | --- |
+| `matching` | Both original files match and are not yanked. Record the read-only result, source run and digests; do not upload again. This does not replace clean-room installation or release acceptance. |
+| `partial` | One original file already appears on PyPI. Stop downstream repins and record the visible file. Do not rerun, fill the missing file, move the tag, or reuse this version; consider a separately approved yank or a new reviewed version. |
+| `not_observed` | PyPI returned 404 on this check. A late response is possible; confirm again read-only before recording a disposition. This does not restore the write authorization. |
+| `conflict` or `inconclusive` | Stop. A file set or digest differs, a file is yanked, or verification evidence is unavailable or invalid. Record the uncertainty and keep downstream work on hold. |
+
+Only `matching` exits successfully. No classification, including a completed
+read-only confirmation after an interrupted verification, resets the original
+one-time write rules.
 
 ## Decision
 
