@@ -250,3 +250,30 @@ def test_report_errors_identify_stage_without_echoing_values(tmp_path):
     assert result.returncode == 1 and "cpu: JSON" in result.stderr
     assert "private-fixture" not in result.stderr
     assert not (tmp_path / "snyk-evidence.json").exists()
+
+
+@pytest.mark.parametrize("extra", [None, {"id": "PRIVATE-ADVISORY"}, {"version": "0.28.1"}])
+def test_receipt_denotes_only_the_exact_one_time_tuple(tmp_path, extra):
+    """Bind the diagnostic to the sole approved identity without exposing raw findings."""
+    target = {
+        "id": "SNYK-PYTHON-HTTPX-23352778",
+        "packageName": "httpx",
+        "version": "0.29.0",
+        "severity": "high",
+        "from": ["private-fixture", "httpx@0.29.0"],
+    }
+    report = _report()
+    report["targetFile"] = "requirements.txt"
+    report["vulnerabilities"] = [target]
+    if extra is not None:
+        other = {**target, **extra}
+        other["from"] = ["private-fixture", f"httpx@{other['version']}"]
+        report["vulnerabilities"].append(other)
+    result = _record(tmp_path, report)
+    assert result.returncode == 0, result.stderr
+    raw = (tmp_path / "snyk-evidence.json").read_text()
+    receipt = json.loads(raw)
+    assert receipt["schema"] == 2
+    assert receipt["scans"][0]["only_httpx_080_finding"] is (extra is None)
+    assert receipt["scans"][1]["only_httpx_080_finding"] is False
+    assert not any(value in raw for value in ("PRIVATE-ADVISORY", "private-fixture", "httpx@"))

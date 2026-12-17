@@ -14,6 +14,11 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      one_time_exception: ${{ steps.release_gate.outputs.exception }}
+      tag_object: ${{ steps.release_gate.outputs.tag_object }}
+      artifact_id: ${{ steps.artifacts.outputs.artifact-id }}
+      artifact_digest: ${{ steps.artifacts.outputs.artifact-digest }}
     permissions:
       contents: read
       id-token: write
@@ -26,10 +31,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.11'
-      - name: Require successful compatibility workflows for this commit
+      - name: Verify release workflow results and any signed 0.8.0 approval
+        id: release_gate
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python scripts/check_release_gate.py
+        run: python scripts/check_runtime_080_exception.py
       - name: Verify release identity and ancestry
         run: |
           git merge-base --is-ancestor HEAD origin/main
@@ -52,6 +58,7 @@ jobs:
         with:
           subject-path: 'dist/*'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        id: artifacts
         with:
           name: runtime-distributions
           path: dist/*
@@ -62,6 +69,7 @@ jobs:
     environment: pypi
     permissions:
       contents: read
+      actions: read
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -74,6 +82,14 @@ jobs:
       - name: Check immutable PyPI version
         id: existing
         run: python scripts/check_pypi_release.py
+      - name: Revalidate any one-time approval and the attested build bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_EXCEPTION: ${{ needs.build.outputs.one_time_exception }}
+          BUILD_TAG_OBJECT: ${{ needs.build.outputs.tag_object }}
+          BUILD_ARTIFACT_ID: ${{ needs.build.outputs.artifact_id }}
+          BUILD_ARTIFACT_DIGEST: ${{ needs.build.outputs.artifact_digest }}
+        run: python scripts/check_runtime_080_exception.py --upload
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
         if: steps.existing.outputs.exists != 'true'
       - name: Verify publicly available artifacts
