@@ -1,9 +1,9 @@
-# The demo recording stays in the repository only. It must not increase the
-# download size of the release packages.
+# The standalone source distribution is a build input, not a repository snapshot.
+# Keep Git-only validation and demo material out of release packages.
 prune assets
+prune scripts
+prune tests
 
-# The text demo script is small and ships with the source distribution.
-include scripts/demo.sh
+# Keep setup guidance and both pinned dependency snapshots for source consumers.
 include docs/local-embedding.md
 include requirements.txt requirements-local.txt
-recursive-include tests *.py
