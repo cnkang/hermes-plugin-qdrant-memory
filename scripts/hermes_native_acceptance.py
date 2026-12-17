@@ -17,7 +17,7 @@ from pathlib import Path
 
 PLUGIN = "qdrant-memory"
 PUBLISHED = "62cf418f3de3ab59dd93989eb5f5c40131317605"  # Runtime 0.7.3
-MINIMUM = "f97608f178d1ffeca59860195ab7da295f7c8e5f"  # Hermes 0.21.5
+MINIMUM = "1432f26bd6df5474ce36fb3c77acf4555de283c7"  # Hermes 1.0.1
 MARKER = "Synthetic Cedar restore marker"
 DELETED = "Synthetic Juniper removed marker"
 
@@ -102,13 +102,14 @@ def fixture_env(work, port):
 def require_install(result):
     """Classify an interactive trust refusal without granting an override."""
     if result.returncode:
-        if "Decision: BLOCKED" in result.stdout + result.stderr:
+        receipt = result.stdout + result.stderr
+        if "Decision: BLOCKED" in receipt or "Security scan blocked plugin install" in receipt:
             return "BLOCKED: Hermes did not approve this source in non-interactive mode"
         return f"FAIL: Hermes CLI exited {result.returncode}"
     return None
 
 
-def verify_restart(bootstrap, env, home, revision, kind, *, seed):
+def verify_restart(bootstrap, env, home, revision, *, seed):
     """Use two independent real host processes, with explicit write and native prefetch."""
     python = str(bootstrap / "python")
     # On managed hosts use the interpreter selected by Hermes, not the PM service venv.
@@ -116,11 +117,7 @@ def verify_restart(bootstrap, env, home, revision, kind, *, seed):
         "from pm.paths import repo_root; from pm.environments import project_python; "
         "print(project_python(repo_root()))"
     )
-    chosen = run([python, "-I", "-c", select], env, check=False)
-    if chosen.returncode == 0:
-        python = chosen.stdout.strip()
-    elif kind == "latest-main":
-        raise RuntimeError("Hermes did not select its managed dependency environment")
+    python = run([python, "-I", "-c", select], env).stdout.strip()
     executable = [python, "-I", str(Path(__file__).resolve()), "--probe"]
     if seed:
         run([*executable, revision, "write"], env)
@@ -221,9 +218,8 @@ def accept(work, source, host, requested, kind, port):
         timeout=360,
     )
     hermes = str(bootstrap / "hermes")
-    install = [hermes, "plugins", "install", url, "--enable"]
-    if kind == "latest-main":
-        install.append("--yes-deps")  # Dependency consent only, not scan approval.
+    # Both supported hosts accept dependency consent separately from scanner approval.
+    install = [hermes, "plugins", "install", url, "--enable", "--yes-deps"]
     for case, initial in (("upgrade", PUBLISHED), ("fresh", sha)):
         env = fixture_env(work / case, port)
         home = Path(env["HERMES_HOME"])
@@ -238,7 +234,7 @@ def accept(work, source, host, requested, kind, port):
             run([hermes, "config", "set", "memory.provider", PLUGIN], env)
             run([hermes, "plugins", "doctor", PLUGIN, "--ci"], env)
             run([hermes, "memory", "status"], env)
-            verify_restart(bootstrap, env, home, initial, kind, seed=True)
+            verify_restart(bootstrap, env, home, initial, seed=True)
             if case == "upgrade":
                 stage = "native update"
                 git(mirror, seed_env, "update-ref", "refs/heads/acceptance", sha, PUBLISHED)
@@ -251,7 +247,7 @@ def accept(work, source, host, requested, kind, port):
                 run([hermes, "plugins", "doctor", PLUGIN, "--ci"], env)
                 run([hermes, "memory", "status"], env)
                 # A third host process checks old data under the newly selected plugin.
-                verify_restart(bootstrap, env, home, sha, kind, seed=False)
+                verify_restart(bootstrap, env, home, sha, seed=False)
             outcomes[case] = "PASS"
         except (RuntimeError, subprocess.TimeoutExpired):
             outcomes[case] = f"FAIL: {stage}"

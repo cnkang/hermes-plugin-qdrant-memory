@@ -19,11 +19,9 @@ jobs:
       matrix:
         include:
           - host: minimum
-            hermes_ref: f97608f178d1ffeca59860195ab7da295f7c8e5f
-            image: docker.io/library/python:3.11.15-bookworm@sha256:eaeffb6e8511935426934aac863940fbd004ef31dab0d7fc27a129bb7c19d9a8
+            hermes_ref: 1432f26bd6df5474ce36fb3c77acf4555de283c7
           - host: latest-main
             hermes_ref: main
-            image: docker.io/library/python:3.14.10-bookworm@sha256:55597a364d2f0e24239c82e1cf159fb7eacf25b52b93d1e30836140a7ce95ea5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -33,7 +31,7 @@ jobs:
           persist-credentials: false
       - name: Run real Hermes CLI in a credential-free container
         env:
-          PYTHON_IMAGE: ${{ matrix.image }}
+          PYTHON_IMAGE: docker.io/library/python:3.14.10-bookworm@sha256:55597a364d2f0e24239c82e1cf159fb7eacf25b52b93d1e30836140a7ce95ea5
           HERMES_REF: ${{ matrix.hermes_ref }}
           HOST_KIND: ${{ matrix.host }}
         run: |
