@@ -11,6 +11,8 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+import urllib.error
+import urllib.request
 import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -27,7 +29,13 @@ VERSION = "0.8.0"
 TAG = f"v{VERSION}"
 EXPIRES = "2026-12-20T00:00:00Z"
 NAMESPACE = "qdrant-memory-runtime-080-risk"
-SIGNERS = ROOT / "scripts" / "keys" / "runtime-080-approval-signers"
+SIGNERS = "scripts/keys/runtime-080-approval-signers"
+RISK_RECORD = "docs/design/httpx-snyk-23352778-decision.md"
+PUBLISH = (382884977, ".github/workflows/publish.yml")
+DISTRIBUTIONS = (
+    f"hermes_plugin_qdrant_memory-{VERSION}-py3-none-any.whl",
+    f"hermes_plugin_qdrant_memory-{VERSION}.tar.gz",
+)
 CI = (376001873, ".github/workflows/ci.yml")
 CLOUD = (376136208, ".github/workflows/cloud-smoke.yml")
 SNYK = "Snyk dependency security"
@@ -107,6 +115,12 @@ def _hex_value(value, size=64):
 def command(args, **kwargs):
     """Never print a subprocess response or an authorization payload on error."""
     return subprocess.check_output(args, cwd=ROOT, stderr=subprocess.DEVNULL, timeout=45, **kwargs)
+
+
+def _committed(sha, name):
+    """Read a known policy input from the commit, not its writable checkout."""
+    _require(_hex_value(sha, 40), "invalid committed input revision")
+    return command(["git", "cat-file", "blob", f"{sha}:{name}"])
 
 
 def gh_api(endpoint):
@@ -222,7 +236,7 @@ def _require_cloud(job_map):
         _require(steps.get(name) == "success", "authenticated Cloud exercise did not run")
 
 
-def artifact(api, download, run, sha, name, limit, file_names):
+def artifact(api, download, run, sha, name, limit, file_names, *, created_during=None):
     """Read the unique GitHub artifact for this run; never extract files."""
     listing = api(f"actions/runs/{run}/artifacts?per_page=100")
     _require(listing["total_count"] == len(listing["artifacts"]), "incomplete artifact listing")
@@ -243,6 +257,15 @@ def artifact(api, download, run, sha, name, limit, file_names):
         and source["repository_id"] == source["head_repository_id"] == REPO_ID,
         "artifact identity, size, or retention mismatch",
     )
+    if created_during:
+        created = datetime.fromisoformat(info["created_at"])
+        start, end = (datetime.fromisoformat(t) for t in created_during)
+        _require(
+            all(t.utcoffset() is not None for t in (start, created, end))
+            and start <= created <= end,
+            "artifact is not from the original build job",
+        )
+
     raw = download(info["id"])
     _require(len(raw) <= limit and _digest(raw) == d, "artifact archive digest mismatch")
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
@@ -302,7 +325,7 @@ def _receipt_paths(raw, sha, run, attempt):
                 "paths_sha256",
             }
             and scan["manifest"] == name
-            and scan["manifest_sha256"] == _digest((ROOT / name).read_bytes())
+            and scan["manifest_sha256"] == _digest(_committed(sha, name))
             and type(scan["exit_code"]) is int
             and scan["exit_code"] == 1
             and _integer(scan["dependency_count"])
@@ -339,9 +362,7 @@ def observed_payload(api, download, sha, ci_run, cloud_run):
         "expires_at": EXPIRES,
         "finding": HTTPX_080_FINDING,
         "tag_ruleset_sha256": _require_immutable_tags(api),
-        "risk_record_sha256": _digest(
-            (ROOT / "docs" / "design" / "httpx-snyk-23352778-decision.md").read_bytes()
-        ),
+        "risk_record_sha256": _digest(_committed(sha, RISK_RECORD)),
         "ci": {
             "run_id": ci_run,
             "attempt": ci_attempt,
@@ -357,7 +378,7 @@ def _unexpired(now=None):
     _require((now or datetime.now(UTC)) < datetime.fromisoformat(EXPIRES), "exception expired")
 
 
-def _verify_signature(payload, signature, signers=SIGNERS):
+def _verify_signature(payload, signature, signers=None):
     _require(
         isinstance(signature, str)
         and signature.startswith("-----BEGIN SSH SIGNATURE-----\n")
@@ -367,6 +388,9 @@ def _verify_signature(payload, signature, signers=SIGNERS):
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "approval.sig"
         path.write_text(signature, encoding="ascii")
+        if signers is None:
+            signers = Path(tmp) / "allowed_signers"
+            signers.write_bytes(_committed(payload["sha"], SIGNERS))
         command(
             [
                 "ssh-keygen",
@@ -411,12 +435,13 @@ def _accept(raw, sha, api=gh_api, download=_download_artifact, verifier=_verify_
         canonical(approval) == canonical(expected),
         "signed approval does not match current exact evidence",
     )
+    _unexpired()
 
 
 def checkout(api=gh_api):
     """Require the actual 0.8.0 checkout at the current protected main tip."""
     sha = command(["git", "rev-parse", "HEAD"]).decode().strip()
-    p = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    p = tomllib.loads(_committed(sha, "pyproject.toml").decode("utf-8"))
     error = "exception requires the exact protected 0.8.0 main checkout"
     _require(p["project"]["version"] == VERSION, error)
     branch = api("branches/main")
@@ -440,6 +465,10 @@ def _tag_approval(sha, api=gh_api, env=os.environ):
         and env.get("GITHUB_RUN_ATTEMPT") == "1",
         "exception requires the first formal release-tag push",
     )
+    return _protected_tag(sha, api)
+
+
+def _protected_tag(sha, api):
     ref = api(f"git/ref/tags/{TAG}")["object"]
     _require(
         ref["type"] == "tag" and _hex_value(ref["sha"], 40),
@@ -530,10 +559,7 @@ def _require_pypi_review(api, run):
 
 def verify_upload(sha, env=os.environ):
     """Bind distribution bytes to this same publish run's build output."""
-    names = (
-        f"hermes_plugin_qdrant_memory-{VERSION}-py3-none-any.whl",
-        f"hermes_plugin_qdrant_memory-{VERSION}.tar.gz",
-    )
+    names = DISTRIBUTIONS
     run = int(env["GITHUB_RUN_ID"])
     _require(_integer(run), "invalid publishing run")
     _require_pypi_review(gh_api, run)
@@ -558,6 +584,139 @@ def verify_upload(sha, env=os.environ):
             and path.read_bytes() == original,
             "downloaded distribution differs from attested build output",
         )
+
+
+class _NoPypiRedirect(urllib.request.HTTPRedirectHandler):
+    """Keep this read-only check on the exact official metadata URL."""
+
+    def redirect_request(self, *_args, **_kwargs):
+        return None
+
+
+def _read_public_pypi():
+    """Read only the fixed public version metadata, without treating outages as absence."""
+    url = f"https://pypi.org/pypi/hermes-plugin-qdrant-memory/{VERSION}/json"
+    opener = urllib.request.build_opener(_NoPypiRedirect())
+    try:
+        with opener.open(url, timeout=30) as response:
+            _require(response.geturl() == url, "unexpected PyPI metadata redirect")
+            raw = response.read(1024 * 1024 + 1)
+            _require(len(raw) <= 1024 * 1024, "public PyPI metadata exceeds limit")
+            return _decode(raw)
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404 and exc.url == url:
+            return None
+        raise
+
+
+def _compare_public_pypi(release, expected):
+    """Compare exactly the original two trusted build files, never a rebuilt artifact."""
+    if release is None:
+        return "not_observed", {name: "missing" for name in expected}
+    info = release["info"]
+    _require(
+        info["name"] == "hermes-plugin-qdrant-memory" and info["version"] == VERSION,
+        "public PyPI package identity mismatch",
+    )
+    urls = release["urls"]
+    _require(isinstance(urls, list) and urls, "invalid public PyPI file listing")
+    files = {item["filename"]: item for item in urls}
+    states = {}
+    for name, data in expected.items():
+        if name not in files:
+            states[name] = "missing"
+        else:
+            observed = files[name]
+            states[name] = (
+                "matching"
+                if observed["yanked"] is False
+                and observed["size"] == len(data)
+                and observed["digests"]["sha256"] == _digest(data)
+                else "conflict"
+            )
+    if len(files) != len(urls) or set(files) - expected.keys() or "conflict" in states.values():
+        return "conflict", states
+    return ("partial" if "missing" in states.values() else "matching"), states
+
+
+def audit_pypi(run, api, download, read_public):
+    """Read-only incident verification against the immutable first release build."""
+    _require(_integer(run), "invalid publishing run")
+    original = api(f"actions/runs/{run}/attempts/1")
+    sha = original["head_sha"]
+    _require(
+        original["id"] == run
+        and original["workflow_id"] == PUBLISH[0]
+        and original["path"] == PUBLISH[1]
+        and original["event"] == "push"
+        and original["head_branch"] == TAG
+        and original["status"] == "completed"
+        and type(original["run_attempt"]) is int
+        and original["run_attempt"] == 1
+        and original["repository"]["id"] == original["head_repository"]["id"] == REPO_ID
+        and original["head_repository"]["full_name"] == REPO
+        and _hex_value(sha, 40),
+        "not the completed original release-tag publish attempt",
+    )
+    _require_immutable_tags(api)
+    _protected_tag(sha, api)
+    build = _jobs(api, run, 1)["build"]
+    steps = _completed_steps(build)
+    _require(
+        build["conclusion"] == "success"
+        and steps.get("Attest the built distributions") == "success"
+        and steps.get("Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9")
+        == "success",
+        "missing original build attestation or distribution upload",
+    )
+    artifact_id, digest, expected = artifact(
+        api,
+        download,
+        run,
+        sha,
+        "runtime-distributions",
+        4 * 1024 * 1024,
+        DISTRIBUTIONS,
+        created_during=(build["started_at"], build["completed_at"]),
+    )
+    status, states = _compare_public_pypi(read_public(), expected)
+    return {
+        "status": status,
+        "run_id": run,
+        "commit": sha,
+        "artifact_id": artifact_id,
+        "archive_sha256": digest,
+        "files": {
+            name: {"status": states[name], "expected_sha256": _digest(data)}
+            for name, data in expected.items()
+        },
+    }
+
+
+def _audit_pypi_cli(argv):
+    """The incident check emits observations, never an upload authorization or CI output."""
+    try:
+        _require(len(argv) == 1 and argv[0].isascii() and argv[0].isdecimal(), "provide a run ID")
+        report = audit_pypi(int(argv[0]), gh_api, _download_artifact, _read_public_pypi)
+    except Denied as exc:
+        report = {"status": "inconclusive", "reason": str(exc)}
+    except (
+        AttributeError,
+        RecursionError,
+        KeyError,
+        OSError,
+        TypeError,
+        ValueError,
+        subprocess.SubprocessError,
+        zipfile.BadZipFile,
+    ):
+        report = {
+            "status": "inconclusive",
+            "reason": "invalid or unavailable verification evidence",
+        }
+    print(json.dumps(report, indent=2, sort_keys=True))
+    if report["status"] != "matching":
+        raise SystemExit(1)
 
 
 def _require_ordinary_checks(report):
@@ -590,9 +749,9 @@ def offline_preflight(argv):
     _require_ordinary_checks(check_release_gate(REPO, sha))
     if argv[0] == "--prepare":
         _require(argv[1].isdecimal() and argv[2].isdecimal(), "run IDs must be decimal")
-        sys.stdout.buffer.write(
-            canonical(observed_payload(gh_api, _download_artifact, sha, int(argv[1]), int(argv[2])))
-        )
+        proposal = observed_payload(gh_api, _download_artifact, sha, int(argv[1]), int(argv[2]))
+        _unexpired()
+        sys.stdout.buffer.write(canonical(proposal))
     else:
         payload, signature = map(Path, argv[1:])
         _require(
@@ -615,6 +774,9 @@ def offline_preflight(argv):
 
 def main(argv):
     """Use the regular gate, or verify the sole signed release exception."""
+    if argv[:1] == ["--audit-pypi"]:
+        _audit_pypi_cli(argv[1:])
+        return
     if argv and argv != ["--upload"]:
         offline_preflight(argv)
         return
