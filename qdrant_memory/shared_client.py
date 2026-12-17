@@ -7,8 +7,10 @@ import re
 import httpx
 
 from .credential_detector import detach_arguments, reject_credential_content
+from .retry import safe_error
 from .shared_protocol import validate_loopback_url
 from .shared_service import shared_schemas
+from .tools import validate_arguments
 
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 
@@ -46,6 +48,11 @@ def call(url, token, name, arguments, *, timeout=120):
     # Detach before screening so a caller-owned mapping cannot change after the
     # check and still ride the same request body to the Owner.
     arguments = detach_arguments(arguments)
+    try:
+        validate_arguments(name, arguments, shared_schemas())
+    except ValueError as exc:
+        # Match an Owner validation rejection without constructing a transport.
+        return {"error": safe_error(exc)}
     _screen_tool_arguments(name, arguments)
     with (
         httpx.Client(trust_env=False, follow_redirects=False, timeout=timeout) as client,
