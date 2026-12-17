@@ -15,8 +15,9 @@ share selected memories with another authorized agent.
 ## Start with Hermes
 
 Use the native plugin for automatic extraction and recall. The 0.8.0 candidate
-requires Hermes 1.0.1+ on a supported host interpreter. Currently published 0.7.3
-retains its earlier support policy.
+requires Hermes 1.0.1+ on a supported host interpreter. The published 0.7.3
+declares Hermes 0.21.5+. Hermes 0.21.5 can fall back to a bundled Catalog
+that does not list this plugin.
 
 **Already using a memory provider or collection?** Start with the
 [read-only checks](INSTALL.md#2-hermes-with-existing-memory-data-or-provider).
