@@ -80,6 +80,30 @@ This is diagnostic data only. The required security gate and release gate
 still reject a failed dependency job. A dispatch cannot replace a successful
 `main` push for the exact release commit.
 
+## Native Hermes installer acceptance
+
+**Hermes native install and upgrade** is a separate GitHub-hosted check. From
+Actions, choose the workflow and select the candidate branch containing it.
+It records the exact Runtime checkout and both Hermes revisions: minimum
+0.21.5 and the fetched upstream `main`. Pull requests that change the workflow
+or its test driver also run it, using the PR head rather than the merge commit.
+The test needs no credentials or protected environments.
+
+Unlike the behavior-contract and wheel-install jobs, this runs the real
+`hermes plugins install`, `plugins update`, `plugins doctor` and
+`memory status` commands. Fresh installs use the exact commit; upgrades
+start on the public 0.7.3 commit and advance a private Git mirror by one
+fast-forward before running the normal updater. The original synthetic
+profile survives the upgrade, including the retained record ID, a deletion,
+and the SQLite Ledger. Independent Hermes provider processes check native
+prefetch, using a loopback embedding fixture. This checks registration,
+storage and prefetch, not LLM extraction quality or Qdrant Cloud.
+
+These are custom source installs, not Catalog approvals. If Hermes requires
+interactive trust review, the run shows `BLOCKED` and does not pass this
+qualification. The check does not disable the scanner or use `--force`.
+It is separate from the required security checks and cannot authorize a release.
+
 ## Transient infrastructure retries
 
 The validation workflows have a separate, bounded retry controller. It permits
