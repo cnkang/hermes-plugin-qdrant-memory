@@ -235,14 +235,14 @@ coverage; SonarCloud waits for the test matrix and consumes that artifact, then
 waits for its quality gate. The Snyk jobs in `ci.yml` run on pushes to `main` and manual dispatches
 targeting `main`; their `monitor` steps run only on pushes. The required test
 matrix validates the support range endpoints. It covers the minimum supported release
-v0.21.5 (v2026.9.24, `f97608f`) and the latest Hermes `main`. The `main` ref
+v1.0.1 (`1432f26`) for Runtime 0.8.0 Native and the latest Hermes `main`. The `main` ref
 moves, and each run records its checked-out SHA in the run summary. The latest-main lane
 intentionally tracks the moving upstream ref inside the required matrix. An
 upstream regression can fail the gate until it is fixed upstream, and a rerun of
 the same commit can differ. A separately pinned PM prepares dependency
-environments because the minimum release predates `pm.build_env`. Each lane runs
-a digest-pinned Qdrant
-v1.15.5 service and requires REST/gRPC integration, including restart persistence.
+environments independently of the host revision under test. Each lane runs a
+digest-pinned Qdrant v1.15.5 service and requires REST/gRPC integration,
+including restart persistence.
 Ruff is pinned to 0.15.1 in CI and the local
 [pre-commit setup](development.md). Lint includes docstrings and import ordering.
 Actions use immutable SHA pins. Both Snyk jobs hold the organization token and

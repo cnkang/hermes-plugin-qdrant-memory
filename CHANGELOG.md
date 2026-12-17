@@ -2,14 +2,24 @@
 
 ## Unreleased
 
+## 0.8.0 (candidate)
+
 - Require uncompressed responses from remote Qdrant REST endpoints before
   reading their bodies. The best-effort server compatibility check uses the
   same response policy. Embedded storage and gRPC data operations are unchanged.
-
 - Add opt-in Native automatic extraction through a guarded, literal-loopback
   Runtime model client. The default Hermes-owned route remains unchanged;
   explicit memory tools and durable recovery continue using the same Runtime.
 
+- Validate shared tool names and argument shapes before contacting the
+  loopback Owner. Server-side authentication and validation remain in force.
+- Raise the Hermes Native floor to v1.0.1. The independent CLI and the existing
+  MCP SDK range (`mcp>=1.30,<3`) do not change. Add an opt-in [modern stdio entry point](docs/releases/0.8.0.md)
+  that checks interpreter isolation and dependency versions before profile
+  access. Its HTTP embedding transport uses HTTPX2, not a replacement for
+  HTTPX throughout the dependency graph.
+- Bound remote Owner lifecycle receipts to 8 MiB and reject unexpected
+  response encodings. The general MCP stream is not subject to this size cap.
 - Add Linux-first native platform qualification: narrow macOS jobs behind a
   trusted-base changed-path policy, run the full generic matrix plus a
   representative native macOS job on `main` and manual dispatch, remove
@@ -22,9 +32,9 @@
 - Add the reusable interpreter benchmark and Tachyon profiling guidance in
   [Python 3.15 qualification](docs/python-315.md) without changing production
   defaults.
-- Document DSH `0.3.0-rc.3` as the supported host for the explicit overlay and
-  the separately published Bundle `0.2.0-rc.7`. The broken Bundle
-  `0.2.0-rc.6` remains unsupported. No Runtime code changes.
+- Correct the DSH guide to match the separately published Bundle
+  `0.2.0-rc.7` and the explicit overlay: DSH `0.3.0-rc.3` only.
+  The broken npm Bundle `0.2.0-rc.6` stays blocked.
 
 - Bound HTTP embedding and Owner LLM JSON response bodies to 32 MiB and 4 MiB
   respectively. These clients request uncompressed responses and reject

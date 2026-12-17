@@ -47,7 +47,7 @@ jobs:
       - name: Preserve published data through wheel upgrade
         run: |
           VERSION=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
-          for FROM in 0.6.1 0.6.3; do
+          for FROM in 0.6.1 0.6.3 0.7.3; do
             ENV="$RUNNER_TEMP/runtime-upgrade-$FROM"
             DATA="$RUNNER_TEMP/runtime-upgrade-data-$FROM"
             python -m venv "$ENV"
