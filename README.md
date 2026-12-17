@@ -1,5 +1,9 @@
 # Qdrant Memory Runtime
 
+**One Memory. Multiple Agents. No Lock-in.**
+
+[![PyPI](https://img.shields.io/pypi/v/hermes-plugin-qdrant-memory)](https://pypi.org/project/hermes-plugin-qdrant-memory/) [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/) [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 [简体中文](README.zh-CN.md) · [Install](INSTALL.md) · [MCP quickstart](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/quickstart.md)
 
 **Keep project decisions and preferences across Hermes sessions.** Store them in
