@@ -1,8 +1,8 @@
 name: qdrant-memory
-version: 0.7.3
+version: 0.8.0
 description: Durable native memory with Qdrant and Hermes LLM extraction
 manifest_version: 2
-requires_hermes: ">=0.21.5"
+requires_hermes: ">=1.0.1"
 author: Kang Liu
 license: MIT
 homepage: https://github.com/cnkang/hermes-plugin-qdrant-memory

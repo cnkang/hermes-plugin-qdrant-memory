@@ -1,23 +1,8 @@
-"""Keep the Runtime 0.7.3 release metadata and safety notes aligned."""
+"""Keep the Runtime 0.7.3 historical release notes intact."""
 
-import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def test_release_metadata_uses_the_073_notes_and_both_manifests():
-    """Keep package, lockfile and native manifest versions synchronized."""
-    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-    locked_packages = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))["package"]
-    assert project["version"] == "0.7.3"
-    assert project["readme"] == "docs/releases/0.7.3.md"
-    assert any(
-        package["name"] == "hermes-plugin-qdrant-memory" and package["version"] == "0.7.3"
-        for package in locked_packages
-    )
-    assert "version: 0.7.3" in (ROOT / "plugin.yaml").read_text(encoding="utf-8")
-    assert "version: 0.7.3" in (ROOT / "qdrant_memory/plugin.yaml").read_text(encoding="utf-8")
 
 
 def test_release_notes_cover_upgrade_boundaries_in_both_languages():
