@@ -1,461 +1,69 @@
 # Qdrant Memory Runtime
 
-**One Memory. Multiple Agents. No Lock-in.**
+[English](README.md) · [安装指南](INSTALL.md#中文) · [MCP 快速开始](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/quickstart.md)
 
-**准备安装 Qdrant Memory？** 请从这份按 profile 分流的[安装指南](INSTALL.md)开始。
-
-面向 AI Agent 的持久、可迁移、受权限控制的记忆。Hermes、MCP、CLI 和 Agent Skills
-复用同一 Qdrant 后端。独立 CLI 与 MCP 不需要 Hermes。
-
-## 为什么选择 Qdrant Memory？
-
-你可以让 Hermes 在新会话中记住偏好，也可以向另一个获准的 Agent 共享已确认的项目决策。
-数据存放位置、读取权限和处理数据的模型都由你选择。希望由服务商维护基础设施的团队也可以选择托管服务。
-参见[产品愿景（英文）](docs/vision.md)、[部署方案比较（英文）](docs/comparison.md)
-和[首次写入与跨会话验证](INSTALL.md#跨会话示例)。
-
-可选的 Shared Owner 提供跨 Agent、跨设备共享与自动提取。每个目的地保留一个写入者。
-参见[共享设置](docs/shared-memory/README.zh-CN.md)、[远程 Owner](docs/shared-memory/remote-owner.md)、
-[部署安全](docs/shared-memory/deployment-security.md)和[威胁模型](docs/shared-memory/threat-model-v1.md)。
-
-[![CI](https://github.com/cnkang/hermes-plugin-qdrant-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/cnkang/hermes-plugin-qdrant-memory/actions/workflows/ci.yml)
-[![Platform compatibility](https://github.com/cnkang/hermes-plugin-qdrant-memory/actions/workflows/platform-compat.yml/badge.svg)](https://github.com/cnkang/hermes-plugin-qdrant-memory/actions/workflows/platform-compat.yml)
-[![Standalone CLI and MCP](https://github.com/cnkang/hermes-plugin-qdrant-memory/actions/workflows/standalone.yml/badge.svg)](https://github.com/cnkang/hermes-plugin-qdrant-memory/actions/workflows/standalone.yml)
-[![CodeQL](https://github.com/cnkang/hermes-plugin-qdrant-memory/actions/workflows/codeql.yml/badge.svg)](https://github.com/cnkang/hermes-plugin-qdrant-memory/actions/workflows/codeql.yml)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-
-> **Runtime 0.7.3** 将每个升级计划绑定到 profile 本地 Ledger 写入水位和 reset epoch。`apply` 与 `resume` 会拒绝过期计划，包括保留 point ID 和 point count 的更新之后。发布 embedded 恢复点前，Runtime 会验证 point count、embedding fingerprint 和复制的 SQLite Ledger。验证时空间不足会保留可恢复的检查点，供同一 plan 重试。
-> 安全文件处理支持 macOS、Linux 和受支持的 Windows 本地卷。
-> 原生客户端确认采纳前，状态保持 `HANDOFF_PENDING`、`native_verified=false`。
-> 作用域删除也会使隔离事件失效，避免后续重试恢复已删除的数据。
-> 保留官方 FastEmbed 0.9.1。本指南选择 Runtime 0.7.3。
-> 安装前请在[PyPI](https://pypi.org/project/hermes-plugin-qdrant-memory/0.7.3/)
-> 核实该版本是否已公开。
-> 若包镜像尚未同步此版本，请使用
-> [已发布的 0.7.2 指南](https://github.com/cnkang/hermes-plugin-qdrant-memory/blob/v0.7.2/README.zh-CN.md)
-> 或安装指南中的固定版本源码 pin。
-> 通用 MCP 发行包和托管启动器各自选择精确的 Runtime 依赖，分别发布。
-> Hermes Plugin Catalog 使用独立审核的固定版本（不可变），PyPI 发布不会自动升级目录中的版本。
-> 每个目的地仍只允许一个写入者。
-> 水位只覆盖当前 profile 本地 Ledger 记录的写入。`WriterLease` 仅协调该 profile 和 destination 中会配合的本地 writer；它不会锁定其他 profile、主机、凭据或直接 Qdrant 客户端。对于 Qdrant Server 和 Cloud，请隔离所有 writer，并在新的 plan 边界通过服务商创建快照。使用 0.7.1 时请遵循[已发布 0.7.1 升级指南](docs/upgrade-0.7.1.zh-CN.md)。
-> 本次发行不改变检索默认值、记忆身份、payload、作用域规则或四个显式 MCP 工具。无需数据迁移、重新嵌入或重建索引。恢复到某个检查点会丢弃之后的写入。
-> 参见[发布说明](docs/releases/0.7.3.zh-CN.md)和[验证记录](docs/validation.md)。
-
-切换工具时保留可阅读的导出和原始 harness 数据。优先使用各 harness 支持的导入导出
-接口；没有原生批量导入时使用通用交接包。卸载集成不删除记忆、备份和来源。
-授权迁移及原生采纳的边界见 [Codex 可移植流程](docs/codex-memory.md)。
-
-Runtime 0.5.5 之前的 CPU profile 可能使用 FastEmbed 0.9.0；当前 0.9.1 管线的
-指纹不同。保留旧环境、存储和缓存，经授权导出并重新嵌入到新的 profile 和 collection。
-验证后再切换客户端，不要修改已有指纹或模型标记强行升级。
-
-[English](README.md) | [简体中文](README.zh-CN.md)
-
-为 Hermes Agent 提供长期记忆的原生插件，以 `MemoryProvider` 实现。
-Hermes 通过可信的 `ctx.llm` facade 执行提取。Qdrant 保存 named dense vector 和
-schema-v1 payload。不使用 Mem0 SDK 或独立 LLM SDK，不发送遥测，不修改核心。
-
-已收录于官方 [Hermes Plugin Catalog](https://hermes-agent.nousresearch.com/docs/plugins/qdrant-memory)，
-属于社区维护插件。
-
-## 工作原理
-
-非 Hermes 用户可在私有的 Python 3.11+ 环境中安装：
-`pip install 'hermes-plugin-qdrant-memory[mcp]==0.7.3'`（仅 CLI 可省略 `[mcp]`）。
-`qdrant-memory` 是 CLI，`mcp` 是其服务子命令。Standalone 不需要 Hermes。
-见[安装与快速开始](docs/standalone.md)。以 MCP 为主的 Agent 也可改用
-[metadata-only 分发包](https://github.com/cnkang/qdrant-memory-mcp)。
-公开发行见 [Runtime PyPI](https://pypi.org/project/hermes-plugin-qdrant-memory/)
-和 [MCP 分发 PyPI](https://pypi.org/project/qdrant-memory-mcp/)。
-Hermes 原生插件使用下文官方安装机制。授权升级前，请确认相同的 profile、collection
-和 embedding pipeline。
-
-```mermaid
-flowchart LR
-    turn["Hermes turn"] --> admit["Provider callback"]
-    admit --> ledger[("SQLite ledger<br/>durable admission")]
-    ledger -.async.-> extract["LLM extraction +<br/>relation checks"]
-    extract --> store[("Qdrant<br/>dense vectors + payloads")]
-    ask["Recall / search"] --> search["Scoped dense search"]
-    search --> store
-```
-
-## 为什么选择 Qdrant Memory
-
-没有持久记忆的 Agent 每次会话都从零开始。它会重复已知错误，再次询问你已说明的偏好，
-重新推导已经定下的决策。本 Runtime 把你拥有的少量长期事实保存在一个作用域明确的小型
-存储中。
-
-**记住真正重要的内容。** 保存长期偏好、项目约束、已确认的决策和已验证的经验，并在
-后续工作受其影响时召回。通用的
-[qdrant-memory skill](https://github.com/cnkang/skills/tree/main/qdrant-memory)
-给出准入策略、推荐分类词汇、查询构造方法，以及让记忆从属于当前证据的可信度规则。
-
-**更换 Agent，保留记忆。** 同一后端同时服务 Hermes 原生 Provider、独立 JSON CLI 和
-stdio MCP。兼容的 Agent 可以复用获得授权的作用域，或使用凭据绑定的授权，而不必从零
-开始。私有作用域保持私有。
-
-**数据由你掌控。** 可选择 embedded Qdrant、自建 Server 或 Qdrant Cloud。向量化可用
-本地 FastEmbed 或 Ollama，也可使用远程 embedding 服务。支持导出可读 JSON、保留备份，
-并且无需专有服务或订阅即可退出。
-
-**基于开放接口。** Hermes 原生集成、四个限定作用域的 MCP 工具、JSON CLI 与 Agent
-Skills。不依赖 Mem0 SDK，不引入额外 LLM SDK，也不含遥测。
-
-限制保持明确：
-
-- 提取使用 Hermes 配置的 LLM，向量化使用配置的 embedding 服务，两者都可能为远程服务。
-  见[数据流与隐私](#数据流与隐私)。
-- 不支持向同一目的地使用独立写入者、hybrid 检索或 Web UI。
-- 自动提取与预取需要宿主生命周期支持。四个 MCP 工具不会自动捕获或预取对话内容。
-
-## MCP、CLI 与其他 Agent
-
-Runtime 提供 Hermes 原生 Provider、独立 JSON CLI 和可选的本地 stdio MCP 接口。
-CLI 调用方式为 `qdrant-memory --home PATH`。这些接口提供限定作用域的记忆操作、维护和迁移。
-自动提取与预取通过 Hermes Native Owner 或显式启用的 Pi 生命周期适配器提供。
-配置与边界见[独立运行指南](docs/standalone.md)，
-多 Agent 安装与使用说明见通用的
-[qdrant-memory skill](https://github.com/cnkang/skills/tree/main/qdrant-memory)。
-
-可选 MCP 服务暴露四个限定作用域的工具：`qdrant_memory_search`、
-`qdrant_memory_add`、`qdrant_memory_update` 和 `qdrant_memory_delete`。
-兼容客户端以本地 stdio 进程启动它，并发现和调用这些工具。维护与迁移使用运维 CLI。
-配置、共享记忆边界与已验证的 Agent 矩阵见
-[MCP 能力与接入指南](docs/mcp.md)。
-
-## 演示
+**让 Hermes 在新会话里记住你的偏好和项目决策。** 记忆可以保存在本机、自建的 Qdrant 服务器或 Qdrant Cloud。
+你可以导出记录，也可以只把选定的记忆分享给获授权的其他 Agent。
 
 ![终端录屏：安装插件、存入偏好，并在新会话中召回](https://raw.githubusercontent.com/cnkang/hermes-plugin-qdrant-memory/main/assets/demo.gif)
 
-录屏演示 embedded profile 上的 Hermes 提取与召回流程。
-当前 `scripts/demo.sh` 使用本指南的已审核源码提交重放该流程。
-实测版本与边界见[验证记录](docs/validation.md)。
+## 在 Hermes 中开始使用
 
-## 选择安装入口
+原生插件支持自动提取和召回，需要 Hermes 0.21.5+ 和 Python 3.11+。
 
-| 使用场景 | 推荐入口 | 说明 |
-|---|---|---|
-| Hermes 原生自动记忆 | Native MemoryProvider | 在 Hermes 内自动提取与召回 |
-| 单 Agent 独立 MCP | Standalone MCP (`qdrant-memory-mcp`) | 仅显式工具，无自动提取 |
-| 多 Agent 共享记忆 | 认证 Shared Owner | 可选。每个目的地一个 writer |
-| 远程 / 多设备接入 | HTTPS MCP + Owner | 需 TLS、认证与网络保护 |
-| WorkBuddy | 宿主集成指南 | 复用同一 Runtime |
-| DSH 显式 MCP | 仅限另行授权的 [Python/uvx overlay](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/dsh-integration.zh-CN.md#备选pythonuvx-overlay) | 仅支持 DSH `0.3.0-rc.2`，其他 DSH 版本（包括 0.2.x）均不受支持。**请勿安装或更新到 npm Bundle `0.2.0-rc.6`**（缺少 `native/index.js`）。不自动捕获或召回。 |
-| DSH 原生适配器 | 需要候选事件 Runtime 支持的源码预览 | 仅支持 DSH `0.3.0-rc.2`。可选生命周期路径；尚无真实模型或 GUI 验收 |
-| Codex 记忆迁移 | Runtime `codex` CLI 与候选插件 | 显式导入、通用交接；原生采纳需客户端确认 |
-| 迁移 Mem0 数据 | 迁移 CLI | 源 ID、可恢复 manifest、验证 |
+**已经在用记忆服务，或 Qdrant 里已有数据？** 请先做[只读检查](INSTALL.md#2-hermes-已有记忆数据或-provider)。
+切换服务、清空数据和迁移都需要单独授权。
 
-详见[独立部署](docs/standalone.md)、[共享记忆](docs/shared-memory/README.zh-CN.md)、[跨 Harness 架构](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/cross-harness-architecture.md)。
+**从空库开始**，先按[安装指南](INSTALL.md#安装前)确认当前配置（profile）和嵌入模型，
+再从 [Hermes 插件目录](https://hermesagent.com/marketplace/qdrant-memory)安装：
 
-## 安装
-
-请按[安装指南](INSTALL.md)选择唯一的已验证路径。Hermes 用户默认从官方 Catalog
-安装；Codex 与其他非 Hermes Agent 使用固定版本的 stdio MCP 发行包及其
-[Quickstart](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/quickstart.zh-CN.md)。
-指南说明 profile 检查、复用已有 Ollama 模型、已有数据保护、验收和进阶集成。
-
-## 已实现能力
-
-- embedded、自托管 Server 与 Cloud 使用同一个 Qdrant client。
-- Ollama `/api/embed` 与 OpenAI-compatible `/v1/embeddings`，带严格探测、
-  向量数量/维度校验和 pipeline fingerprint 检查。
-- 继承主 LLM、插件辅助任务路由，以及运维方信任的显式覆盖。
-- user/agent 作用域过滤，用于召回、按精确 ID 更新与删除。
-- Hermes 接纳 provider 回调后，轮次持久化到插件的私有 SQLite 账本。串行写入、
-  会话缓存召回和 builtin memory 镜像都使用权威的 `previous_content`。
-- SQLite WAL 事件/操作账本、传输重试和重启恢复。
-- 仅按 source ID 的 Mem0 JSON/Qdrant 迁移、重新 embedding、dry-run、可恢复
-  manifest、增量更新，以及 ID 与 payload hash 校验。
-- 只读 `list` 盘点、可移植 `export`（Mem0 可导入 JSON），以及带已准备写入围栏的
-  持久化作用域 `delete-all`。
-
-与托管记忆服务不同，记忆数据保存在你自己的 Qdrant 目的地。插件不调用任何外部记忆
-服务。其私有 SQLite 账本（待处理操作、去重/重试记录和会话映射）留在本地 Hermes home。
-请将该 home 与 Qdrant 数据一并备份。从 Mem0 的迁移是单向的，0.1 版不支持向量复用
-或 hybrid 检索。
-
-显式 add 只在同一作用域内按规范化文本去重，从不调用 LLM。不同文本无论相似度高低都
-会保存。update 只替换已授权的精确 ID。Hermes 自动提取时，相似度是候选筛选信号，
-不能证明两条事实完全相同。`SAME` 跳过，`SUPERSEDES` 更新，`CONFLICT` 创建关联记录，
-`UNRELATED` 新增记录。迁移使用 source ID，不做语义合并。
-
-四个 Agent 工具为 `qdrant_memory_search`、`qdrant_memory_add`、
-`qdrant_memory_update` 和 `qdrant_memory_delete`。维护操作保留在 CLI：
-
-```bash
-hermes qdrant-memory status
-hermes qdrant-memory init
-hermes qdrant-memory doctor
-hermes qdrant-memory stats
-hermes qdrant-memory verify
-hermes qdrant-memory retry
+```sh
+hermes plugins install qdrant-memory
+hermes plugins enable qdrant-memory
+hermes memory setup
 ```
 
-`status` 仅在本地运行。`doctor` 与 `verify` 探测已有 collection，但不创建或修复它。
-首次配置后运行 `init`，以探测 embedding、创建 collection、记录其 pipeline fingerprint
-并建立 Server/Cloud payload 索引。它不调用 LLM，也不写入对话记忆。重复运行会校验
-现有 collection。维度、距离或 fingerprint 不兼容时会失败，且不覆盖已有数据。
-collection 已存在时，`init` 询问选择 `use`（回车默认）还是 `clear`。`use` 校验 named
-dense vector、维度、距离和 pipeline 身份，然后检查每条已存记忆的 payload、内容 hash
-和向量。校验失败返回非零退出码。没有可信 fingerprint 的非空 collection 无法被插件复用。
-`clear` 先探测 embedding，再删除并重建目标 collection，同时丢弃该目的地的本地重放工作
-和迁移记录。插件保留其他目的地，以及会话来源隔离区。清空不可撤销，删除/重建也不是原子
-操作。远端重建失败时请重新运行 `init`。
-清空中断会留下持久的重置意图。其他目的地命令会以 `reset_recovery_required` 失败。
-在同一目的地重新运行 `init`，即可在启用 provider 前继续已授权的重置。
-脚本中请显式传入 `--existing use` 或 `--existing clear`。`clear` 即授权删除。
-`--collection NAME` 只覆盖本次命令的目标，不改变后续 Agent 会话使用的 collection。
-`init`、`migrate`、`retry`、`delete-all` 和 `discard-unadmitted-event` 在所有部署模式下都要求独占写入权。OS lease 只协调使用
-该 profile 目的地的本机进程，不是分布式锁。运行前请停止所有主机上向同一目的地写入的
-Hermes 会话或 gateway。若 `doctor` 已报告 `ok: true`，collection 已就绪，无需初始化。
-远端 `doctor`、`stats` 和 `verify` 可在 writer 运行时检查它。`retry` 会把失败事件
-重新排入下次 provider 启动，并重试已准备的操作。对 embedded 存储执行维护前请停止
-Agent。Qdrant 的本地持久化只允许一个 client 进程。
+选中 Qdrant 后，[检查插件是否生效、存储能否连接](INSTALL.md#1-hermes-新建记忆目的地)。
+使用原生插件的 profile 不要再接入 Qdrant MCP。
 
-## 记忆盘点、导出与按作用域删除
+**试一试：** 告诉 Hermes「Canary 项目的发布说明用法语写」。在同一 profile 中新开会话，
+让它给 Canary 写一份发布说明。看它是否用了法语，再[核对保存的记录](INSTALL.md#跨会话示例)。
 
-```bash
-hermes qdrant-memory list                        # 只读盘点
-hermes qdrant-memory export --output backup.json # 可再导入的便携 JSON
-hermes qdrant-memory delete-all --user alice --confirm
-```
+## 其他用法
 
-`list` 报告已存记忆的作用域、来源和时间戳，也报告该目的地的待处理/失败操作计数。
-用 `--user` 和 `--agent` 过滤；两者都省略则覆盖整个 collection。`--limit` 限制输出，
-且命令拒绝只给 `--agent` 而不给 `--user` 的调用。
-`export` 将所有已存记忆（可限定一个作用域）写成 Mem0 导入器接受的便携 JSON。
-`hermes qdrant-memory migrate mem0 --source-json backup.json` 可将其恢复到新的目的地
-（导入会重新 embedding，0.1 版不支持向量复用）。往返保留文本、作用域、分类和时间戳。
-从 Mem0 迁移的记忆会重新导入到相同的 point，原生记忆在导出记录中保留原始 point UUID
-作为来源。插件写出的导出文件仅属主可读，已存在时须加 `--force` 才覆盖。导出只包含
-已存记忆。待处理事件、重试历史和崩溃恢复状态留在本地账本。完整恢复点请备份 profile home。
+- **Codex 和其他 MCP 客户端：** [通过 stdio 接入](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/quickstart.md)。
+  四个工具分别用于搜索、新增、更新和删除。单独使用 MCP 不会自动提取或预取记忆。
+- **脚本和运维：** 用[独立 CLI](docs/standalone.md)盘点、[导出](docs/portability.md)或[从 Mem0 迁移](docs/migration-from-mem0.md)，无需安装 Hermes。
+- **多个 Agent 或设备：** 通过 [Shared Owner](docs/shared-memory/README.zh-CN.md) 为每个客户端分别授权。
+  即使跨设备使用，同一个库也只能由一个进程负责写入。
 
-`delete-all` 持久删除一个作用域（必须提供 `--user`）的已存记忆和待处理工作。它先记录
-reset 风格的意图，然后为该作用域内每个枚举到的 point 和每个已准备的写入登记围栏，
-包括 point 从未落库的写入。它使该作用域内已接纳但未处理的轮次事件失效，以一次过滤
-操作删除该作用域，并且只在该作用域为空后清除意图。作用域是精确的 (user, agent) 对。
-省略 `--agent` 选择无 agent 的作用域，而默认 profile 作用域使用 agent（`hermes`）。
-用 `--agent hermes` 指向它，或用 `--all-agents` 删除该用户的全部 Agent 作用域。
-未使用 `--all-agents` 时，若其他 Agent 作用域仍有记忆，结果会报告 `other_agent_scopes`。
-字面量 `*` 是普通 agent id，不是通配符。`--dry-run` 预览各作用域的计数。
-`--confirm` 授权删除。删除中断时 fail-closed：其他命令和 provider 启动都会返回
-`scope_delete_recovery_required`，直到 `delete-all --confirm` 恢复该操作。删除意图
-带版本且显式。未带版本的意图无法区分 `*` 是单个 Agent 还是全部 Agent，因此插件会拒绝
-它（`scope_delete_legacy_intent`）。用 `--resolve-legacy single_agent` 解决，或在记录
-的 agent 为 `*` 或缺失时使用 `--resolve-legacy all_agents`。删除后接纳的轮次仍可新增
-记忆。删除前接纳的所有内容（已存记忆、已准备的写入和未处理的轮次事件）都会被移除或
-失效。`list`、`export` 和 `delete-all` 不需要 embedding 服务。
+<details>
+<summary>DSH 版本和接入方式</summary>
 
-## 数据流与隐私
+[Bundle `0.2.0-rc.7`](https://github.com/cnkang/qdrant-memory-mcp/releases/tag/dsh-bundle-v0.2.0-rc.7)
+仅支持 DSH `0.3.0-rc.3`，不支持 DSH `0.3.0-rc.2` 或 0.2.x。
+请勿安装缺少 `native/index.js` 的 Bundle `0.2.0-rc.6`。
+只需显式调用工具时，可另行授权使用 [Python/uvx overlay](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/dsh-integration.zh-CN.md#备选pythonuvx-overlay)，不自动捕获或召回。
 
-本 provider 只向你所配置的服务发送数据。各组件携带的内容与去向：
+</details>
 
-| 组件 | 携带内容 | 去向 |
-| --- | --- | --- |
-| 对话/Agent 轮次 | 你的对话内容 | Hermes 会话配置的模型 |
-| 记忆提取（`llm.mode: inherit`） | 本轮用户与助手文本 | 同一会话模型。使用云端模型时，轮次文本会到达该云端 |
-| 关系判断 | 候选记忆与相似的已存记忆 | 与提取相同的路由。仅在相似度选中复核候选时运行 |
-| 向量化（`embedding`） | 记忆与搜索文本 | 默认 Ollama，或你配置的 OpenAI 兼容端点 |
-| 存储（`qdrant`） | 记忆 payload 与来源信息。账本留在本地 | 本地 embedded 路径、自托管 Server 或 Qdrant Cloud |
+## 隐私和恢复
 
-三种常见部署：
+- [选择模型和服务地址](docs/configuration.md)时，即使记忆保存在本地，也要考虑哪些内容会外发。
+  远程提取模型能看到对话，远程嵌入服务能看到记忆和查询文本。不要保存凭据，也不要把记忆当作授权。
+- [升级](docs/upgrade.zh-CN.md)前停止写入，将 profile（含本地 SQLite 日志）和 Qdrant 数据[一并备份](docs/operations.md#backup-and-restore)。
+  只导出记忆无法恢复待处理任务。[从 0.7.1 升级](docs/upgrade-0.7.1.zh-CN.md)。
+- [HTTPX 安全说明](docs/design/httpx-snyk-23352778-decision.md)：开发版会在解压前拒绝受保护路径上的压缩响应，
+  降低这些请求的风险。依赖本身仍受影响，0.7.3 也不包含全部新防护。
 
-| 部署 | 对话模型 | 提取 LLM | 向量化 | 存储 |
-| --- | --- | --- | --- | --- |
-| 全离线 | 本地（例如 Ollama） | 继承本地模型 | 本地 Ollama | 本地 embedded |
-| 混合 | 云端 | 默认继承云端模型 | 本地 Ollama | 本地 embedded |
-| 全云端 | 云端 | 云端 | OpenAI 兼容端点 | Qdrant Cloud |
+## 版本和开发
 
-全离线部署需要同时为对话模型和向量化准备足够的本机算力。在 24 GB 主机上，27B 本地
-对话模型加本地向量化在验证期间已超出舒适显存。本地模型每轮可能耗时数分钟。请据此
-规划资源，或改用更小的本地模型。
+> **Runtime 0.7.3** · [PyPI](https://pypi.org/project/hermes-plugin-qdrant-memory/0.7.3/) · [发布说明](docs/releases/0.7.3.zh-CN.md)
+>
+> Hermes 插件目录采用独立审核的固定版本，PyPI 发布不会自动升级目录中的版本。
+> 通用 MCP 发行包和托管启动器各自选择精确的 Runtime 依赖，分别发布。
 
-在混合部署中，提取和关系判断继承会话模型。可用 `llm.mode: task`（插件辅助任务路由到
-本地模型）或 `llm.mode: override`（显式 provider 与模型）将它们路由到别处。
-提取指令会排除明显的凭据和瞬时状态，但任何已配置的 LLM 或 Qdrant 目的地都可能看到
-它处理的记忆。请据此评估信任边界。本地账本的逻辑清理不等于安全擦除。见
-[运维文档](docs/operations.md)和[安全文档](docs/security.md)。
+[排查问题](docs/troubleshooting.md) · [安全](docs/security.md) · [验证记录](docs/validation.md) · [参与开发](CONTRIBUTING.md) · [MIT 许可](LICENSE)
 
-提取和关系判断作为 Hermes 辅助调用运行。其按任务超时默认 30 秒，慢速本地模型很容易
-超过。全本地部署请调大 `auxiliary.qdrant_memory_extraction.timeout`（秒）。超时的
-提取会成为失败工作，可用 `hermes qdrant-memory retry` 重新排队。
-
-## 配置与迁移
-
-行为配置位于 `$HERMES_HOME/qdrant-memory.json`。凭据属于当前 profile 的 Hermes
-secret scope。默认使用 embedded Qdrant。运行 setup 时，向导会复用当前 profile 环境中已有的
-`QDRANT_URL` 和 `QDRANT_API_KEY`，不再额外提示。setup 会报告这些变量是否存在，但不
-显示其值，只询问缺失项，并保存环境引用而不是复制提供的值或密钥。环境 URL 会替换已保存
-插件设置中的旧显式 URL。Server 或 Cloud 请设置 `qdrant.mode`、collection 和端点。
-Cloud 要求 HTTPS 和 Database API key。[配置示例与默认值](docs/configuration.md)
-涵盖 Ollama、OpenAI 兼容 embedding、LLM 路由和显式 fallback。
-
-使用独立的目标 collection，并保持 Mem0 来源不变：
-
-```bash
-hermes qdrant-memory migrate mem0 --source-json /path/to/export.json --dry-run
-# 停止 CLI/前台 writer；对于已安装的后台 gateway：
-hermes gateway status
-hermes gateway stop
-hermes qdrant-memory migrate mem0 --source-json /path/to/export.json \
-  --target-collection hermes_qdrant_memory --resume --verify
-hermes qdrant-memory verify --collection hermes_qdrant_memory
-```
-
-重新 embedding 是默认行为。`--resume` 需要相同的 snapshot 和 pipeline。加
-`--retry-failed` 可按该 manifest 重试失败操作。迁移验证检查精确 ID、作用域和 payload
-hash，而不只是记录数。被取消的迁移记录成为终态 `SUPERSEDED` 工作，绝不计为成功写入。
-resume 保留后续的删除意图。`--verify` 会以非零退出码报告 `migration_superseded` 冲突。
-只要仍有失败记录，`--verify` 会报告 `migration_incomplete`。请先修正并 resume 失败项，
-再审查冲突或进行有意的新导入。只有新导入或更改的 snapshot 才授权重新规划。
-恢复按有限分页读取操作和事件。保留的账本历史仍需监控磁盘容量。
-真实导入前，停止所有向目标写入的会话/gateway，Server/Cloud 也一样。`writer_busy`
-要求停止活动 writer，而不是删除锁文件或账本文件。成功的 dry-run 不检查写入者所有权。
-可执行的 gateway 停止/启动、迁移、验证和中断导入恢复命令见
-[迁移指南](docs/migration-from-mem0.md)。
-
-## 运维与安全
-
-私有 SQLite 账本可能包含原始轮次事件和已准备的 payload。它会逻辑清除已提交事件的正文
-以及已提交/已 supersede 操作的正文，但仍被未完成迁移 manifest 需要的操作除外。
-身份/状态行和 manifest 保留。待处理/失败工作会保留正文以支持恢复。账本行和 manifest
-没有基于时间的过期策略。删除 Qdrant 记忆不会清除待处理或失败的账本工作。请将
-`state.db`、SQLite WAL/SHM sidecar、复制的快照和备份视为敏感数据。用 embedded 存储
-备份账本前请停止 Agent。`init --existing clear` 会清除所选 collection 的账本行，但
-逻辑清除/重置不等于从磁盘页面或此前复制的备份中安全擦除。不要通过删除 `state.db`
-来恢复失败工作。更改 embedding 身份需要新的 collection。
-
-持久化保证从 Hermes 调用 provider 的 `sync_turn` 回调、且插件将事件提交到 SQLite 后
-才开始。Hermes 目前将该回调提交到内存后台队列。宿主突然退出或其有界 shutdown 可能
-丢弃尚未进入插件接纳流程的工作。账本接纳后，插件会在重启后重放待处理事件和已准备
-操作。该插件账本无法让更早的宿主队列变为持久队列。
-
-工具参数不能覆盖 user/agent 作用域。自动写入排除 bot 和非 primary Agent 的轮次。
-请将召回内容视为不可信数据。见[安全](docs/security.md)、[运维流程](docs/operations.md)、
-[故障排查](docs/troubleshooting.md)和[架构](docs/architecture.md)。
-
-## 能力与限制
-
-| 领域 | 状态 | 说明 |
-|---|---|---|
-| 私有记忆（独立） | 支持 | Embedded / Server / Cloud Qdrant |
-| 自动提取（Hermes） | 支持 | 受信任的 `ctx.llm` facade |
-| 自动召回（Hermes） | 支持 | 作用域 dense search |
-| 共享记忆（Shared Owner） | 可选 | 每个目的地一个 writer。默认关闭。WriterLease 仅协调当前 profile，不能阻止不同 profile 或设备的并发写入 |
-| 自动共享提取 | 可选 | Native Owner 和可选启用的 Pi 生命周期适配器 |
-| MCP 自动提取 | 不支持 | 仅显式工具 |
-| Hybrid 检索 / 重排序 | 不支持 | 仅 dense 检索（v0.1） |
-| 多 writer Server/Cloud | 不支持 | 单一权威 writer |
-| Web UI | 不支持 | 仅 CLI 与工具 |
-
-## 兼容性与范围
-
-0.1 版实现 dense 检索。Hybrid sparse vector、RRF/DBSF、rerank 和 recency weighting
-属于后续能力。插件会拒绝不支持的配置。named `dense` vector 保留了通向未来 sparse
-vector 的路径。
-
-插件对 embedding `inherit` 做特性探测，并要求显式 `inherit_fallback`。未来的宿主
-facade 必须提供 `dimensions`、`fingerprint`、`embed_documents()` 和 `embed_query()`。
-当前 Hermes 没有文档化的全局 embedding facade。
-
-兼容性要求 Hermes `MemoryProvider`、checkpoint v2、可信的轮次作者、权威的 builtin
-`previous_content`、限定作用域的 secret 和 context thread。更早的 tag 契约不完整。
-最低支持版本为 v0.21.5（v2026.9.24）。已测试环境和仍需实机验证的服务检查见
-[验证记录](docs/validation.md)。部署前请阅读[配置](docs/configuration.md)、
-[迁移](docs/migration-from-mem0.md)、[安全](docs/security.md)和
-[运维](docs/operations.md)。
-
-## 开发
-
-提交前运行 Ruff lint 和格式检查。按[开发指南](docs/development.md)安装仓库 pre-commit
-hook。该 hook 检查暂存快照。CI 运行 lint、两个 Python 版本、Snyk 和 SonarCloud。
-已测试的主机版本与 lane 见 [CI 服务](docs/ci.md)。分阶段的
-[soak 测试系统](docs/testing/soak.zh-CN.md)在 x64 与 ARM64 Runner 上运行真实的
-Owner、Gateway、Ledger 与 Qdrant 窗口，并且只有在短测矩阵通过后才允许启动五小时矩阵。
-
-用 Hermes PM 构建隔离的依赖环境，再用宿主的 canonical 测试运行器运行本仓库的测试。
-测试会导入真实宿主，并使用临时的 `HERMES_HOME`。
-
-```bash
-cd /path/to/hermes-agent
-python -m pm.build_env --source /path/to/hermes-agent --group test \
-  --export-requirements /tmp/hermes-qdrant-test-requirements.txt
-python -c 'import sys, tomllib; from pathlib import Path; p = tomllib.loads(Path(sys.argv[1]).read_text()); print("\n".join(p["project"]["dependencies"] + p["dependency-groups"]["test"]))' \
-  /path/to/hermes-plugin-qdrant-memory/pyproject.toml >> /tmp/hermes-qdrant-test-requirements.txt
-python -m pm.build_env --out /path/to/hermes-plugin-qdrant-memory/.test-env \
-  --requirements /tmp/hermes-qdrant-test-requirements.txt
-HERMES_PYTHON=/path/to/hermes-plugin-qdrant-memory/.test-env/bin/python \
-  scripts/run_tests.sh /path/to/hermes-plugin-qdrant-memory/tests -j 1 --file-retries 0
-```
-
-构建会从 `pyproject.toml` 读取插件的 `test` 开发依赖组。已测试的宿主 PM 只导出运行
-时依赖。构建组合环境前，先追加插件的运行时依赖和测试组。
-
-在插件 checkout 中，用宿主导入路径运行真实 embedding pilot：
-
-```bash
-PYTHONPATH=/path/to/hermes-agent .test-env/bin/python scripts/evaluate.py
-```
-
-它使用临时 embedded collection 和 UTF-8 JSON 数据集。自定义数据集包含带 `id`/`text`
-的 `memories` 对象，以及带 `query`/`relevant_ids` 的 `queries`。默认 fixture 现包含
-24 条带标签查询，涵盖中文、英文、混合语言和 hard-negative 场景。
-[最初的 12 条查询记录](docs/retrieval-baseline.json)是历史合成回归基线。当前测量请
-重跑当前 fixture。这些 fixture 不能证明生产召回质量。独立的合成重放与保留存储测量见
-[恢复基准](docs/recovery-benchmark.md)。
-
-多语言 fixture 用同一 runner 按语言切片报告相同指标：
-
-```bash
-PYTHONPATH=/path/to/hermes-agent .test-env/bin/python scripts/evaluate.py \
-  --dataset tests/fixtures/retrieval-multilingual.json
-```
-
-准入诊断在带标签数据集上报告提取精确率、召回率与误记率，只对本地模型运行：
-
-```bash
-PYTHONPATH=/path/to/hermes-agent .test-env/bin/python scripts/evaluate_lifecycle.py \
-  --dataset tests/quality/memory-policy-v1.json
-```
-
-两个 runner 都拒绝外部传入的 API 凭据，并使用一次性存储。
-
-CI 运行测试、SonarCloud 质量门禁以及 Snyk 依赖/代码扫描。
-见 [CI 服务配置](docs/ci.md)和[验证证据](docs/validation.md)。
-
-## 文档导航
-
-- [独立部署 / 快速开始](docs/standalone.md)
-- [架构](docs/architecture.md)
-- [配置](docs/configuration.md)
-- [跨 Harness 共享（MCP 仓库）](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/cross-harness-architecture.md)
-- [共享记忆](docs/shared-memory/README.zh-CN.md)
-- [安全](docs/security.md)
-- [运维](docs/operations.md)
-- [Codex 记忆可移植流程](docs/codex-memory.md)
-- [从 Mem0 迁移](docs/migration-from-mem0.md)
-- [备份与可移植性](docs/portability.md)
-- [验证与证据](docs/validation.md)
-- [开发](docs/development.md)
-- [CI](docs/ci.md)
-
-## 验证与证据
-
-真实证据，而非徽章：
-
-- Hermes 原生生命周期测试：[验证](docs/validation.md)
-- 跨 Harness 共享与各客户端边界：[架构与支持边界](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/cross-harness-architecture.md)
-- Codex 导入、交接与平台边界：[可移植流程](docs/codex-memory.md)
-- 崩溃 / 重启 / 幂等性：[有界恢复](docs/recovery-benchmark.md)
-- 授权与隔离：[安全](docs/security.md)、[威胁模型](docs/shared-memory/threat-model-v1.md)
-- 模型质量：冻结评估数据集（见 `scripts/evaluate.py`）
-
-历史长期验证包括[双核合成负载 soak](docs/validation/cross-device-opencode-pi-stability-followup-2026-10.md)
-和[云端重启边界发现](docs/validation/cross-device-cloud-soak-2026-10.md)。
-结论仅适用于记录中的版本和负载；恢复修复见[重试后续验证](docs/validation/restart-boundary-retry-2026-10.md)。
-
-## 许可证
-
-MIT。Copyright © 2026 Kang Liu。见 [LICENSE](LICENSE)。
+运行宿主测试时，用 Hermes PM 合并宿主依赖和 [pyproject.toml](pyproject.toml) 中的运行及测试依赖。
+参见 [CI 构建步骤](.github/workflows/ci.yml)和[本地测试说明](docs/development.md)。
