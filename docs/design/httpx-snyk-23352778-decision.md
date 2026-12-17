@@ -204,7 +204,8 @@ does not constitute approval. The maintainer must confirm this key in review
 and personally sign the canonical record in SSH namespace
 `qdrant-memory-runtime-080-risk`. The approval binds the repository, version,
 full commit SHA, this document's digest, single finding, complete paths, scan
-artifact digest, and both main run IDs and attempts. The fixed deadline is
+artifact digest, the immutable tag ruleset's public snapshot, and both main
+run IDs and attempts. The fixed deadline is
 **2026-12-20 00:00 UTC**. Do not provide a private key to automation.
 
 **Read-only preflight, then normal publication.**
@@ -215,6 +216,10 @@ artifact digest, and both main run IDs and attempts. The fixed deadline is
    `python scripts/check_runtime_080_exception.py --prepare CI_RUN_ID CLOUD_RUN_ID > approval.json`.
    This is a proposal, not an authorization; it fails if either receipt or
    the existing release prerequisites other than the covered finding is absent.
+   The privileged preflight must see an explicitly empty tag bypass list.
+   Before signing, check the authenticated Cloud runner logs at this SHA for
+   at least one real pass and zero skips, and verify both Hermes Native lanes
+   at this exact SHA each ran and passed fresh install and upgrade.
 2. Review the public risk record and the exact approval bytes. The maintainer
    signs the file separately and retains the SSH signature output. Verify both
    files together before tagging using
@@ -229,9 +234,13 @@ artifact digest, and both main run IDs and attempts. The fixed deadline is
    0.8.0 tag can use this rule. Manual dispatches and re-runs of the tag cannot.
    A failed attempt stays failed; do not move the tag or use a different workflow.
 4. The existing protected PyPI environment still needs human approval. The
-   workflow revalidates the signed record, the live evidence and the exact
-   attested artifact bytes immediately before any upload. GitHub and public
-   PyPI verification and the separate Hermes Catalog review are still required.
+   workflow revalidates the signed record, original tag object, live evidence,
+   GitHub's PyPI environment approval for that publishing run, and exact attested
+   artifact bytes immediately before any upload. The read-only runner API may
+   hide the bypass list; it checks the signed public ruleset snapshot including
+   its modification timestamp and rejects a visible bypass or any snapshot change.
+   This is not a fresh proof about a hidden list. GitHub and public PyPI
+   verification and the separate Hermes Catalog review are still required.
 
 The approval representation, diagnostics and tests are not an active
 exception. Do not create a tag to try this with incomplete evidence.

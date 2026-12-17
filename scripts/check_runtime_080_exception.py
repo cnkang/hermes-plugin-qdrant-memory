@@ -21,6 +21,8 @@ from snyk_evidence import HTTPX_080_FINDING
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "cnkang/hermes-plugin-qdrant-memory"
 REPO_ID = 1406620757
+MAINTAINER_ID = 555836
+PYPI_ENVIRONMENT_ID = 24139542509
 VERSION = "0.8.0"
 TAG = f"v{VERSION}"
 EXPIRES = "2026-12-20T00:00:00Z"
@@ -52,6 +54,12 @@ FAILED_SCAN_STEPS = {"Scan dependencies", "Scan optional CPU dependencies"}
 SKIPPED_MONITORS = {
     "Monitor main dependency snapshot",
     "Monitor main optional CPU dependency snapshot",
+}
+# Existing post hooks can be skipped on the failed Snyk job, but not the setup steps.
+SETUP_PYTHON_STEP = "Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0"
+CONDITIONAL_POSTS = {
+    "Post Check out Hermes dependency manager": "Check out Hermes dependency manager",
+    f"Post {SETUP_PYTHON_STEP}": SETUP_PYTHON_STEP,
 }
 MANIFESTS = ("requirements.txt", "requirements-local.txt")
 
@@ -183,8 +191,10 @@ def _require_ci(job_map):
             _require(outcome == "failure", "expected a recorded Snyk scan failure")
         elif name in SKIPPED_MONITORS:
             _require(outcome == "skipped", "unexpected Snyk monitor result")
-        elif name == "Post Check out Hermes dependency manager":
-            _require(outcome in {"success", "skipped"}, "dependency manager cleanup failed")
+        elif name in CONDITIONAL_POSTS and outcome == "skipped":
+            _require(
+                steps.get(CONDITIONAL_POSTS[name]) == "success", "post-step setup did not succeed"
+            )
         else:
             _require(outcome == "success", "unexpected Snyk prerequisite or evidence step")
     source = _completed_steps(job_map["Snyk code security"])
@@ -328,6 +338,7 @@ def observed_payload(api, download, sha, ci_run, cloud_run):
         "sha": sha,
         "expires_at": EXPIRES,
         "finding": HTTPX_080_FINDING,
+        "tag_ruleset_sha256": _require_immutable_tags(api),
         "risk_record_sha256": _digest(
             (ROOT / "docs" / "design" / "httpx-snyk-23352778-decision.md").read_bytes()
         ),
@@ -406,9 +417,12 @@ def checkout(api=gh_api):
     """Require the actual 0.8.0 checkout at the current protected main tip."""
     sha = command(["git", "rev-parse", "HEAD"]).decode().strip()
     p = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    error = "exception requires the exact protected 0.8.0 main checkout"
+    _require(p["project"]["version"] == VERSION, error)
+    branch = api("branches/main")
     _require(
-        p["project"]["version"] == VERSION and api("git/ref/heads/main")["object"]["sha"] == sha,
-        "exception requires the exact protected 0.8.0 main checkout",
+        branch["name"] == "main" and branch["protected"] is True and branch["commit"]["sha"] == sha,
+        error,
     )
     return sha
 
@@ -426,7 +440,6 @@ def _tag_approval(sha, api=gh_api, env=os.environ):
         and env.get("GITHUB_RUN_ATTEMPT") == "1",
         "exception requires the first formal release-tag push",
     )
-    _require_immutable_tags(api)
     ref = api(f"git/ref/tags/{TAG}")["object"]
     _require(
         ref["type"] == "tag" and _hex_value(ref["sha"], 40),
@@ -446,13 +459,72 @@ def _tag_approval(sha, api=gh_api, env=os.environ):
 def _require_immutable_tags(api, *, privileged_preflight=False):
     rule = api("rulesets/24971126")
     _require(
-        rule["target"] == "tag"
+        rule["id"] == 24971126
+        and rule["source"] == REPO
+        and rule["source_type"] == "Repository"
+        and rule["target"] == "tag"
         and rule["enforcement"] == "active"
         and rule["conditions"]["ref_name"] == {"include": ["refs/tags/v*"], "exclude": []}
-        and {"update", "deletion"} <= {v["type"] for v in rule["rules"]}
-        and rule.get("bypass_actors", []) == []
-        and (not privileged_preflight or "bypass_actors" in rule),
+        and {"update", "deletion"} <= {v["type"] for v in rule["rules"]},
         "cannot verify the immutable release-tag ruleset",
+    )
+    if "bypass_actors" in rule:
+        _require(rule["bypass_actors"] == [], "release ruleset has bypass actors")
+    else:
+        # Read-only API views can hide this field. Only a privileged preflight can
+        # prove that list empty. A runner must match the signed public snapshot.
+        _require(
+            not privileged_preflight, "privileged preflight cannot see tag ruleset bypass actors"
+        )
+    updated = datetime.fromisoformat(rule["updated_at"])
+    _require(updated.utcoffset() is not None, "invalid immutable-tag ruleset timestamp")
+    return _digest(
+        canonical(
+            {
+                "id": rule["id"],
+                "source": rule["source"],
+                "target": rule["target"],
+                "enforcement": rule["enforcement"],
+                "conditions": rule["conditions"],
+                "rules": sorted(rule["rules"], key=canonical),
+                "updated_at": updated.astimezone(UTC).isoformat(),
+            }
+        )
+    )
+
+
+def _require_pypi_review(api, run):
+    environment = api("environments/pypi")
+    expected = {"id": MAINTAINER_ID, "login": "cnkang", "type": "User"}
+    _require(
+        environment["id"] == PYPI_ENVIRONMENT_ID and environment["name"] == "pypi",
+        "unexpected PyPI approval environment",
+    )
+    reviewers = [
+        r["reviewers"] for r in environment["protection_rules"] if r["type"] == "required_reviewers"
+    ]
+    _require(
+        len(reviewers) == 1
+        and len(reviewers[0]) == 1
+        and reviewers[0][0]["type"] == "User"
+        and all(reviewers[0][0]["reviewer"][key] == value for key, value in expected.items()),
+        "PyPI maintainer approval configuration changed",
+    )
+    history = api(f"actions/runs/{run}/approvals")
+    _require(isinstance(history, list), "invalid PyPI approval history")
+    decisions = [
+        item
+        for item in history
+        if any(
+            env["id"] == PYPI_ENVIRONMENT_ID and env["name"] == "pypi"
+            for env in item["environments"]
+        )
+    ]
+    _require(
+        len(decisions) == 1
+        and decisions[0]["state"] == "approved"
+        and all(decisions[0]["user"][k] == v for k, v in expected.items()),
+        "original PyPI environment approval is missing or ambiguous",
     )
 
 
@@ -463,6 +535,8 @@ def verify_upload(sha, env=os.environ):
         f"hermes_plugin_qdrant_memory-{VERSION}.tar.gz",
     )
     run = int(env["GITHUB_RUN_ID"])
+    _require(_integer(run), "invalid publishing run")
+    _require_pypi_review(gh_api, run)
     artifact_id, archive_sha, built = artifact(
         gh_api, _download_artifact, run, sha, "runtime-distributions", 4 * 1024 * 1024, names
     )

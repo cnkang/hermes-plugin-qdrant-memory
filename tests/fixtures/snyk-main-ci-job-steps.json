@@ -1,0 +1,96 @@
+{
+  "head_sha": "ccab0ea18278a9810cf72cce995040eb32e4d130",
+  "job_name": "Snyk dependency security",
+  "steps": [
+    {
+      "conclusion": "success",
+      "name": "Set up job",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "Require Snyk credentials",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "Run snyk/actions/setup@11b673cfb4b0dc0d860a1323caa199d54950dcce",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "Check out Hermes dependency manager",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "Build isolated runtime dependency environment",
+      "status": "completed"
+    },
+    {
+      "conclusion": "failure",
+      "name": "Scan dependencies",
+      "status": "completed"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "Monitor main dependency snapshot",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "Install and verify optional CPU security snapshot",
+      "status": "completed"
+    },
+    {
+      "conclusion": "failure",
+      "name": "Scan optional CPU dependencies",
+      "status": "completed"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "Monitor main optional CPU dependency snapshot",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "Record both completed dependency scans",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "Upload dependency evidence only",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "Post Check out Hermes dependency manager",
+      "status": "completed"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "Complete job",
+      "status": "completed"
+    }
+  ]
+}
