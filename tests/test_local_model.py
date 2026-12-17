@@ -123,27 +123,36 @@ def test_slow_download_has_a_fresh_bounded_window_per_artifact(
 ):
     """Allow slow complete transfers without publishing an over-budget cache."""
     module, data, requests = model_source
+    elapsed = 0.0
+    budget = 1
+    monkeypatch.setattr(asyncio.BaseEventLoop, "time", lambda _loop: elapsed)
 
     class Delayed(httpx.AsyncByteStream):
         def __init__(self, content):
             self.content = content
 
         async def __aiter__(self):
-            await asyncio.sleep(transfer_seconds)
+            nonlocal elapsed
+            elapsed += transfer_seconds
+            # Let the real timeout callback run and deliver cancellation before yielding.
+            await asyncio.sleep(0)
+            await asyncio.sleep(0)
             yield self.content
 
     for name, content in list(data.items()):
         data[name] = Delayed(content)
-    monkeypatch.setattr(module, "ARTIFACT_DOWNLOAD_SECONDS", 1)
+    monkeypatch.setattr(module, "ARTIFACT_DOWNLOAD_SECONDS", budget)
     if succeeds:
         assert module.prepare_model(tmp_path) == module.verify_model(tmp_path)
         assert len(requests) == len(data)
+        assert elapsed > budget
     else:
         with pytest.raises(module.LocalModelIntegrityError, match="time limit"):
             module.prepare_model(tmp_path)
         with pytest.raises(module.LocalModelNotPreparedError):
             module.verify_model(tmp_path)
         assert not list(tmp_path.glob(".prepare-*"))
+        assert len(requests) == 1
 
 
 def test_slow_fragments_are_cancelled_before_a_megabyte_and_release_resources(
