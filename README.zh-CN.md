@@ -43,7 +43,7 @@
 > 参见[发布说明](docs/releases/0.7.3.zh-CN.md)和[验证记录](docs/validation.md)。
 
 **[0.8.0 候选版](docs/releases/0.8.0.zh-CN.md)尚未发布：** 防止旧写入覆盖纠正结果、
-离线 `health` 和可选的独立现代 stdio 服务均不在公开的 0.7.3 wheel 内。
+离线 `health`、可选的本地提取和独立现代 stdio 服务均不在公开的 0.7.3 wheel 内。
 [依赖安全门禁](docs/design/httpx-snyk-23352778-decision.md)仍阻止发布，请保留下方的公开安装版本。
 
 切换工具时保留可阅读的导出和原始 harness 数据。优先使用各 harness 支持的导入导出
@@ -146,8 +146,8 @@ CLI 调用方式为 `qdrant-memory --home PATH`。这些接口提供限定作用
 | 多 Agent 共享记忆 | 认证 Shared Owner | 可选。每个目的地一个 writer |
 | 远程 / 多设备接入 | HTTPS MCP + Owner | 需 TLS、认证与网络保护 |
 | WorkBuddy | 宿主集成指南 | 复用同一 Runtime |
-| DSH 显式 MCP | 仅限另行授权的 [Python/uvx overlay](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/dsh-integration.zh-CN.md#备选pythonuvx-overlay) | 仅支持 DSH `0.3.0-rc.2`，其他 DSH 版本（包括 0.2.x）均不受支持。**请勿安装或更新到 npm Bundle `0.2.0-rc.6`**（缺少 `native/index.js`）。不自动捕获或召回。 |
-| DSH 原生适配器 | 需要候选事件 Runtime 支持的源码预览 | 仅支持 DSH `0.3.0-rc.2`。可选生命周期路径；尚无真实模型或 GUI 验收 |
+| DSH 显式 MCP | 另行授权的 [Python/uvx overlay](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/dsh-integration.zh-CN.md#备选pythonuvx-overlay) | 仅支持 DSH `0.3.0-rc.3`，其他 DSH 版本（包括 0.2.x）均不受支持。**请勿安装或更新到 npm Bundle `0.2.0-rc.6`**（缺少 `native/index.js`）。不自动捕获或召回。 |
+| DSH 原生适配器 | [Bundle `0.2.0-rc.7`](https://github.com/cnkang/qdrant-memory-mcp/releases/tag/dsh-bundle-v0.2.0-rc.7) | 仅支持 DSH `0.3.0-rc.3`。可选生命周期路径；尚无真实模型或 GUI 验收 |
 | Codex 记忆迁移 | Runtime `codex` CLI 与候选插件 | 显式导入、通用交接；原生采纳需客户端确认 |
 | 迁移 Mem0 数据 | 迁移 CLI | 源 ID、可恢复 manifest、验证 |
 

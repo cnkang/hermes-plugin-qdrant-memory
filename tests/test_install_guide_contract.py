@@ -112,7 +112,9 @@ def test_dsh_guides_block_the_incomplete_bundle_and_keep_the_overlay_tools_only(
         assert not re.search(r"dsh plugin [^\n]*(?:add|update)", text), filename
         assert "MCP Bundle or Python overlay" not in text, filename
         # Keep the qualified DSH host pin independent of npm dist-tags.
-        assert "DSH `0.3.0-rc.2`" in text, filename
+        assert "DSH `0.3.0-rc.3`" in text, filename
+        assert "DSH `0.3.0-rc.2`" not in text, filename
+        assert "dsh-bundle-v0.2.0-rc.7" in text, filename
         assert "0.2.x" in text, filename
 
 

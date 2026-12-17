@@ -148,12 +148,12 @@ env_vars = ["QDRANT_MEMORY_SHARED_TOKEN"]
 
 This is an explicit external MCP registration, not a change to a managed bundle.
 It does not enroll an existing private DSH or WorkBuddy profile in shared memory.
-Only DSH `0.3.0-rc.2` is supported; DSH 0.2.x and earlier 0.3.0 prereleases
-are not, and the DSH setup stops on them.
-Do not install or update to DSH npm Bundle `0.2.0-rc.6`: its entry point
-requires the missing `native/index.js`. Avoid unpinned installs, `latest` and
-`next` until a new artifact is independently verified. Keep working installs
-and their data intact. Never enable the [Python/uvx overlay](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/dsh-integration.md#alternative-pythonuvx-overlay)
+Only DSH `0.3.0-rc.3` is supported; DSH 0.2.x and earlier 0.3.0 prereleases
+are not. Do not install or update to Bundle `0.2.0-rc.6`: it lacks
+`native/index.js`. [Bundle `0.2.0-rc.7`](https://github.com/cnkang/qdrant-memory-mcp/releases/tag/dsh-bundle-v0.2.0-rc.7)
+restores the file and defaults to Legacy MCP. Review the dependency risks in
+that prerelease and back up the profile before upgrading the host separately.
+Never enable the [Python/uvx overlay](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/dsh-integration.md#alternative-pythonuvx-overlay)
 alongside the Bundle in one profile; that separate, explicitly authorized
 route supplies tools only, not automatic capture or recall.
 
