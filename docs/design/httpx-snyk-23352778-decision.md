@@ -117,12 +117,40 @@ endpoint and keep TLS verification enabled. Use only trusted proxies that honor
 causes these guarded requests to fail. Fix the endpoint or proxy configuration;
 do not disable the response check or TLS verification to restore access.
 
-These controls apply to the listed Runtime call sites. Hermes-owned clients,
-other host plugins and optional third-party downloaders can use standard HTTPX
-without the policy. Loopback evaluation scripts such as
-`scripts/evaluate_final_answers.py` can also decode responses. The independently
-configured MCP stdio transport does not remove standard HTTPX from the Qdrant
-SDK or patch the host.
+### Native host and MCP boundaries
+
+- **Native Hermes:** The plugin's [manifest](../../plugin.yaml) and
+  [package](../../pyproject.toml) require standard HTTPX directly and through
+  Qdrant Client. Keep Hermes's supported dependency pins; a compatible install
+  does not fix an already affected shared dependency. Ordinary Hermes chat and
+  tool calls unrelated to memory are outside the plugin. If the plugin asks
+  Hermes to [extract a memory](../../qdrant_memory/extraction.py) or uses its
+  [inherited embedding facade](../../qdrant_memory/embedding.py), the plugin
+  initiates that work and Hermes owns its HTTP transport. The Runtime's
+  response checks cannot be assumed to cover those delegated calls.
+- **Standalone MCP:** A [separate venv and profile](../development.md#independent-modern-stdio-mcp-acceptance)
+  keep server dependencies out of third-party client processes. The opt-in
+  entry point selects HTTPX2 for its owned HTTP embeddings, not for Qdrant
+  Client. Do not reuse the host's Python environment for a standalone server:
+  `-I` and the version checks alone cannot prove the venv is separate.
+  The [published MCP package pin](https://github.com/cnkang/qdrant-memory-mcp/blob/5e76ed098ed99b2e5206c413b65c61e57a792653/pyproject.toml#L5-L14)
+  and [Hermes Catalog pin](https://github.com/NousResearch/hermes-agent/blob/8da18dacdb479943254a637e8597a75c5e1ac27b/plugin-catalog/qdrant-memory.yaml)
+  still select Runtime 0.7.3, not the guarded development code.
+- **Tool traffic:** The four [tool schemas](../../qdrant_memory/tools.py)
+  accept bounded strings and reject extra fields. An incoming tool call cannot
+  select a URL, proxy, or caller scope. Endpoints come from the operator's
+  profile and scope comes from the profile or authenticated grant. The local
+  Shared Client currently relies on the fixed loopback Owner to reject invalid
+  tool envelopes before any storage or embedding work.
+  Guarded Qdrant responses with non-identity encoding are rejected before
+  reading and are not retried. [Tool errors](../../qdrant_memory/mcp_server.py)
+  carry sanitized metadata, not the upstream response body. In-process retries
+  for transient failures are bounded, and shared mutations replay by request ID.
+  This is not a general cap on MCP wire messages or uncompressed responses.
+- Host extensions, external clients and optional third-party downloaders can
+  use standard HTTPX without the Runtime response checks. Loopback evaluation
+  tools can also decode responses. Do not infer protection of those paths or
+  change their dependencies from this mitigation.
 
 ## Resolution options
 
