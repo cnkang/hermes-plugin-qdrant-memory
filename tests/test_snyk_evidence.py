@@ -78,7 +78,8 @@ def test_cpu_scan_and_evidence_are_not_short_circuited_by_a_finding():
 
 def _record(tmp_path, data, status="1", *, cpu=None, cpu_status="0"):
     """Run the standalone collector with only synthetic inputs."""
-    (tmp_path / "snyk-base.json").write_text(json.dumps(data))
+    if data is not None:
+        (tmp_path / "snyk-base.json").write_text(json.dumps(data))
     if cpu is None:
         cpu = json.dumps(
             {
@@ -144,6 +145,7 @@ def test_evidence_preserves_every_path_without_exporting_scanner_fields(tmp_path
     base, cpu = doc["scans"]
     assert base["exit_code"] == 1 and cpu["exit_code"] == 0 and not cpu["paths_sha256"]
     assert base["target_file_reported"] is True and cpu["target_file_reported"] is False
+    assert base["display_target_file_reported"] is cpu["display_target_file_reported"] is False
     assert len(base["paths_sha256"]) == 3 and len(set(base["paths_sha256"])) == 2
     key = b'["EXAMPLE-1","pkg","1","high",["pkg@1"]]'
     assert base["paths_sha256"].count(hashlib.sha256(key).hexdigest()) == 2
@@ -202,4 +204,49 @@ def test_bad_cpu_report_cannot_publish_only_the_base_scan(tmp_path, cpu):
     result = _record(tmp_path, _report(), cpu=cpu)
     assert result.returncode == 1
     assert "Could not validate both Snyk dependency reports." in result.stderr
+    assert not (tmp_path / "snyk-evidence.json").exists()
+
+
+@pytest.mark.parametrize("raw", [{}, {"targetFile": ""}, {"targetFile": "requirements.txt"}])
+def test_normalized_pip_target_is_checked_separately(tmp_path, raw):
+    """The Go CLI can leave targetFile empty even when it displays the right file."""
+    base = {**_report(), **raw, "displayTargetFile": "requirements.txt"}
+    cpu = {**_report(), "targetFile": "", "displayTargetFile": "requirements-local.txt"}
+    result = _record(tmp_path, base, cpu=json.dumps(cpu), cpu_status="1")
+    assert result.returncode == 0, result.stderr
+    scans = json.loads((tmp_path / "snyk-evidence.json").read_text())["scans"]
+    assert [r["target_file_reported"] for r in scans] == [bool(raw.get("targetFile")), False]
+    assert all(r["display_target_file_reported"] is True for r in scans)
+    assert all(r["exit_code"] == 1 and len(r["paths_sha256"]) == 2 for r in scans)
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"targetFile": ""},
+        {"targetFile": "", "displayTargetFile": "requirements-local.txt"},
+        {"targetFile": "requirements.txt", "displayTargetFile": "private-fixture"},
+        {"targetFile": "requirements-local.txt", "displayTargetFile": "requirements.txt"},
+        {"targetFile": None, "displayTargetFile": "requirements.txt"},
+        {"targetFile": " ", "displayTargetFile": "requirements.txt"},
+        {"displayTargetFile": "../requirements.txt"},
+        {"displayTargetFile": None},
+    ],
+)
+def test_conflicting_or_invalid_target_never_exports_evidence(tmp_path, fields):
+    """Never guess a target from a basename or accept a conflicting field."""
+    result = _record(tmp_path, {**_report(), **fields})
+    assert result.returncode == 1
+    assert "base: target" in result.stderr and "private-fixture" not in result.stderr
+    assert not (tmp_path / "snyk-evidence.json").exists()
+
+
+def test_report_errors_identify_stage_without_echoing_values(tmp_path):
+    """Differentiate a CLI file problem from a report rejected by the parser."""
+    missing = _record(tmp_path, None)
+    assert missing.returncode == 1 and "base: report file" in missing.stderr
+    assert str(tmp_path) not in missing.stderr
+    result = _record(tmp_path, _report(), cpu="private-fixture")
+    assert result.returncode == 1 and "cpu: JSON" in result.stderr
+    assert "private-fixture" not in result.stderr
     assert not (tmp_path / "snyk-evidence.json").exists()
