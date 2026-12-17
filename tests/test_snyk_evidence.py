@@ -131,6 +131,7 @@ def _report():
 def test_evidence_preserves_every_path_without_exporting_scanner_fields(tmp_path):
     """Keep identical paths and never copy raw names, paths or unrelated data."""
     report = _report()
+    report["targetFile"] = "requirements.txt"
     report["vulnerabilities"].append(report["vulnerabilities"][0])
     result = _record(tmp_path, report)
     assert result.returncode == 0, result.stderr
@@ -142,6 +143,7 @@ def test_evidence_preserves_every_path_without_exporting_scanner_fields(tmp_path
     assert doc["repository"] == "owner/repo" and doc["workflow_sha"] == doc["sha"]
     base, cpu = doc["scans"]
     assert base["exit_code"] == 1 and cpu["exit_code"] == 0 and not cpu["paths_sha256"]
+    assert base["target_file_reported"] is True and cpu["target_file_reported"] is False
     assert len(base["paths_sha256"]) == 3 and len(set(base["paths_sha256"])) == 2
     key = b'["EXAMPLE-1","pkg","1","high",["pkg@1"]]'
     assert base["paths_sha256"].count(hashlib.sha256(key).hexdigest()) == 2

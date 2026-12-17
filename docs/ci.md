@@ -69,6 +69,9 @@ digest is SHA-256 of Python's compact ASCII JSON encoding of
 `[id, packageName, version, severity, from[1:]]` (separators `,` and `:`).
 The project root is omitted; repeated paths are retained. Neither scanner
 report is uploaded. Invalid or inconsistent reports fail evidence collection.
+The manifest identifies the CLI input. A missing `targetFile` in Snyk's JSON
+is recorded as `target_file_reported: false`, never inferred from the input.
+An explicitly mismatched target fails collection.
 
 This is diagnostic data only. The required security gate and release gate
 still reject a failed dependency job. A dispatch cannot replace a successful

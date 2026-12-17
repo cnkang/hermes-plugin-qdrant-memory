@@ -47,10 +47,12 @@ def scan(temp, name, manifest):
     count = report["dependencyCount"]
     if type(count) is not int or count < 1:
         raise ValueError
-    if report.get("targetFile", manifest) not in (manifest, f"./{manifest}", str(ROOT / manifest)):
+    reported = "targetFile" in report
+    if reported and report["targetFile"] not in (manifest, f"./{manifest}", str(ROOT / manifest)):
         raise ValueError
     return {
         "manifest": manifest,
+        "target_file_reported": reported,
         "manifest_sha256": hashlib.sha256((ROOT / manifest).read_bytes()).hexdigest(),
         "exit_code": int(code),
         "dependency_count": count,
