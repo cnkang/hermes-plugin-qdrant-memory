@@ -148,17 +148,20 @@ env_vars = ["QDRANT_MEMORY_SHARED_TOKEN"]
 
 This is an explicit external MCP registration, not a change to a managed bundle.
 It does not enroll an existing private DSH or WorkBuddy profile in shared memory.
-Only DSH `0.3.0-rc.2` is supported; DSH 0.2.x and earlier 0.3.0 prereleases
-are not, and the DSH setup stops on them.
-Do not install or update to DSH npm Bundle `0.2.0-rc.6`: its entry point
-requires the missing `native/index.js`. Avoid unpinned installs, `latest` and
-`next` until a new artifact is independently verified. Keep working installs
-and their data intact. Never enable the [Python/uvx overlay](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/dsh-integration.md#alternative-pythonuvx-overlay)
-alongside the Bundle in one profile; that separate, explicitly authorized
-route supplies tools only, not automatic capture or recall.
+For DSH, the separately authorized [Python/uvx overlay](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/dsh-integration.md#alternative-pythonuvx-overlay)
+supports only DSH `0.3.0-rc.3`. Earlier prereleases and 0.2.x are unsupported.
+This overlay supplies explicit tools only, not automatic capture or recall. Do not
+enable it and the managed Bundle in the same profile.
 
-The repository's companion MCP distribution contains separate preview config
-examples. Host UI/native bundle import acceptance remains a follow-up.
+The separately published [Bundle `0.2.0-rc.7`](https://github.com/cnkang/qdrant-memory-mcp/releases/tag/dsh-bundle-v0.2.0-rc.7)
+also requires that exact DSH version and defaults to Legacy MCP. Avoid Bundle
+`0.2.0-rc.6`: it lacks `native/index.js`. Keep working installs and rollbacks
+intact; back up the profile before a separately authorized DSH upgrade. See the
+release for dependency risks and validation limits: the published archive loaded
+in the CLI, but the Desktop GUI and end-to-end calls through the packaged
+launcher were not validated.
+
+The companion MCP distribution contains separate preview configuration examples.
 
 **Hermes compatibility:** the Native Provider stays private by default and performs its
 existing automatic extraction/prefetch. Runtime 0.5.0 supports opt-in Native Owner
