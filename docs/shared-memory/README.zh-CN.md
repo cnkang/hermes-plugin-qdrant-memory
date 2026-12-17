@@ -134,14 +134,17 @@ env_vars = ["QDRANT_MEMORY_SHARED_TOKEN"]
 ```
 
 这是显式的外部 MCP 注册，不修改受管 Bundle，也不会将现有 DSH 或 WorkBuddy 私有
-profile 接入共享记忆。仅支持 DSH `0.3.0-rc.2`；DSH 0.2.x 和更早的 0.3.0
-预发布版不受支持，DSH 设置会在这些版本上停止。请勿安装或更新到 DSH npm Bundle `0.2.0-rc.6`：入口依赖的
-`native/index.js` 缺失。新发行包通过独立验证前，请勿使用未固定版本的安装命令、
-`latest` 或 `next`。保留现有可用安装及数据。不要在同一 profile 同时启用 Bundle 和
-[Python/uvx overlay](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/dsh-integration.zh-CN.md#备选pythonuvx-overlay)；
-后者需要另行授权，仅提供显式工具，不自动捕获或召回。
+profile 接入共享记忆。需另行授权的 [Python/uvx overlay](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/dsh-integration.zh-CN.md#备选pythonuvx-overlay)
+仅支持 DSH `0.3.0-rc.3`，不支持更早的预发布版或 0.2.x。此方案仅提供显式工具，
+不自动捕获或召回。不要在同一 profile 同时启用 overlay 和托管 Bundle。
 
-仓库附带的 MCP 分发包含单独的预览配置示例。宿主 UI 或原生 Bundle 导入的验收仍是后续工作。
+单独发布的 [Bundle `0.2.0-rc.7`](https://github.com/cnkang/qdrant-memory-mcp/releases/tag/dsh-bundle-v0.2.0-rc.7)
+也只支持该 DSH 版本，默认使用 Legacy MCP。请勿安装缺少 `native/index.js` 的 Bundle
+`0.2.0-rc.6`。保留当前可用安装和回退方式，另行授权升级宿主前先备份 profile。
+依赖风险和测试范围以发行说明为准：公开安装包已在 CLI 验证加载，尚未验证桌面界面，
+也未端到端验证通过包内启动器调用工具。
+
+配套的 MCP 发行包另有预览配置示例。
 
 **Hermes 兼容性：** Native Provider 默认保持私有，并执行现有的自动提取/预取。
 Runtime 0.5.0 可显式启用 Native Owner 共享提取，配置见[远程 Owner 指南](remote-owner.md)。仅对未启用 qdrant-memory Native Provider 接口的 Hermes

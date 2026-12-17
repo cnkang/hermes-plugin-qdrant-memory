@@ -22,9 +22,9 @@
 - Add the reusable interpreter benchmark and Tachyon profiling guidance in
   [Python 3.15 qualification](docs/python-315.md) without changing production
   defaults.
-- State the DSH support policy in the README and shared-memory guide: only
-  DSH `0.3.0-rc.2`, the latest published 0.3.0 prerelease, is supported.
-  DSH 0.2.x and earlier 0.3.0 prereleases are not. No Runtime code changes.
+- Document DSH `0.3.0-rc.3` as the supported host for the explicit overlay and
+  the separately published Bundle `0.2.0-rc.7`. The broken Bundle
+  `0.2.0-rc.6` remains unsupported. No Runtime code changes.
 
 - Bound HTTP embedding and Owner LLM JSON response bodies to 32 MiB and 4 MiB
   respectively. These clients request uncompressed responses and reject
