@@ -247,7 +247,11 @@ def test_client_validates_tool_contract_before_opening_transport(monkeypatch, na
     def unexpected_client(*_args, **_kwargs):
         pytest.fail("Invalid tool envelope reached the HTTP transport")
 
+    def unexpected_retry_classifier(_exc):
+        pytest.fail("Invalid tool envelope reached transport error classification")
+
     monkeypatch.setattr("qdrant_memory.shared_client.httpx.Client", unexpected_client)
+    monkeypatch.setattr("qdrant_memory.retry.retryable", unexpected_retry_classifier)
     assert call(HTTP_ORIGIN, TOKENS["hermes"], name, arguments) == {
         "error": {"type": "ValueError", "retryable": False}
     }

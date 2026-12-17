@@ -81,6 +81,9 @@ jobs:
       - name: Verify setup-python selection and Runtime install target
         run: python scripts/verify_ci_python.py --expected "${{ matrix.python }}" --require-distribution
       - name: Require standalone subprocess, public API and official MCP contracts
+        env:
+          # Dump local Python stacks if a Windows SDK 1.x test stalls; do not interrupt it.
+          PYTEST_ADDOPTS: ${{ matrix.os == 'windows-latest' && matrix.mcp.name == '1.x' && '-o faulthandler_timeout=60 --full-trace' || '' }}
         run: python -m pytest -q tests/standalone --junitxml=standalone-results.xml
       - name: Reject skipped or incomplete acceptance
         run: >-

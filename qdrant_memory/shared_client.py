@@ -7,7 +7,6 @@ import re
 import httpx
 
 from .credential_detector import detach_arguments, reject_credential_content
-from .retry import safe_error
 from .shared_protocol import validate_loopback_url
 from .shared_service import shared_schemas
 from .tools import validate_arguments
@@ -50,9 +49,9 @@ def call(url, token, name, arguments, *, timeout=120):
     arguments = detach_arguments(arguments)
     try:
         validate_arguments(name, arguments, shared_schemas())
-    except ValueError as exc:
-        # Match an Owner validation rejection without constructing a transport.
-        return {"error": safe_error(exc)}
+    except ValueError:
+        # This is a local contract failure, not a transport error.
+        return {"error": {"type": "ValueError", "retryable": False}}
     _screen_tool_arguments(name, arguments)
     with (
         httpx.Client(trust_env=False, follow_redirects=False, timeout=timeout) as client,
