@@ -136,7 +136,7 @@ def probe(revision, mode):
     assert git(home / "plugins" / PLUGIN, os.environ, "rev-parse", "HEAD") == revision
     provider = load_memory_provider(PLUGIN)
     assert provider is not None
-    session = f"hermes-acceptance-{mode}"
+    session = f"hermes-acceptance-{revision[:12]}-{mode}"
     provider.initialize(session, hermes_home=str(home), user_id="acceptance-user")
     ledger = home / "qdrant-memory" / "state.db"
     checkpoint = home / "acceptance-checkpoint.json"
@@ -171,7 +171,11 @@ def probe(revision, mode):
             "SELECT idempotency_key, status FROM operations ORDER BY idempotency_key"
         ).fetchall()
     assert sum(status == "COMMITTED" for _, status in records) >= 3
-    state = {"kept": kept, "ledger": hashlib.sha256(json.dumps(records).encode()).hexdigest()}
+    state = {
+        "kept": kept,
+        "profile": hashlib.sha256((home / "qdrant-memory.json").read_bytes()).hexdigest(),
+        "ledger": hashlib.sha256(json.dumps(records).encode()).hexdigest(),
+    }
     if mode == "write":
         checkpoint.write_text(json.dumps(state), encoding="utf-8")
     else:
