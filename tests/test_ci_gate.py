@@ -87,15 +87,16 @@ def test_main_push_requires_every_scan():
     assert _gate(needs, event="push", main=True) == []
 
 
-def test_main_push_fails_when_snyk_is_skipped():
-    """A skipped dependency scan on main must fail the gate."""
+@pytest.mark.parametrize("result", ["skipped", "failure", "cancelled"])
+def test_main_push_requires_a_clean_snyk_job(result):
+    """Retaining diagnostic evidence cannot turn a failed scan into a pass."""
     needs = _needs(
-        snyk={"result": "skipped"},
+        snyk={"result": result},
         **{"snyk-code": {"result": "success"}},
         **{"dependency-review": {"result": "skipped"}},
     )
     problems = _gate(needs, event="push", main=True)
-    assert any("snyk=skipped" in problem for problem in problems)
+    assert any(f"snyk={result}" in problem for problem in problems)
 
 
 @pytest.mark.parametrize("job", ALWAYS_REQUIRED)

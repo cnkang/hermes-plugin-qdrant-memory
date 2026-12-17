@@ -53,6 +53,27 @@ repeat could add a duplicate history entry. Instead, that specific response is
 reported as a warning; other CLI failures still fail the job. The vulnerability
 scan remains required even when Snyk's snapshot service is unavailable.
 
+In the **CI** workflow, **Snyk dependency security** checks both the base
+and hash-verified optional CPU snapshots. A [completed scan with findings
+(exit 1)](https://docs.snyk.io/developer-tools/snyk-cli/commands/test)
+still fails its step and job, but no longer prevents the CPU install, pip check
+and scan. A base scanner error (exit 2 or 3), a failed CPU install, or
+cancellation cannot produce paired evidence. Both scans retain the high
+threshold. Monitor steps keep their existing success-only conditions.
+
+After two completed scans, the job retains only `runtime-snyk-evidence-<run_id>-<run_attempt>`
+for 14 days. Its `snyk-evidence.json` records the repository, event, ref, commit,
+workflow ref and SHA, run and attempt, package version, and each manifest's
+SHA-256, exit code, dependency count and sorted list of path digests. Each
+digest is SHA-256 of Python's compact ASCII JSON encoding of
+`[id, packageName, version, severity, from[1:]]` (separators `,` and `:`).
+The project root is omitted; repeated paths are retained. Neither scanner
+report is uploaded. Invalid or inconsistent reports fail evidence collection.
+
+This is diagnostic data only. The required security gate and release gate
+still reject a failed dependency job. A dispatch cannot replace a successful
+`main` push for the exact release commit.
+
 ## Transient infrastructure retries
 
 The validation workflows have a separate, bounded retry controller. It permits
