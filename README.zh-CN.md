@@ -1,5 +1,9 @@
 # Qdrant Memory Runtime
 
+**一份记忆，多个智能体，换平台也能带走。**
+
+[![PyPI](https://img.shields.io/pypi/v/hermes-plugin-qdrant-memory)](https://pypi.org/project/hermes-plugin-qdrant-memory/) [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/) [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 [English](README.md) · [安装指南](INSTALL.md#中文) · [MCP 快速开始](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/quickstart.md)
 
 **让 Hermes 在新会话里记住你的偏好和项目决策。** 记忆可以保存在本机、自建的 Qdrant 服务器或 Qdrant Cloud。
