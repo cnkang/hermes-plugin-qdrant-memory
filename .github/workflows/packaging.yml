@@ -19,6 +19,8 @@ jobs:
       - run: python -m pip install 'build>=1.2,<2' 'twine>=6,<7' 'pytest>=8,<10'
       - run: python -m build
       - run: python -m twine check --strict dist/*
+      - name: Check the distribution file allowlists
+        run: python scripts/check_distribution_layout.py dist
       - name: Verify fresh wheel installation and no-Hermes protocol
         run: |
           python -m venv .wheel-env

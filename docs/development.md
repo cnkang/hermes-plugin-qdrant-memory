@@ -101,3 +101,14 @@ PYTHONPATH=/path/to/hermes-agent .test-env/bin/python scripts/benchmark_recovery
 
 This script also uses temporary data. See the [recorded recovery benchmark](recovery-benchmark.md)
 for the measured revision, allocation boundaries and retained-history limits.
+
+## Python distribution contents
+
+From a clean checkout, run `python -m build` and
+`python scripts/check_distribution_layout.py dist` to check the distribution
+file allowlists. The wheel ships the Runtime, Native registration metadata and
+licenses. The sdist also includes build metadata, the release description,
+local embedding guidance and dependency snapshots. Developer-only tests and
+demo assets stay in Git. Packaging CI runs the repository tests against the
+installed archives; ordinary Hermes Catalog installs still use the pinned Git
+checkout and its normal review and scanning rules.
