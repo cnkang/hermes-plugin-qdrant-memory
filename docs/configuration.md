@@ -31,6 +31,11 @@ Endpoint and HTTPS transport checks still apply. Any non-loopback embedding
 endpoint must use HTTPS, with or without a credential. Loopback HTTP
 remains supported. Deployment mode remains a user choice.
 
+Server and Cloud REST responses must be uncompressed, including the read-only
+version check used with `prefer_grpc`. Ensure any proxy serving the Qdrant REST
+endpoint honors `Accept-Encoding: identity`. Embedded storage and gRPC data
+operations are unchanged.
+
 ```json
 {
   "schema_version": 1,
@@ -80,7 +85,7 @@ collection and explicit migration. The plugin never changes a live vector schema
 
 LLM `mode: task` uses `auxiliary.qdrant_memory_extraction` from Hermes config.
 LLM `mode: override` accepts provider/model and traverses Hermes's operator trust
-gate. LLM keys and fallback routing remain entirely host-owned.
+gate. These Hermes-routed modes retain host-owned credentials and fallback routing.
 
 `high_similarity_threshold` and `time_decay_half_life_days` reserve future ranking
 policy. They do not skip relation adjudication or delete old facts. Similarity at
@@ -160,7 +165,49 @@ part of the budget before it answers:
 {"llm": {"mode": "inherit", "max_output_tokens": 2048}}
 ```
 
-These plugin settings do not bypass Hermes trust grants or contain LLM credentials.
+These Hermes-routed settings do not bypass Hermes trust grants or contain LLM credentials.
+
+### Opt-in Native local extraction
+
+To keep Native automatic extraction while using the Runtime's guarded model
+transport, configure an already running OpenAI-compatible model service on a
+literal loopback address. This is a Native profile option, not the standalone
+MCP server or a change to the Hermes default:
+
+```json
+{
+  "llm": {
+    "mode": "runtime-local",
+    "base_url": "http://127.0.0.1:11434/v1",
+    "model": "your-local-structured-model"
+  },
+  "embedding": {"mode": "plugin"}
+}
+```
+
+Keep the existing embedding provider, model, dimensions and fingerprint. The
+local model service must support structured output; the Runtime validates the
+result again before admitting memory. It disables redirects and environment
+proxies, rejects encoded model responses before reading their bodies, and caps
+uncompressed JSON at 4 MiB. It does not fall back to Hermes or use a host
+provider credential. A loopback service can itself be backed by a remote
+provider. This option only changes extraction; keeping all memory on-device
+also requires local embeddings, embedded Qdrant and no remote shared
+destinations.
+
+If that service requires authentication, set `llm.api_key_env` to
+`QDRANT_MEMORY_NATIVE_LLM_API_KEY` and provision that dedicated credential in the
+matching Hermes profile's active secret scope. An absent or foreign-profile
+secret refuses startup; the process environment and other provider keys are not
+fallbacks. Do not write the key into the config file. An omitted setting means
+no credential is transmitted.
+
+Explicit memory tools, scope checks and the existing Ledger rules remain in
+use. Try this on a disposable profile first. Pending events that still need a
+model use the current profile's selected route during recovery. A model outage
+retains failed events for operator retry; deterministic invalid responses are
+quarantined for inspection instead of being written as memories. This mode
+protects the selected request path; it does not remove the HTTPX dependency.
 
 ## Storage, limits and scope
 

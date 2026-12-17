@@ -1,6 +1,6 @@
 # Security decision: SNYK-PYTHON-HTTPX-23352778 / CVE-2026-142228
 
-Status: **Runtime release BLOCKED** (rechecked 2026-12-16, Asia/Singapore)
+Status: **Runtime release BLOCKED** (rechecked 2026-12-17, Asia/Singapore)
 
 ## Advisory
 
@@ -82,23 +82,85 @@ decompression before materialization.
 
 | Component | File | Exposure notes |
 | --- | --- | --- |
+| Remote Qdrant Server and Cloud | `qdrant_memory/qdrant_store.py` | The Runtime requests identity encoding and rejects other encodings in a response hook before HTTPX reads the body. The background version check uses the same protected REST client, including when `prefer_grpc` is enabled. Embedded storage does not use this HTTP path; gRPC data operations are unchanged. |
 | Shared Client | `qdrant_memory/shared_client.py` | `trust_env=False`, `follow_redirects=False`, loopback only, `Accept-Encoding: identity`, body via bounded `iter_raw()`. **Mitigated** for this CVE on the Owner hop. |
 | Remote MCP / events | `qdrant_memory/remote_client.py` | TLS + operator CA, environment proxies and redirects disabled. Requests identity and rejects other encodings before the SDK reads the body. Lifecycle receipt and control JSON use raw reads capped at 8 MiB with a 30-second attempt deadline. The SDK manages its own stream size. |
 | Embedding HTTP | `qdrant_memory/embedding.py` | Requests identity and bounds raw JSON. Non-loopback requires TLS. The default client still honors proxy and CA environment settings. |
 | Owner LLM HTTP | `qdrant_memory/owner_llm.py` | Requests identity and bounds raw JSON. Environment proxies and redirects disabled. |
 | Local model download | `qdrant_memory/local_model.py` | Requests identity encoding, discards redirect bodies, and accepts only identity artifact bytes under the pinned size, SHA-256 and timeout. Encoded final responses fail closed, even from a proxy or CDN. Does not remediate the underlying dependency. |
 
-These measures describe development source following [66f4c67](https://github.com/cnkang/hermes-plugin-qdrant-memory/commit/66f4c674b8498def7bf765f6b53b80e6b86dcb44).
-Do not assume they apply to published Runtime 0.7.3.
-The [authenticated dependency check](https://github.com/cnkang/hermes-plugin-qdrant-memory/actions/runs/49515771680/job/152441906441) still found High severity on 0.29.0.
-Loopback evaluation scripts such as `scripts/evaluate_final_answers.py` can still
-decode responses. Host-managed HTTP clients and optional third-party model
-downloaders need independent checks.
+### Post-hardening evidence
 
-Shared Client's identity encoding + raw body cap is an upstream-supported style
-of mitigation for that one boundary. It does not clear the advisory for the
-package as a whole, and `qdrant-client`'s own httpx usage may not inherit
-application-level encoding pins.
+- [PR #223](https://github.com/cnkang/hermes-plugin-qdrant-memory/pull/223)
+  added the Qdrant REST policy to development main at
+  [`34f89d9`](https://github.com/cnkang/hermes-plugin-qdrant-memory/commit/34f89d992a1343dacbda8f3336c5c6c8803c98d3).
+  The [transport tests](https://github.com/cnkang/hermes-plugin-qdrant-memory/blob/34f89d992a1343dacbda8f3336c5c6c8803c98d3/tests/standalone/test_qdrant_transport_policy.py)
+  verify that unsupported encoding is rejected without reading the body,
+  including for the background version check. This is not a general limit on
+  the size of uncompressed Qdrant REST responses.
+- On that exact commit, the [credentialed GitHub Qdrant Cloud job](https://github.com/cnkang/hermes-plugin-qdrant-memory/actions/runs/49949607849/job/153957895465)
+  ran the Cloud test: **1 passed, 0 failed**. It exercised normal Cloud REST
+  operations with the new policy active. It did not separately test a failed
+  encoding response or assert that the background version check completed.
+  The separate Scoped Cloud Owner job was skipped. Repeat credentialed
+  Cloud validation in GitHub on the exact final 0.8.0 release commit; a
+  skipped test or this earlier main build is not release evidence.
+- The [authenticated dependency scan on the same commit](https://github.com/cnkang/hermes-plugin-qdrant-memory/actions/runs/49949607753/job/153957896545)
+  still found **one High finding across two paths** (direct Runtime and
+  Qdrant Client, both resolving `httpx==0.29.0`). The guarded requests do not
+  remove the affected dependency. Do not assume this development coverage in
+  published Runtime 0.7.3.
+
+For Cloud and non-loopback self-hosted Qdrant, use the intended HTTPS
+endpoint and keep TLS verification enabled. Use only trusted proxies that honor
+`Accept-Encoding: identity`. A proxy or provider that forces compression
+causes these guarded requests to fail. Fix the endpoint or proxy configuration;
+do not disable the response check or TLS verification to restore access.
+
+### Native host and MCP boundaries
+
+- **Native Hermes:** The plugin's [manifest](../../plugin.yaml) and
+  [package](../../pyproject.toml) require standard HTTPX directly and through
+  Qdrant Client. Keep Hermes's supported dependency pins; a compatible install
+  does not fix an already affected shared dependency. Ordinary Hermes chat and
+  tool calls unrelated to memory are outside the plugin. If the plugin asks
+  Hermes to [extract a memory](../../qdrant_memory/extraction.py) or uses its
+  [inherited embedding facade](../../qdrant_memory/embedding.py), the plugin
+  initiates that work and Hermes owns its HTTP transport. The Runtime's
+  response checks cannot be assumed to cover those delegated calls.
+  The opt-in [Native local extraction route](../configuration.md#opt-in-native-local-extraction)
+  in [PR #226](https://github.com/cnkang/hermes-plugin-qdrant-memory/pull/226)
+  requires plugin-owned embeddings and a literal loopback model endpoint.
+  It rejects redirects and encoded model responses and bounds JSON at 4 MiB,
+  without falling back to Hermes. It does not change the default route or
+  remove standard HTTPX.
+- **Standalone MCP:** A [separate venv and profile](../development.md#independent-modern-stdio-mcp-acceptance)
+  keep server dependencies out of third-party client processes. The opt-in
+  entry point selects HTTPX2 for its owned HTTP embeddings, not for Qdrant
+  Client. Do not reuse the host's Python environment for a standalone server:
+  `-I` and the version checks alone cannot prove the venv is separate.
+  The [published MCP package pin](https://github.com/cnkang/qdrant-memory-mcp/blob/5e76ed098ed99b2e5206c413b65c61e57a792653/pyproject.toml#L5-L14)
+  and [Hermes Catalog pin](https://github.com/NousResearch/hermes-agent/blob/8da18dacdb479943254a637e8597a75c5e1ac27b/plugin-catalog/qdrant-memory.yaml)
+  still select Runtime 0.7.3, not the guarded development code.
+- **Tool traffic:** The four [tool schemas](../../qdrant_memory/tools.py)
+  accept bounded strings and reject extra fields. An incoming tool call cannot
+  select a URL, proxy, or caller scope. Endpoints come from the operator's
+  profile and scope comes from the profile or authenticated grant. Since
+  [PR #225](https://github.com/cnkang/hermes-plugin-qdrant-memory/pull/225),
+  the local [Shared Client](../../qdrant_memory/shared_client.py) rejects
+  unknown tools, missing or unexpected arguments, invalid types and oversized
+  strings before opening the loopback connection. The
+  [Owner](../../qdrant_memory/shared_service.py) still authenticates the caller
+  and independently validates the request before storage or embedding.
+  Guarded Qdrant responses with non-identity encoding are rejected before
+  reading and are not retried. [Tool errors](../../qdrant_memory/mcp_server.py)
+  carry sanitized metadata, not the upstream response body. In-process retries
+  for transient failures are bounded, and shared mutations replay by request ID.
+  This is not a general cap on MCP wire messages or uncompressed responses.
+- Host extensions, external clients and optional third-party downloaders can
+  use standard HTTPX without the Runtime response checks. Loopback evaluation
+  tools can also decode responses. Do not infer protection of those paths or
+  change their dependencies from this mitigation.
 
 ## Resolution options
 

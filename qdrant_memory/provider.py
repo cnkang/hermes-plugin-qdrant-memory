@@ -353,8 +353,8 @@ class QdrantMemoryProvider(MemoryProvider):
         if resources is None:
             return
         try:
-            owner_settings = self._bind_profile(session_id, kwargs, resources)
-            self._start_services(session_id, owner_settings)
+            owner_settings, local_llm = self._bind_profile(session_id, kwargs, resources)
+            self._start_services(session_id, owner_settings, local_llm)
             self._admit_work()
         except BaseException as exc:
             self._fail_initialization(exc)
@@ -423,11 +423,46 @@ class QdrantMemoryProvider(MemoryProvider):
             self.default_scope.agent_id,
         )
         self._open_writer_lease(owner_settings)
+        local_llm = self._open_local_llm(resources)
         self._open_embedder(resources)
         pending_reset = self._open_ledger(resources)
         self._open_client(resources)
         self._open_store(resources, pending_reset)
-        return owner_settings
+        return owner_settings, local_llm
+
+    def _open_local_llm(self, resources):
+        """Open the explicit guarded transport without inheriting host LLM credentials."""
+        cfg = self.cfg["llm"]
+        if cfg["mode"] != "runtime-local":
+            return None
+
+        from .owner_llm import OwnerLLM
+
+        name = cfg.get("api_key_env") or ""
+        llm = OwnerLLM(
+            {**cfg, "mode": "override", "provider": "openai-compatible", "api_key_env": name},
+            secret_reader=self._local_llm_secret,
+            require_local_validation=True,
+        )
+        resources.callback(llm.close)
+        return llm
+
+    def _local_llm_secret(self, name):
+        """Read one dedicated credential from the active, matching profile scope only."""
+        if not name:
+            return None
+        from agent.secret_scope import current_secret_scope, current_secret_scope_home
+
+        scope = current_secret_scope()
+        home = current_secret_scope_home()
+        key = (
+            scope.get(name)
+            if scope is not None and home and Path(home).resolve() == Path(self.home).resolve()
+            else None
+        )
+        if not isinstance(key, str) or not key.strip():
+            raise ValueError("Dedicated Native extraction credential unavailable in this profile")
+        return key
 
     def _bind_shared_recall(self, resources):
         """Open the optional shared recall client and schedule its close."""
@@ -511,13 +546,13 @@ class QdrantMemoryProvider(MemoryProvider):
         self._provenance = self.ledger.session_provenance()
         self._authors = {key: value["authors"] for key, value in self._provenance.items()}
 
-    def _start_services(self, session_id, owner_settings):
+    def _start_services(self, session_id, owner_settings, local_llm):
         """Create the runtime, optionally the native Owner, then start the worker."""
         self.runtime = Runtime(
             self.cfg,
             self.store,
             self.ledger,
-            Extractor(self.context.llm, self.cfg["llm"]),
+            Extractor(self.context.llm if local_llm is None else local_llm, self.cfg["llm"]),
             stop_requested=self._stop_requested,
         )
         if owner_settings is not None:

@@ -4,6 +4,15 @@
 
 ## 0.8.0 (candidate)
 
+- Require uncompressed responses from remote Qdrant REST endpoints before
+  reading their bodies. The best-effort server compatibility check uses the
+  same response policy. Embedded storage and gRPC data operations are unchanged.
+- Add opt-in Native automatic extraction through a guarded, literal-loopback
+  Runtime model client. The default Hermes-owned route remains unchanged;
+  explicit memory tools and durable recovery continue using the same Runtime.
+
+- Validate shared tool names and argument shapes before contacting the
+  loopback Owner. Server-side authentication and validation remain in force.
 - Keep the native Hermes floor at 0.21.5 and the existing MCP SDK range
   (`mcp>=1.30,<3`). Add an opt-in [modern stdio entry point](docs/releases/0.8.0.md)
   that checks interpreter isolation and dependency versions before profile
@@ -23,9 +32,9 @@
 - Add the reusable interpreter benchmark and Tachyon profiling guidance in
   [Python 3.15 qualification](docs/python-315.md) without changing production
   defaults.
-- State the DSH support policy in the README and shared-memory guide: only
-  DSH `0.3.0-rc.2` is the contract-test target. Newer registry versions do
-  not automatically qualify. The broken npm Bundle `0.2.0-rc.6` stays blocked.
+- Correct the DSH guide to match the separately published Bundle
+  `0.2.0-rc.7` and the explicit overlay: DSH `0.3.0-rc.3` only.
+  The broken npm Bundle `0.2.0-rc.6` stays blocked.
 
 - Bound HTTP embedding and Owner LLM JSON response bodies to 32 MiB and 4 MiB
   respectively. These clients request uncompressed responses and reject
