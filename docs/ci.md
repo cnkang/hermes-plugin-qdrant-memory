@@ -85,7 +85,8 @@ still reject a failed dependency job. A dispatch cannot replace a successful
 **Hermes native install and upgrade** is a separate GitHub-hosted check. From
 Actions, choose the workflow and select the candidate branch containing it.
 It records the exact Runtime checkout and both Hermes revisions: minimum
-0.21.5 and the fetched upstream `main`. Pull requests that change the workflow
+1.0.1 (the minimum for the next Native release) and the fetched upstream `main`.
+Pull requests that change the workflow
 or its test driver also run it on the PR merge preview. A dispatch tests the
 selected ref's exact commit. The host code runs in a pinned official Python
 container that imports a read-only Git bundle. The container does not receive GitHub
@@ -106,6 +107,11 @@ These are custom source installs, not Catalog approvals. If Hermes requires
 interactive trust review, the run shows `BLOCKED` and does not pass this
 qualification. The check does not disable the scanner or use `--force`.
 It is separate from the required security checks and cannot authorize a release.
+
+The [historical Hermes 0.21.5 run](https://github.com/cnkang/hermes-plugin-qdrant-memory/actions/runs/49997705623/job/154116204641)
+reported `BLOCKED` for both custom-source install paths. Moving the native
+matrix to Hermes 1.0.1 does not change that result, the published Catalog pin,
+or standalone MCP compatibility.
 
 ## Transient infrastructure retries
 
