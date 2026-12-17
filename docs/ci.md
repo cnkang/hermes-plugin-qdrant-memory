@@ -88,7 +88,7 @@ It records the exact Runtime checkout and both Hermes revisions: minimum
 0.21.5 and the fetched upstream `main`. Pull requests that change the workflow
 or its test driver also run it on the PR merge preview. A dispatch tests the
 selected ref's exact commit. The host code runs in a pinned official Python
-container with a read-only checkout. The container does not receive GitHub
+container that imports a read-only Git bundle. The container does not receive GitHub
 tokens, caches, the runner's home or its Docker socket. It resolves Hermes
 `main` to a full SHA and then fetches and verifies that exact revision.
 

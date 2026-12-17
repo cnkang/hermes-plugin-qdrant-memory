@@ -39,17 +39,21 @@ jobs:
         run: |
           # Do not mount GitHub credentials, runner caches, HOME, or the Docker socket.
           # Neither the proposed Runtime nor fetched Hermes code runs on the outer runner.
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          bundle="$RUNNER_TEMP/native-runtime.bundle"
+          git bundle create "$bundle" HEAD
           docker_args=(
             --rm -i --cap-drop=ALL --security-opt=no-new-privileges
-            --volume "$GITHUB_WORKSPACE:/checkout:ro"
+            --volume "$bundle:/runtime.bundle:ro"
             --env "RUNTIME_SHA=$GITHUB_SHA" --env "HERMES_REF=$HERMES_REF"
             --env "HOST_KIND=$HOST_KIND" --env PYTHONUNBUFFERED=1
           )
           docker run "${docker_args[@]}" "$PYTHON_IMAGE" bash -euo pipefail -s <<'BASH'
-          test "$(git -c safe.directory=/checkout -C /checkout rev-parse HEAD)" = "$RUNTIME_SHA"
           work=$(mktemp -d)
-          git -c safe.directory=/checkout clone --no-local --no-tags /checkout "$work/runtime"
-          git -C "$work/runtime" checkout -q --detach "$RUNTIME_SHA"
+          git init -q "$work/runtime"
+          git -C "$work/runtime" fetch -q --no-tags /runtime.bundle HEAD
+          git -C "$work/runtime" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$work/runtime" rev-parse HEAD)" = "$RUNTIME_SHA"
 
           upstream=https://github.com/NousResearch/hermes-agent.git
           revision=$HERMES_REF
