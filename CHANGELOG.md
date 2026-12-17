@@ -6,6 +6,10 @@
   reading their bodies. The best-effort server compatibility check uses the
   same response policy. Embedded storage and gRPC data operations are unchanged.
 
+- Add opt-in Native automatic extraction through a guarded, literal-loopback
+  Runtime model client. The default Hermes-owned route remains unchanged;
+  explicit memory tools and durable recovery continue using the same Runtime.
+
 - Add Linux-first native platform qualification: narrow macOS jobs behind a
   trusted-base changed-path policy, run the full generic matrix plus a
   representative native macOS job on `main` and manual dispatch, remove
