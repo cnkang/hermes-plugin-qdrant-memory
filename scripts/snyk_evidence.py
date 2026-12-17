@@ -18,10 +18,16 @@ def unique_object(items):
     return result
 
 
+IDENTITY_FIELDS = ("id", "packageName", "version", "severity")
+HTTPX_080_FINDING = dict(
+    zip(IDENTITY_FIELDS, ("SNYK-PYTHON-HTTPX-23352778", "httpx", "0.29.0", "high"), strict=True)
+)
+
+
 def path_digest(finding):
     """Hash the advisory and full dependency chain except the private project root."""
     chain = finding["from"]
-    identity = [finding[field] for field in ("id", "packageName", "version", "severity")]
+    identity = [finding[field] for field in IDENTITY_FIELDS]
     if not isinstance(chain, list) or len(chain) < 2:
         raise ValueError
     if not all(isinstance(item, str) and item for item in identity + chain):
@@ -79,6 +85,12 @@ def summarize(report, code, manifest, name):
         "exit_code": int(code),
         "dependency_count": count,
         "paths_sha256": sorted(path_digest(finding) for finding in paths),
+        # Do not export any raw or new advisory details from these privileged scans.
+        "only_httpx_080_finding": bool(paths)
+        and all(
+            all(item[field] == value for field, value in HTTPX_080_FINDING.items())
+            for item in paths
+        ),
     }
 
 
@@ -97,7 +109,7 @@ def main():
     )
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     result = {
-        "schema": 1,
+        "schema": 2,
         **{key: os.environ[f"GITHUB_{key.upper()}"] for key in context},
         "version": project["version"],
         "scans": [

@@ -175,6 +175,67 @@ do not disable the response check or TLS verification to restore access.
    identity/`iter_raw` mitigations **and** an explicit expiry tied to the
    upstream release, with maintainer approval naming residual paths.
 
+## Proposed 0.8.0-only risk acceptance (not an approval)
+
+This keeps [the existing release block](#decision) in force unless an independently
+signed approval is verified for the exact 0.8.0 release commit. The release gate
+still does not accept another advisory, version, failed job, or missing report.
+The proposal does not alter either authenticated scan or change its red result.
+The two Monitor steps are skipped by the existing workflow after their scans
+fail; they are not reported as having run. A failed or skipped Snyk Code,
+credential check, or required non-Snyk job is not covered.
+
+**What a signer would accept.** The narrowly approved finding is
+`SNYK-PYTHON-HTTPX-23352778` for resolved scan dependency `httpx 0.29.0`, High,
+only through the exact signed base and optional CPU paths. The default Native
+`llm.mode: inherit` path still delegates to Hermes. The Runtime does not control
+the response decoder or bound the bodies of HTTP requests owned by the host.
+The guarded plugin-owned paths and the opt-in literal-loopback Runtime LLM do
+not establish that all Native or MCP traffic is safe. See
+[application exposure](#application-exposure) for the actual coverage and
+[residual risks](#residual-risks) for the remaining limits. The signer must review
+these limits for the exact commit. This acceptance would not clear other
+advisories or certify Hermes itself.
+
+**Independent approval.** The proposed verification key is the existing public
+SSH signing key registered to the repository maintainer, key ID `1142095`,
+fingerprint `SHA256:CKeZuShF2LI6Hx2s6j68oJLiwFZh8dOvioFsryiSCOk`. That registration
+does not constitute approval. The maintainer must confirm this key in review
+and personally sign the canonical record in SSH namespace
+`qdrant-memory-runtime-080-risk`. The approval binds the repository, version,
+full commit SHA, this document's digest, single finding, complete paths, scan
+artifact digest, and both main run IDs and attempts. The fixed deadline is
+**2026-12-20 00:00 UTC**. Do not provide a private key to automation.
+
+**Read-only preflight, then normal publication.**
+
+1. Only on the final protected 0.8.0 main commit, after both real scans and the
+   authenticated Cloud run have finished, use the maintainer's authenticated
+   GitHub CLI to run the exact-source preflight:
+   `python scripts/check_runtime_080_exception.py --prepare CI_RUN_ID CLOUD_RUN_ID > approval.json`.
+   This is a proposal, not an authorization; it fails if either receipt or
+   the existing release prerequisites other than the covered finding is absent.
+2. Review the public risk record and the exact approval bytes. The maintainer
+   signs the file separately and retains the SSH signature output. Verify both
+   files together before tagging using
+   `python scripts/check_runtime_080_exception.py --preflight approval.json approval.json.sig > tag-annotation.json`.
+   This also re-fetches the protected GitHub evidence. No tag is created by
+   either command. If the commit or approved run attempt changes, or the
+   evidence or signature is unavailable, stop.
+3. Only after independent review and successful preflight, the immutable
+   annotated release tag can carry that exact envelope. It is a transport for
+   the signature, not authorization by itself. Keep main on the approved
+   commit until the run finishes. Only the first actual push of the protected
+   0.8.0 tag can use this rule. Manual dispatches and re-runs of the tag cannot.
+   A failed attempt stays failed; do not move the tag or use a different workflow.
+4. The existing protected PyPI environment still needs human approval. The
+   workflow revalidates the signed record, the live evidence and the exact
+   attested artifact bytes immediately before any upload. GitHub and public
+   PyPI verification and the separate Hermes Catalog review are still required.
+
+The approval representation, diagnostics and tests are not an active
+exception. Do not create a tag to try this with incomplete evidence.
+
 ## Decision
 
 - Do **not** suppress the Snyk finding or weaken dependency gates to obtain green CI.
