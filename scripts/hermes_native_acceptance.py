@@ -1,14 +1,17 @@
 """Test native Hermes CLI installs, updates and provider restart with synthetic data."""
 
+import errno
 import hashlib
 import json
 import os
 import re
+import shutil
 import sqlite3
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -225,33 +228,51 @@ def accept(work, source, host, requested, kind, port):
         env = fixture_env(work / case, port)
         home = Path(env["HERMES_HOME"])
         revision = [] if case == "upgrade" else ["--ref", sha]
-        status = require_install(run([*install, *revision], env, check=False, timeout=240))
+        stage = "initial install"
         try:
+            status = require_install(run([*install, *revision], env, check=False, timeout=240))
             if status is not None:
                 outcomes[case] = status
                 continue
+            stage = "native registration and initial restart"
             run([hermes, "config", "set", "memory.provider", PLUGIN], env)
             run([hermes, "plugins", "doctor", PLUGIN, "--ci"], env)
             run([hermes, "memory", "status"], env)
             verify_restart(bootstrap, env, home, initial, kind, seed=True)
             if case == "upgrade":
+                stage = "native update"
                 git(mirror, seed_env, "update-ref", "refs/heads/acceptance", sha, PUBLISHED)
                 result = run([hermes, "plugins", "update", PLUGIN], env, check=False, timeout=240)
                 status = require_install(result)
                 if status is not None:
                     outcomes[case] = status
                     continue
+                stage = "post-upgrade registration and restart"
                 run([hermes, "plugins", "doctor", PLUGIN, "--ci"], env)
                 run([hermes, "memory", "status"], env)
                 # A third host process checks old data under the newly selected plugin.
                 verify_restart(bootstrap, env, home, sha, kind, seed=False)
             outcomes[case] = "PASS"
         except (RuntimeError, subprocess.TimeoutExpired):
-            outcomes[case] = "FAIL: native doctor, status, or lifecycle proof did not complete"
+            outcomes[case] = f"FAIL: {stage}"
         finally:
             if case == "upgrade" and git(mirror, seed_env, "rev-parse", "HEAD") == PUBLISHED:
                 git(mirror, seed_env, "update-ref", "refs/heads/acceptance", sha, PUBLISHED)
     return outcomes
+
+
+def cleanup(path):
+    """Retry bounded cleanup of this temporary tree if Hermes is finishing a write."""
+    for delay in (0.1, 0.5, 1, None):
+        try:
+            shutil.rmtree(path)
+            return
+        except FileNotFoundError:
+            return
+        except OSError as exc:
+            if exc.errno != errno.ENOTEMPTY or delay is None:
+                raise
+            time.sleep(delay)
 
 
 def main():
@@ -263,7 +284,8 @@ def main():
     if kind not in ("minimum", "latest-main"):
         raise RuntimeError("unknown Hermes host")
     source = Path(__file__).resolve().parents[1]
-    with tempfile.TemporaryDirectory(prefix="hermes-native-") as path:
+    path = tempfile.mkdtemp(prefix="hermes-native-", dir=os.environ.get("RUNNER_TEMP"))
+    try:
         with ThreadingHTTPServer(("127.0.0.1", 0), Embeddings) as service:
             thread = threading.Thread(target=service.serve_forever, daemon=True)
             thread.start()
@@ -274,8 +296,10 @@ def main():
             finally:
                 service.shutdown()
                 thread.join()
-    for case, result in results.items():
-        print(f"{case}: {result}")
+        for case, result in results.items():
+            print(f"{case}: {result}", flush=True)
+    finally:
+        cleanup(path)
     if any(result != "PASS" for result in results.values()):
         raise SystemExit("Native install and upgrade qualification did not pass.")
 
