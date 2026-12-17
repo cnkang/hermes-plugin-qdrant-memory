@@ -37,10 +37,10 @@ RELATION_SCHEMA = {
 
 
 class Extractor:
-    """Extract user facts and adjudicate relations through Hermes's LLM facade."""
+    """Extract user facts and adjudicate relations through the selected LLM facade."""
 
     def __init__(self, llm, cfg):
-        """Bind the host LLM facade and explicit routing configuration."""
+        """Bind a structured LLM facade and explicit routing configuration."""
         self.llm, self.cfg = llm, cfg
 
     def call(self, instructions, value, schema, purpose):

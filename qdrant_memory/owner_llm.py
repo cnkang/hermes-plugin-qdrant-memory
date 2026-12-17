@@ -1,4 +1,4 @@
-"""Explicit Owner-side structured LLM adapter for non-Hermes lifecycle capture."""
+"""Explicit structured LLM adapter for Runtime-owned lifecycle capture."""
 
 import math
 import os
@@ -41,11 +41,12 @@ class OwnerExtractionTruncated(ValueError):
 class OwnerLLM:
     """Implement the existing Extractor facade using a trusted configured endpoint."""
 
-    def __init__(self, cfg):
+    def __init__(self, cfg, *, secret_reader=None, require_local_validation=False):
         """Require explicit routing; never infer or copy a host's production credentials."""
         if cfg.get("mode") != "override" or cfg.get("provider") != "openai-compatible":
             raise ValueError("Lifecycle Owner requires an explicit openai-compatible LLM override")
         self.model = cfg.get("model")
+        self._require_local_validation = require_local_validation
         self.response_format_mode = cfg.get("response_format_mode", "json_schema")
         if not isinstance(self.response_format_mode, str) or self.response_format_mode not in {
             "json_schema",
@@ -72,7 +73,8 @@ class OwnerLLM:
         ):
             raise ValueError("Unsupported Owner reasoning effort")
         self.url = cfg.get("base_url", "").rstrip("/") + "/chat/completions"
-        key = os.environ.get(cfg.get("api_key_env", "QDRANT_MEMORY_LLM_API_KEY"))
+        reader = os.environ.get if secret_reader is None else secret_reader
+        key = reader(cfg.get("api_key_env", "QDRANT_MEMORY_LLM_API_KEY"))
         validate_url(self.url, api_key=key, require_tls=True)
         if not isinstance(self.model, str) or not self.model:
             raise ValueError("An explicit extraction model is required")
@@ -210,7 +212,7 @@ class OwnerLLM:
             value = self._tool_arguments(choice)
         else:
             value = choice["message"]["content"]
-        if self.response_format_mode != "json_schema":
+        if self._require_local_validation or self.response_format_mode != "json_schema":
             parsed = self._validated_payload(value, json_schema)
         else:
             parsed = json.loads(value)
