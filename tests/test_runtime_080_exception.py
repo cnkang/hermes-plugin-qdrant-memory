@@ -41,11 +41,43 @@ def _archive(files):
     return raw.getvalue()
 
 
+def _tag_rules(policy):
+    return {
+        "id": 24971126,
+        "source": policy.REPO,
+        "source_type": "Repository",
+        "target": "tag",
+        "enforcement": "active",
+        "conditions": {"ref_name": {"include": ["refs/tags/v*"], "exclude": []}},
+        "rules": [{"type": "update"}, {"type": "deletion"}],
+        "updated_at": "2026-10-13T12:12:43.246+08:00",
+        "bypass_actors": [],
+    }
+
+
+def _pypi_review(policy, run):
+    reviewer = {"id": policy.MAINTAINER_ID, "login": "cnkang", "type": "User"}
+    environment = {
+        "id": policy.PYPI_ENVIRONMENT_ID,
+        "name": "pypi",
+        "protection_rules": [
+            {"type": "required_reviewers", "reviewers": [{"type": "User", "reviewer": reviewer}]}
+        ],
+    }
+    approved = {
+        "state": "approved",
+        "user": reviewer,
+        "environments": [{"id": environment["id"], "name": "pypi"}],
+    }
+    return {"environments/pypi": environment, f"actions/runs/{run}/approvals": [approved]}
+
+
 class _Fixture:
     """Exact synthetic GitHub data for the successful exception path."""
 
     def __init__(self, policy):
         self.p = policy
+        self.rules = _tag_rules(policy)
         self.reports = [
             {
                 "manifest": name,
@@ -92,6 +124,7 @@ class _Fixture:
                 _step("Install and verify optional CPU security snapshot"),
                 _step("Record both completed dependency scans"),
                 _step("Upload dependency evidence only"),
+                _step("Check out Hermes dependency manager"),
                 _step("Post Check out Hermes dependency manager", "skipped"),
             ],
         }
@@ -155,6 +188,7 @@ class _Fixture:
         ci_id, cloud_id = self.p.CI[0], self.p.CLOUD[0]
         query = f"head_sha={SHA}&branch=main&event=push"
         values = {
+            "rulesets/24971126": self.rules,
             f"actions/workflows/{ci_id}/runs?{query}": {
                 "total_count": 1,
                 "workflow_runs": [self.ci],
@@ -233,6 +267,7 @@ def test_exact_approval_with_two_genuine_scans(policy):
         "wrong_archive_run",
         "archive_bytes",
         "extra_archive_file",
+        "tag_rules_changed",
     ],
 )
 def test_evidence_changes_fail_closed(policy, mutation):
@@ -292,6 +327,8 @@ def test_evidence_changes_fail_closed(policy, mutation):
         e.archive = b"not matching the digest"
     elif mutation == "extra_archive_file":
         e.update_archive({"unrelated.txt": b"extra"})
+    elif mutation == "tag_rules_changed":
+        e.rules["updated_at"] = "2026-10-14T00:00:00Z"
     with pytest.raises(policy.Denied):
         _accept(policy, e, approval)
 
@@ -435,6 +472,7 @@ def test_upload_rechecks_the_same_build_bytes(policy, tmp_path, monkeypatch, mut
     replies = {
         f"actions/runs/{run}/artifacts?per_page=100": {"total_count": 1, "artifacts": [info]},
         f"actions/artifacts/{ART}": info,
+        **_pypi_review(policy, run),
     }
     monkeypatch.setattr(policy, "gh_api", replies.__getitem__)
     monkeypatch.setattr(policy, "_download_artifact", lambda artifact_id: archive)
@@ -473,12 +511,8 @@ def test_green_normal_release_does_not_consult_exception(policy, monkeypatch, tm
 @pytest.mark.parametrize("actors", [None, [{"actor_id": 1, "bypass_mode": "always"}]])
 def test_maintainer_preflight_requires_explicitly_empty_tag_bypass_list(policy, actors):
     """Do not rely on the redacted public projection for the no-bypass preflight."""
-    rule = {
-        "target": "tag",
-        "enforcement": "active",
-        "conditions": {"ref_name": {"include": ["refs/tags/v*"], "exclude": []}},
-        "rules": [{"type": "update"}, {"type": "deletion"}],
-    }
+    rule = _tag_rules(policy)
+    rule.pop("bypass_actors")
     if actors is not None:
         rule["bypass_actors"] = actors
     with pytest.raises(policy.Denied, match="ruleset"):
@@ -493,6 +527,7 @@ def test_publication_workflow_keeps_existing_boundaries():
     assert workflow["on"]["push"]["tags"] == ["v*"]
     build, publish = (workflow["jobs"][name] for name in ("build", "pypi"))
     assert build["if"] == "startsWith(github.ref, 'refs/tags/v')"
+    assert build["permissions"]["actions"] == publish["permissions"]["actions"] == "read"
     assert "python scripts/check_runtime_080_exception.py" in str(build["steps"])
     assert "actions/attest-build-provenance@" in str(build["steps"])
     assert publish["needs"] == "build" and publish["environment"] == "pypi"
@@ -512,6 +547,78 @@ def test_checkout_must_match_protected_release_and_exact_version(policy, monkeyp
     with pytest.raises(policy.Denied, match="exact protected"):
         policy.checkout(api=lambda _: pytest.fail("network not needed for a wrong version"))
     project.write_text('[project]\nversion = "0.8.0"\n')
-    assert policy.checkout(api=lambda _: {"object": {"sha": SHA}}) == SHA
-    with pytest.raises(policy.Denied, match="exact protected"):
-        policy.checkout(api=lambda _: {"object": {"sha": "b" * 40}})
+    branch = {"name": "main", "protected": True, "commit": {"sha": SHA}}
+    assert policy.checkout(api={"branches/main": branch}.__getitem__) == SHA
+    for changed in ({"protected": False}, {"commit": {"sha": "b" * 40}}, {"name": "candidate"}):
+        with pytest.raises(policy.Denied, match="exact protected"):
+            policy.checkout(api={"branches/main": branch | changed}.__getitem__)
+
+
+def _observed_snyk_job(policy):
+    """Use only public, redacted job step states from the reviewed main run."""
+    return {
+        **_step(policy.SNYK, "failure"),
+        "steps": policy._decode((ROOT / "tests/fixtures/snyk-main-ci-job-steps.json").read_bytes())[
+            "steps"
+        ],
+    }
+
+
+def test_existing_setup_python_post_skip_matches_real_job_shape(policy):
+    """The narrow policy accepts the observed redacted main cleanup pattern."""
+    fixture = _Fixture(policy)
+    fixture.ci_jobs[policy.SNYK] = _observed_snyk_job(policy)
+    policy._require_ci(fixture.ci_jobs)
+
+
+@pytest.mark.parametrize("unknown_skip", [False, True])
+def test_post_skip_never_excuses_failed_setup_or_other_skips(policy, unknown_skip):
+    """A post skip has no authority to suppress unrelated failures or incomplete setup."""
+    fixture = _Fixture(policy)
+    job = _observed_snyk_job(policy)
+    fixture.ci_jobs[policy.SNYK] = job
+    if unknown_skip:
+        job["steps"].append(_step("Post unknown step", "skipped"))
+    else:
+        job["steps"] = [step for step in job["steps"] if step["name"] != policy.SETUP_PYTHON_STEP]
+    with pytest.raises(policy.Denied):
+        policy._require_ci(fixture.ci_jobs)
+
+
+def test_signed_ruleset_snapshot_matches_redacted_view_without_inventing_empty_bypass(policy):
+    """Different API offsets and hidden actors do not change the canonical public snapshot."""
+    rule = _tag_rules(policy)
+    signed = policy._require_immutable_tags(lambda _: rule, privileged_preflight=True)
+    rule.pop("bypass_actors")
+    rule["updated_at"] = "2026-10-13T04:12:43.246Z"
+    assert policy._require_immutable_tags(lambda _: rule) == signed
+    rule["updated_at"] = "2026-10-13T04:12:44Z"
+    assert policy._require_immutable_tags(lambda _: rule) != signed
+    rule["bypass_actors"] = [{"actor_id": 1}]
+    with pytest.raises(policy.Denied, match="bypass"):
+        policy._require_immutable_tags(lambda _: rule)
+
+
+@pytest.mark.parametrize(
+    "mutation", [None, "unapproved", "wrong_reviewer", "wrong_run", "extra_approval", "no_rule"]
+)
+def test_pypi_review_must_be_real_for_this_run_and_environment(policy, mutation):
+    """A signed tag does not substitute for GitHub's separate environment review."""
+    run = 89
+    end = f"actions/runs/{run}/approvals"
+    replies = _pypi_review(policy, run)
+    if mutation == "unapproved":
+        replies[end][0]["state"] = "rejected"
+    elif mutation == "wrong_reviewer":
+        replies[end][0]["user"] = {"id": 3, "login": "other", "type": "User"}
+    elif mutation == "wrong_run":
+        replies[end] = []
+    elif mutation == "extra_approval":
+        replies[end] *= 2
+    elif mutation == "no_rule":
+        replies["environments/pypi"]["protection_rules"] = []
+    if mutation is None:
+        policy._require_pypi_review(replies.__getitem__, run)
+    else:
+        with pytest.raises(policy.Denied, match="approval"):
+            policy._require_pypi_review(replies.__getitem__, run)
