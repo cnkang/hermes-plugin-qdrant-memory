@@ -153,6 +153,7 @@ def test_workflows_consult_the_trusted_scope_before_macos_jobs():
         assert "needs.scope" in mac["if"], name
         assert "strategy" not in mac, name
         assert "macos-latest" in mac["name"], name
+        assert mac["runs-on"] == "xcode-27", name
         assert "matrix." not in str(mac), name
         scope_steps = workflow["jobs"]["scope"]["steps"]
         assert any("ci_platform_scope.py" in step.get("run", "") for step in scope_steps), name

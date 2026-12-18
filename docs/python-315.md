@@ -54,6 +54,23 @@ security lane.
   excludes 3.15; no failing 3.15 host job is fabricated.
 - `lint-compatibility-probe` targets Python 3.15 instead of 3.14.
 
+### macOS runner architecture
+
+The Runtime's three native macOS jobs use the standard
+[`xcode-27` GitHub image](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md)
+(macOS 27 on Apple Silicon). This pins the host image without changing
+architecture, test commands, or the existing check names. GitHub lists [`macos-26-intel` as a standard x64 runner](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for-public-repositories), but it is not interchangeable for these job dependencies.
+
+On 2026-12-18, binary-only PyPI resolutions for Runtime `144f3b7` compared
+both macOS architectures for the standalone Python 3.15/SDK 2.x requirements
+(45 packages) and the Python 3.11 platform contracts (49 packages, including
+the frozen export from Hermes fixture `4787e4d`). In both comparisons,
+MCP SDK 2.3.0 pulled `cryptography` through PyJWT. ARM64 resolved 51.0.1;
+Intel stopped at 48.0.1. Upstream [removed Intel macOS support in 49](https://cryptography.io/en/50.0.2/changelog/), and 48.0.1 predates the [CVE-2026-69247 fix](https://github.com/advisories/GHSA-g6cj-pr64-35w5).
+This was a dependency resolution check, not a hosted macOS run. Do not switch
+these jobs by pinning an older dependency or relying on an unsupported source
+build. The CPU model job continues to check real ARM64 FastEmbed/ONNX inference.
+
 ## Performance and observability evidence
 
 `scripts/interpreter_benchmark.py` is a reusable stdlib benchmark runner. It
