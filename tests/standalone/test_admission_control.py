@@ -73,16 +73,29 @@ def test_partial_request_deadline_releases_every_admission_permit(monkeypatch):
     """A trickled partial request cannot hold a permit past the absolute deadline."""
     monkeypatch.setattr(shared_service, "REQUEST_DEADLINE_SECONDS", 0.4)
     server = make_server(StubOwner(), 0)
+    # Wait for each worker to claim its permit before the next TCP connect.
+    # The OS listen backlog is unrelated to the size of the admission pool.
+    admitted = threading.Event()
+    process = server.process_request_thread
+
+    def signal_admission(request_socket, client_address):
+        """Signal only after the real listener has admitted this peer."""
+        admitted.set()
+        process(request_socket, client_address)
+
+    monkeypatch.setattr(server, "process_request_thread", signal_admission)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     peers = []
     try:
         for _ in range(32):
+            admitted.clear()
             peer = socket.create_connection(("127.0.0.1", server.server_port), timeout=5)
+            peers.append(peer)
             peer.sendall(
                 f"POST /v1/tool HTTP/1.1\r\nHost: 127.0.0.1:{server.server_port}\r\nX-Pad: ".encode()
             )
-            peers.append(peer)
+            assert admitted.wait(timeout=5), "server did not admit this connection"
         deadline = time.monotonic() + 15
         while time.monotonic() < deadline:
             permits = [server.slots.acquire(blocking=False) for _ in range(32)]
