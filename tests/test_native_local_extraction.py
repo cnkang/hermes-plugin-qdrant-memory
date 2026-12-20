@@ -158,11 +158,40 @@ def test_native_local_credential_uses_matching_profile_scope(model, tmp_path, mo
         reset_secret_scope(bound)
 
 
+@pytest.mark.parametrize("values", [None, {NATIVE_LLM_SECRET: "fixture-unstamped-key"}])
+def test_native_local_requires_scope_and_home(model, tmp_path, monkeypatch, values):
+    """Reject absent and unstamped scopes before invoking the host resolver."""
+    monkeypatch.setenv(NATIVE_LLM_SECRET, "fixture-ambient-key")
+    monkeypatch.setattr("agent.secret_scope.get_secret", lambda name: pytest.fail(name))
+    bound = set_secret_scope(values)
+    p = provider(model, api_key_env=NATIVE_LLM_SECRET)
+    try:
+        p.home = tmp_path
+        with pytest.raises(ValueError, match="credential unavailable"):
+            p._local_llm_secret(NATIVE_LLM_SECRET)
+    finally:
+        reset_secret_scope(bound)
+
+
+def test_native_local_rejects_mismatched_resolver_value(model, tmp_path, monkeypatch):
+    """A matching home alone cannot authorize a different host credential."""
+    bound = set_secret_scope({NATIVE_LLM_SECRET: "fixture-bound-key"}, profile_home=str(tmp_path))
+    monkeypatch.setattr("agent.secret_scope.get_secret", lambda name: "fixture-other-key")
+    p = provider(model, api_key_env=NATIVE_LLM_SECRET)
+    try:
+        p.home = tmp_path
+        with pytest.raises(ValueError, match="credential unavailable"):
+            p._local_llm_secret(NATIVE_LLM_SECRET)
+    finally:
+        reset_secret_scope(bound)
+
+
 @pytest.mark.parametrize("foreign", [False, True])
 def test_native_local_refuses_ambient_or_foreign_secret(model, tmp_path, monkeypatch, foreign):
     """A missing or foreign scoped key fails before storage or model access."""
     monkeypatch.setenv(NATIVE_LLM_SECRET, "fixture-ambient-key")
     home = tmp_path / "profile"
+    monkeypatch.setattr("agent.secret_scope.serves_routed_profile", lambda: False)
     scope_home = tmp_path / "different-profile" if foreign else home
     values = {NATIVE_LLM_SECRET: "fixture-foreign-key"} if foreign else {}
     bound = set_secret_scope(values, profile_home=str(scope_home))

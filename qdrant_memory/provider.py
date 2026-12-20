@@ -451,18 +451,16 @@ class QdrantMemoryProvider(MemoryProvider):
         """Read one dedicated credential from the active, matching profile scope only."""
         if not name:
             return None
-        from agent.secret_scope import current_secret_scope, current_secret_scope_home
+        from agent.secret_scope import current_secret_scope, current_secret_scope_home, get_secret
 
         scope = current_secret_scope()
         home = current_secret_scope_home()
-        key = (
-            scope.get(name)
-            if scope is not None and home and Path(home).resolve() == Path(self.home).resolve()
-            else None
-        )
-        if not isinstance(key, str) or not key.strip():
-            raise ValueError("Dedicated Native extraction credential unavailable in this profile")
-        return key
+        if scope is not None and home and Path(home).resolve() == Path(self.home).resolve():
+            key = get_secret(name)
+            # Single-profile Hermes can return a process credential on a scope miss.
+            if isinstance(key, str) and key.strip() and key == scope.get(name):
+                return key
+        raise ValueError("Dedicated Native extraction credential unavailable in this profile")
 
     def _bind_shared_recall(self, resources):
         """Open the optional shared recall client and schedule its close."""

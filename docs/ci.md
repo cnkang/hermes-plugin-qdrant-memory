@@ -235,7 +235,7 @@ coverage; SonarCloud waits for the test matrix and consumes that artifact, then
 waits for its quality gate. The Snyk jobs in `ci.yml` run on pushes to `main` and manual dispatches
 targeting `main`; their `monitor` steps run only on pushes. The required test
 matrix validates the support range endpoints. It covers the minimum supported release
-v1.0.1 (`1432f26`) for Runtime 0.8.0 Native and the latest Hermes `main`. The `main` ref
+v1.0.1 (`1432f26`) for Runtime 0.8.1 Native and the latest Hermes `main`. The `main` ref
 moves, and each run records its checked-out SHA in the run summary. The latest-main lane
 intentionally tracks the moving upstream ref inside the required matrix. An
 upstream regression can fail the gate until it is fixed upstream, and a rerun of

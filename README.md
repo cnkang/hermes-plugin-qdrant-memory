@@ -14,7 +14,12 @@ share selected memories with another authorized agent.
 
 ## Start with Hermes
 
-Use the native plugin for automatic extraction and recall. The 0.8.0 candidate
+Use the native plugin for automatic extraction and recall. Extraction uses the
+LLM configured in Hermes by default. With [`llm.mode: runtime-local`](docs/configuration.md#opt-in-native-local-extraction),
+the plugin sends extraction requests to an OpenAI-compatible endpoint on a
+literal loopback address.
+
+The 0.8.1 candidate
 requires Hermes 1.0.1+ on a supported host interpreter. The published 0.7.3
 declares Hermes 0.21.5+. Hermes 0.21.5 can fall back to a bundled Catalog
 that does not list this plugin.

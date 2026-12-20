@@ -2,7 +2,13 @@
 
 ## Unreleased
 
-## 0.8.0 (candidate)
+## 0.8.1 (candidate)
+
+- Resolve the optional Native extraction key through Hermes after checking the
+  profile home, verify the scoped value, expose the key in setup and document
+  loopback extraction. See the [release notes](docs/releases/0.8.1.md).
+
+## 0.8.0
 
 - Require uncompressed responses from remote Qdrant REST endpoints before
   reading their bodies. The best-effort server compatibility check uses the

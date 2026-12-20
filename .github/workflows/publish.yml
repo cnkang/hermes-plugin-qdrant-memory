@@ -32,11 +32,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.11'
-      - name: Verify release workflow results and any signed 0.8.0 approval
+      - name: Verify release workflow results and any signed 0.8.1 approval
         id: release_gate
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python scripts/check_runtime_080_exception.py
+        run: python scripts/check_runtime_081_exception.py
       - name: Verify release identity and ancestry
         run: |
           git merge-base --is-ancestor HEAD origin/main
@@ -90,7 +90,7 @@ jobs:
           BUILD_TAG_OBJECT: ${{ needs.build.outputs.tag_object }}
           BUILD_ARTIFACT_ID: ${{ needs.build.outputs.artifact_id }}
           BUILD_ARTIFACT_DIGEST: ${{ needs.build.outputs.artifact_digest }}
-        run: python scripts/check_runtime_080_exception.py --upload
+        run: python scripts/check_runtime_081_exception.py --upload
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
         if: steps.existing.outputs.exists != 'true'
       - name: Verify publicly available artifacts
