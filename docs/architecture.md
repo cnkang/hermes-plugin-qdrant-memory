@@ -186,7 +186,7 @@ deletion/recreation is recoverable rather than atomic.
 
 This Runtime supports dense retrieval only. Sparse/hybrid retrieval, reranking and recency
 weighting are future work. Host embedding inheritance is feature-detected and requires
-an explicit fallback. Runtime 0.8.0 requires Hermes v1.0.1 or newer for the
+an explicit fallback. Runtime 0.8.1 requires Hermes v1.0.1 or newer for the
 Native provider. The independent Runtime CLI and MCP do not require Hermes.
 Live Server REST/gRPC
 tests and optional authenticated Cloud tests remain separate validation lanes.

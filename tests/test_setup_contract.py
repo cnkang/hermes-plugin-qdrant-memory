@@ -13,6 +13,16 @@ from plugins.memory import load_memory_provider
 from ruamel.yaml import YAML
 
 
+def test_native_llm_key_is_an_optional_setup_secret():
+    """Expose the dedicated extraction key through the Hermes credential wizard."""
+    from qdrant_memory.config_schema import get_config_schema
+
+    field = next(item for item in get_config_schema() if item["key"] == "native_llm_api_key")
+    assert field["env_var"] == "QDRANT_MEMORY_NATIVE_LLM_API_KEY"
+    assert field["secret"] is True
+    assert field["required"] is False
+
+
 def test_real_memory_setup_saves_fields_secrets_and_activation(tmp_path, monkeypatch):
     """Generic setup persists behavior in JSON and credentials only in profile .env."""
     home = tmp_path / "profile"
@@ -37,6 +47,7 @@ def test_real_memory_setup_saves_fields_secrets_and_activation(tmp_path, monkeyp
     answers = {
         "Qdrant Database API key (blank for local)": "setup-qdrant-secret",
         "Embedding API key (blank for Ollama)": "setup-embedding-secret",
+        "Optional dedicated key for loopback runtime-local extraction": "setup-native-secret",
         "Embedding model": "custom-model",
         "Embedding endpoint": "https://example.com/v1",
         "Embedding dimensions": "3",
@@ -54,7 +65,9 @@ def test_real_memory_setup_saves_fields_secrets_and_activation(tmp_path, monkeyp
     assert saved["embedding"]["base_url"] == "https://example.com/v1"
     assert "setup-qdrant-secret" not in json.dumps(saved)
     assert "setup-embedding-secret" not in json.dumps(saved)
+    assert "setup-native-secret" not in json.dumps(saved)
     secrets = (home / ".env").read_text()
+    assert "QDRANT_MEMORY_NATIVE_LLM_API_KEY=setup-native-secret" in secrets
     assert "QDRANT_API_KEY=setup-qdrant-secret" in secrets
     assert "EMBEDDING_API_KEY=setup-embedding-secret" in secrets
     assert (

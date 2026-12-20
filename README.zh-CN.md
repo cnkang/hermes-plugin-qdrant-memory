@@ -13,7 +13,11 @@
 
 ## 在 Hermes 中开始使用
 
-原生插件支持自动提取和召回。0.8.0 候选版需要 Hermes 1.0.1 或以上，以及宿主支持的 Python 版本。
+原生插件支持自动提取和召回。提取默认使用 Hermes 配置的 LLM。
+启用 [`llm.mode: runtime-local`](docs/configuration.md#opt-in-native-local-extraction) 后，
+插件会将提取请求发往本机回环 IP 地址上的 OpenAI 兼容服务。
+
+0.8.1 候选版需要 Hermes 1.0.1 或以上，以及宿主支持的 Python 版本。
 公开版 0.7.3 声明最低支持 Hermes 0.21.5。Hermes 0.21.5 若回退到内置目录，可能找不到此插件。
 
 **已经在用记忆服务，或 Qdrant 里已有数据？** 请先做[只读检查](INSTALL.md#2-hermes-已有记忆数据或-provider)。

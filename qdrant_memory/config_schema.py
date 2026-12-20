@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from .config import DEFAULTS, merge, validate, validate_url
+from .config import DEFAULTS, NATIVE_LLM_SECRET, merge, validate, validate_url
 
 
 def environment_qdrant_settings():
@@ -65,6 +65,13 @@ def get_config_schema():
             "description": "Embedding API key (blank for Ollama)",
             "secret": True,
             "env_var": "EMBEDDING_API_KEY",
+            "required": False,
+        },
+        {
+            "key": "native_llm_api_key",
+            "description": "Optional dedicated key for loopback runtime-local extraction",
+            "secret": True,
+            "env_var": NATIVE_LLM_SECRET,
             "required": False,
         },
     ]

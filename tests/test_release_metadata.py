@@ -1,23 +1,26 @@
-"""Keep the Runtime 0.8.0 release metadata and safety notes aligned."""
+"""Keep the Runtime 0.8.1 release metadata and safety notes aligned."""
 
 import tomllib
 from pathlib import Path
 
+from qdrant_memory.version import VERSION
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_release_metadata_uses_the_080_notes_and_both_manifests():
+def test_release_metadata_uses_the_081_notes_and_both_manifests():
     """Keep package, lockfile and native manifest versions synchronized."""
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     locked_packages = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))["package"]
-    assert project["version"] == "0.8.0"
-    assert project["readme"] == "docs/releases/0.8.0.md"
+
+    assert project["version"] == VERSION == "0.8.1"
+    assert project["readme"] == "docs/releases/0.8.1.md"
     assert any(
-        package["name"] == "hermes-plugin-qdrant-memory" and package["version"] == "0.8.0"
+        package["name"] == "hermes-plugin-qdrant-memory" and package["version"] == "0.8.1"
         for package in locked_packages
     )
-    assert "version: 0.8.0" in (ROOT / "plugin.yaml").read_text(encoding="utf-8")
-    assert "version: 0.8.0" in (ROOT / "qdrant_memory/plugin.yaml").read_text(encoding="utf-8")
+    assert "version: 0.8.1" in (ROOT / "plugin.yaml").read_text(encoding="utf-8")
+    assert "version: 0.8.1" in (ROOT / "qdrant_memory/plugin.yaml").read_text(encoding="utf-8")
 
 
 def test_080_notes_distinguish_the_legacy_and_isolated_stdio_contracts():
