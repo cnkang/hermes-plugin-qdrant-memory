@@ -274,6 +274,6 @@ def test_receipt_denotes_only_the_exact_one_time_tuple(tmp_path, extra):
     raw = (tmp_path / "snyk-evidence.json").read_text()
     receipt = json.loads(raw)
     assert receipt["schema"] == 2
-    assert receipt["scans"][0]["only_httpx_080_finding"] is (extra is None)
-    assert receipt["scans"][1]["only_httpx_080_finding"] is False
+    assert receipt["scans"][0]["only_httpx_081_finding"] is (extra is None)
+    assert receipt["scans"][1]["only_httpx_081_finding"] is False
     assert not any(value in raw for value in ("PRIVATE-ADVISORY", "private-fixture", "httpx@"))

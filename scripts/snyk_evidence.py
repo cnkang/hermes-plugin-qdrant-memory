@@ -19,7 +19,7 @@ def unique_object(items):
 
 
 IDENTITY_FIELDS = ("id", "packageName", "version", "severity")
-HTTPX_080_FINDING = dict(
+HTTPX_081_FINDING = dict(
     zip(IDENTITY_FIELDS, ("SNYK-PYTHON-HTTPX-23352778", "httpx", "0.29.0", "high"), strict=True)
 )
 
@@ -86,9 +86,9 @@ def summarize(report, code, manifest, name):
         "dependency_count": count,
         "paths_sha256": sorted(path_digest(finding) for finding in paths),
         # Do not export any raw or new advisory details from these privileged scans.
-        "only_httpx_080_finding": bool(paths)
+        "only_httpx_081_finding": bool(paths)
         and all(
-            all(item[field] == value for field, value in HTTPX_080_FINDING.items())
+            all(item[field] == value for field, value in HTTPX_081_FINDING.items())
             for item in paths
         ),
     }

@@ -103,7 +103,7 @@ decompression before materialization.
   operations with the new policy active. It did not separately test a failed
   encoding response or assert that the background version check completed.
   The separate Scoped Cloud Owner job was skipped. Repeat credentialed
-  Cloud validation in GitHub on the exact final 0.8.0 release commit; a
+  Cloud validation in GitHub on the exact final 0.8.1 release commit; a
   skipped test or this earlier main build is not release evidence.
 - The [authenticated dependency scan on the same commit](https://github.com/cnkang/hermes-plugin-qdrant-memory/actions/runs/49949607753/job/153957896545)
   still found **one High finding across two paths** (direct Runtime and
@@ -175,10 +175,15 @@ do not disable the response check or TLS verification to restore access.
    identity/`iter_raw` mitigations **and** an explicit expiry tied to the
    upstream release, with maintainer approval naming residual paths.
 
-## Proposed 0.8.0-only risk acceptance (not an approval)
+## Proposed 0.8.1-only risk acceptance (not an approval)
+
+The [0.8.0 decision](https://github.com/cnkang/hermes-plugin-qdrant-memory/blob/v0.8.0/docs/design/httpx-snyk-23352778-decision.md)
+expired on 2026-12-20 at 00:00 UTC. Its signature cannot authorize 0.8.1.
+The credential changes in 0.8.1 do not change the HTTPX dependency or decoder
+exposure. A new signature must bind the exact 0.8.1 evidence below.
 
 This keeps [the existing release block](#decision) in force unless an independently
-signed approval is verified for the exact 0.8.0 release commit. The release gate
+signed approval is verified for the exact 0.8.1 release commit. The release gate
 still does not accept another advisory, version, failed job, or missing report.
 The proposal does not alter either authenticated scan or change its red result.
 The two Monitor steps are skipped by the existing workflow after their scans
@@ -202,18 +207,18 @@ SSH signing key registered to the repository maintainer, key ID `1142095`,
 fingerprint `SHA256:CKeZuShF2LI6Hx2s6j68oJLiwFZh8dOvioFsryiSCOk`. That registration
 does not constitute approval. The maintainer must confirm this key in review
 and personally sign the canonical record in SSH namespace
-`qdrant-memory-runtime-080-risk`. The approval binds the repository, version,
+`qdrant-memory-runtime-081-risk`. The approval binds the repository, version,
 full commit SHA, this document's digest, single finding, complete paths, scan
 artifact digest, the immutable tag ruleset's public snapshot, and both main
 run IDs and attempts. The fixed deadline is
-**2026-12-20 00:00 UTC**. Do not provide a private key to automation.
+**2026-12-23 00:00 UTC**. Do not provide a private key to automation.
 
 **Read-only preflight, then normal publication.**
 
-1. Only on the final protected 0.8.0 main commit, after both real scans and the
+1. Only on the final protected 0.8.1 main commit, after both real scans and the
    authenticated Cloud run have finished, use the maintainer's authenticated
    GitHub CLI to run the exact-source preflight:
-   `python scripts/check_runtime_080_exception.py --prepare CI_RUN_ID CLOUD_RUN_ID > approval.json`.
+   `python scripts/check_runtime_081_exception.py --prepare CI_RUN_ID CLOUD_RUN_ID > approval.json`.
    This is a proposal, not an authorization; it fails if either receipt or
    the existing release prerequisites other than the covered finding is absent.
    The privileged preflight must see an explicitly empty tag bypass list.
@@ -226,7 +231,7 @@ run IDs and attempts. The fixed deadline is
 2. Review the public risk record and the exact approval bytes. The maintainer
    signs the file separately and retains the SSH signature output. Verify both
    files together before tagging using
-   `python scripts/check_runtime_080_exception.py --preflight approval.json approval.json.sig > tag-annotation.json`.
+   `python scripts/check_runtime_081_exception.py --preflight approval.json approval.json.sig > tag-annotation.json`.
    This also re-fetches the protected GitHub evidence. A preflight that finishes
    at or after the deadline writes no tag annotation. Neither command creates
    a tag. If the commit or approved run attempt changes, or the evidence or
@@ -235,7 +240,7 @@ run IDs and attempts. The fixed deadline is
    annotated release tag can carry that exact envelope. It is a transport for
    the signature, not authorization by itself. Keep main on the approved
    commit until the run finishes. Only the first actual push of the protected
-   0.8.0 tag can use this rule. Manual dispatches and re-runs of the tag cannot.
+   0.8.1 tag can use this rule. Manual dispatches and re-runs of the tag cannot.
    A failed attempt stays failed; do not move the tag or use a different workflow.
 4. The existing protected PyPI environment still needs human approval. The
    workflow revalidates the signed record, original tag object, live evidence,
@@ -258,7 +263,7 @@ check. Once the original tag-push attempt finishes, use a GitHub CLI session
 that can read the original workflow and artifact:
 
 ```sh
-python scripts/check_runtime_080_exception.py --audit-pypi PUBLISH_RUN_ID
+python scripts/check_runtime_081_exception.py --audit-pypi PUBLISH_RUN_ID
 ```
 
 This command reads the protected tag's **first** publish attempt and its
