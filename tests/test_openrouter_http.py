@@ -402,8 +402,8 @@ def test_embedding_dimension_cannot_change_after_probe():
 @pytest.mark.parametrize(
     ("path", "module", "limit"),
     [
-        ("chat/completions", "owner_llm", "_MAX_OWNER_RESPONSE_BYTES"),
-        ("embeddings", "embedding", "_MAX_EMBEDDING_RESPONSE_BYTES"),
+        ("chat/completions", "http_response", "MAX_OWNER_RESPONSE_BYTES"),
+        ("embeddings", "http_response", "MAX_EMBEDDING_RESPONSE_BYTES"),
     ],
 )
 def test_oversized_inference_body_fails_before_it_is_buffered(monkeypatch, path, module, limit):

@@ -1,29 +1,27 @@
 """Thin local service client and stdio MCP bridge; never opens storage or embeds."""
 
-import json
 import os
 import re
 
 import httpx
 
 from .credential_detector import detach_arguments, reject_credential_content
+from .http_response import MAX_SHARED_RESPONSE_BYTES, parse_json, read_identity_bytes
 from .shared_protocol import validate_loopback_url
 from .shared_service import shared_schemas
 from .tools import validate_arguments
 
-MAX_RESPONSE_BYTES = 8 * 1024 * 1024
+MAX_RESPONSE_BYTES = MAX_SHARED_RESPONSE_BYTES
 
 
 def _collect_bounded(response):
     """Read a hard-capped body without decoding, so compression cannot expand it."""
-    body = bytearray()
-    # iter_raw() never decodes transfer encodings; combined with the identity request
-    # header the cap always measures the real byte count.
-    for chunk in response.iter_raw():
-        body.extend(chunk)
-        if len(body) > MAX_RESPONSE_BYTES:
-            raise ValueError("Shared service response too large")
-    return bytes(body)
+    return read_identity_bytes(
+        response,
+        max_bytes=MAX_RESPONSE_BYTES,
+        encoding_error="Shared service response uses unsupported content encoding",
+        size_error="Shared service response too large",
+    )
 
 
 def _screen_tool_arguments(name, arguments):
@@ -67,10 +65,7 @@ def call(url, token, name, arguments, *, timeout=120):
         ) as response,
     ):
         raw = _collect_bounded(response)
-        try:
-            result = json.loads(raw)
-        except (ValueError, RecursionError):
-            raise ValueError("Shared service response is not valid JSON") from None
+        result = parse_json(raw, error="Shared service response is not valid JSON")
         if not isinstance(result, dict):
             raise ValueError("Shared service response is not a JSON object")
         if response.status_code != 200:

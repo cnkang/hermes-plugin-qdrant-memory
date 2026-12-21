@@ -12,7 +12,7 @@ from email.utils import parsedate_to_datetime
 
 import httpx
 
-from qdrant_memory import embedding, owner_llm
+from qdrant_memory import http_response
 from qdrant_memory.embedding import validate_vectors
 from qdrant_memory.quality_metrics import latency_summary
 
@@ -21,8 +21,8 @@ def response_limit(kind):
     """Apply the Runtime client's body limit before this test transport reads."""
     # Read at request time so the transport never exceeds the production bound.
     return {
-        "chat": owner_llm._MAX_OWNER_RESPONSE_BYTES,
-        "embedding": embedding._MAX_EMBEDDING_RESPONSE_BYTES,
+        "chat": http_response.MAX_OWNER_RESPONSE_BYTES,
+        "embedding": http_response.MAX_EMBEDDING_RESPONSE_BYTES,
     }.get(kind)
 
 
@@ -277,16 +277,15 @@ class OpenRouterHTTP(httpx.BaseTransport):
         if limit is None:
             response.read()
             return response
-        encoding = response.headers.get("content-encoding", "identity")
-        body = bytearray()
         try:
-            if encoding.strip().lower() != "identity":
-                self.fail("invalid_response", response.status_code)
-            chunks = (response.content,) if response.is_stream_consumed else response.iter_raw()
-            for chunk in chunks:
-                if len(chunk) > limit - len(body):
-                    self.fail("invalid_response", response.status_code)
-                body.extend(chunk)
+            body = http_response.read_identity_bytes(
+                response,
+                max_bytes=limit,
+                encoding_error="OpenRouter response uses unsupported content encoding",
+                size_error="OpenRouter response exceeds the size limit",
+            )
+        except ValueError:
+            self.fail("invalid_response", response.status_code)
         finally:
             response.close()
         return httpx.Response(

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Keep HTTP identity encoding and body-size limits in one shared helper so
+  Runtime clients, the shared loopback hop, local model downloads and the
+  OpenRouter evaluation transport cannot drift. The loopback shared client now
+  rejects encoded responses before reading the body.
+
 ## 0.8.1 (candidate)
 
 - Resolve the optional Native extraction key through Hermes after checking the

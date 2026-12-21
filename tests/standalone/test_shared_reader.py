@@ -319,6 +319,7 @@ def test_client_rejects_an_oversized_response_body():
     class Stub:
         def __init__(self, chunks):
             self._chunks = chunks
+            self.headers = {}
 
         def iter_raw(self):
             yield from self._chunks
@@ -341,6 +342,7 @@ def test_client_parses_bytes_and_guards_the_error_envelope(monkeypatch):
 
         def __init__(self, body):
             self._body = body
+            self.headers = {}
 
         def iter_raw(self):
             yield self._body

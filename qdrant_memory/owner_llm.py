@@ -7,9 +7,9 @@ from types import SimpleNamespace
 import httpx
 
 from .config import validate_url
-from .http_response import read_identity_json
+from .http_response import MAX_OWNER_RESPONSE_BYTES, read_identity_json
 
-_MAX_OWNER_RESPONSE_BYTES = 4 * 1024 * 1024
+_MAX_OWNER_RESPONSE_BYTES = MAX_OWNER_RESPONSE_BYTES
 
 
 def _reject_non_json_number(value):
@@ -196,7 +196,13 @@ class OwnerLLM:
         ) as response:
             if response.status_code != 200:
                 raise OwnerProviderStatus(response.status_code)
-            return read_identity_json(response, max_bytes=_MAX_OWNER_RESPONSE_BYTES)
+            return read_identity_json(
+                response,
+                max_bytes=_MAX_OWNER_RESPONSE_BYTES,
+                encoding_error="Provider response uses unsupported content encoding",
+                size_error="Provider response exceeds the size limit",
+                json_error="Provider response is not valid JSON",
+            )
 
     def complete_structured(self, *, instructions, input, json_schema, **kwargs):
         """Return structured output to the existing Extractor validation pipeline."""

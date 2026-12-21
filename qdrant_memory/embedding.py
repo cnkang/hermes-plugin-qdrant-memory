@@ -4,9 +4,9 @@ import math
 from typing import Protocol
 
 from .config import embedding_config, fingerprint, secret, validate_url
-from .http_response import read_identity_json
+from .http_response import MAX_EMBEDDING_RESPONSE_BYTES, read_identity_json
 
-_MAX_EMBEDDING_RESPONSE_BYTES = 32 * 1024 * 1024
+_MAX_EMBEDDING_RESPONSE_BYTES = MAX_EMBEDDING_RESPONSE_BYTES
 
 
 class EmbeddingProvider(Protocol):
@@ -78,7 +78,13 @@ class HTTPEmbeddingProvider:
             follow_redirects=False,
         ) as response:
             response.raise_for_status()
-            data = read_identity_json(response, max_bytes=_MAX_EMBEDDING_RESPONSE_BYTES)
+            data = read_identity_json(
+                response,
+                max_bytes=_MAX_EMBEDDING_RESPONSE_BYTES,
+                encoding_error="Provider response uses unsupported content encoding",
+                size_error="Provider response exceeds the size limit",
+                json_error="Provider response is not valid JSON",
+            )
         if self.cfg["provider"] == "ollama":
             vectors = data["embeddings"]
         else:

@@ -35,10 +35,13 @@ Every pull request must pass the same gates CI enforces:
 ```bash
 .lint-env/bin/ruff check .
 .lint-env/bin/ruff format --check .
+python3 scripts/check_http_response_policy.py
 # canonical runner: from the Hermes checkout, see docs/development.md
 ```
 
 - Ruff lint and formatting.
+- The HTTP response policy check, which keeps identity encoding and body-size
+  limits in `qdrant_memory.http_response`.
 - The canonical Hermes test runner on Python 3.11 host contracts (CI runs the minimum
   supported release and the latest Hermes `main`. Locally one host is enough).
 - Pull requests require SonarCloud, Snyk Code and the required security-scan

@@ -52,6 +52,8 @@ jobs:
         run: .lint-env/bin/ruff check .
       - name: Check formatting
         run: .lint-env/bin/ruff format --check .
+      - name: Keep HTTP response policy in the shared helper
+        run: python3 scripts/check_http_response_policy.py
 
   lint-compatibility-probe:
     name: Optional lint compatibility probe
