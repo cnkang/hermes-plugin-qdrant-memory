@@ -20,7 +20,7 @@ from .private_paths import checked_absolute_path
 MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 MODEL_REPOSITORY = "Qdrant/paraphrase-multilingual-MiniLM-L12-v2-onnx-Q"
 MODEL_REVISION = "faf4aa4225822f3bc6376869cb1164e8e3feedd0"
-FASTEMBED_VERSION = "0.9.1"
+FASTEMBED_VERSION = "0.10.0"
 DIMENSIONS = 384
 MAX_TOKENS = 128
 # SHA-256 and exact byte length at MODEL_REVISION. No archives or remote code.

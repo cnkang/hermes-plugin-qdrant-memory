@@ -15,13 +15,14 @@ updates:
     cooldown:
       default-days: 7
     ignore:
-      # fastembed 0.9.x requires huggingface-hub <2; wait for upstream support.
+      # Keep huggingface-hub 1.x. fastembed 0.10 allows <3; Hub 2 is a separate compatibility change.
       - dependency-name: huggingface-hub
         update-types: [version-update:semver-major]
       # qdrant-client 1.x requires portalocker <4; wait for upstream support.
       - dependency-name: portalocker
         update-types: [version-update:semver-major]
-      # fastembed 0.9.1 requires loguru <0.8; wait for upstream support.
+      # Snapshot stays on loguru 0.7.3. fastembed 0.10.0 allows loguru<0.9;
+      # a 0.8 update is a separate hashed-lock change.
       - dependency-name: loguru
         update-types: [version-update:semver-minor, version-update:semver-major]
     groups:
