@@ -41,7 +41,8 @@ native coverage keeps its declared matrix because it is a Windows-native
 security lane.
 
 - `ci.yml` adds a required `Python compatibility (Python 3.15)` job that
-  installs the Runtime and test dependencies, verifies the interpreter and
+  installs the Runtime, test dependencies and the controlled
+  `qdrant-client==1.20.1` pin, verifies the interpreter and
   runs the full local behavior suite on Linux with the fixed supported Hermes
   source checkout used by other contract jobs.
 - `mcp-coverage` runs both MCP SDK 1.x and 2.x on Python 3.15 on Linux.

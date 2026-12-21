@@ -244,7 +244,8 @@ environments independently of the host revision under test. Each lane runs a
 digest-pinned Qdrant v1.15.5 service and requires REST/gRPC integration,
 including restart persistence. The platform contract jobs use the historical
 Hermes source fixture `4787e4d`. The Python 3.15 lane imports that fixture for
-Runtime API contracts; it does not qualify Hermes Native on Python 3.15.
+Runtime API contracts and installs the controlled `qdrant-client==1.20.1` pin
+used by the other behavior lanes. It does not qualify Hermes Native on Python 3.15.
 Ruff is pinned to 0.15.1 in CI and the local
 [pre-commit setup](development.md). Lint includes docstrings and import ordering.
 Actions use immutable SHA pins. Both Snyk jobs hold the organization token and
