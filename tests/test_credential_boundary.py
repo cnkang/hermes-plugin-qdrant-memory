@@ -52,6 +52,8 @@ def test_shared_client_transmits_only_screened_snapshot(monkeypatch):
     gate = Event()
 
     class FakeResponse:
+        headers = {}
+
         status_code = 200
 
         def iter_raw(self):

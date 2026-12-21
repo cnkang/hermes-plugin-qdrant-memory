@@ -29,7 +29,9 @@ the Ruff checks into their existing pre-commit hook instead.
 To apply fixes deliberately, run `.lint-env/bin/ruff check --fix .` and
 `.lint-env/bin/ruff format .`. Review the changes, then stage them again. Ruff
 checks Python errors, import ordering, Python 3.11 modernization and Google-style
-English docstrings. CI also checks formatting. All modules, classes, functions
+English docstrings. CI also checks formatting and
+`scripts/check_http_response_policy.py`, which keeps HTTP identity and body-size
+limits in `qdrant_memory.http_response`. All modules, classes, functions
 and methods have English docstrings. Comments explain durability, authorization
 and concurrency decisions where the reason is not obvious from the code.
 

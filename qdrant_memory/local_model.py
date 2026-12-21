@@ -14,6 +14,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from .http_response import aiter_identity_raw
 from .private_paths import checked_absolute_path
 
 MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
@@ -169,18 +170,23 @@ async def _download(client, path, name, expected):
                             raise LocalModelIntegrityError("Unexpected model redirect credentials")
                         continue
                     response.raise_for_status()
-                    if response.headers.get("content-encoding", "identity").lower() != "identity":
-                        raise LocalModelIntegrityError("Model download requires identity encoding")
-                    with path.open("xb") as stream:
-                        async for block in response.aiter_raw():
-                            received += len(block)
-                            if received > expected[1]:
-                                raise LocalModelIntegrityError(
-                                    "Model download exceeded its size limit"
-                                )
-                            stream.write(block)
-                        stream.flush()
-                        os.fsync(stream.fileno())
+                    try:
+                        chunks = aiter_identity_raw(
+                            response,
+                            encoding_error="Model download requires identity encoding",
+                        )
+                        with path.open("xb") as stream:
+                            async for block in chunks:
+                                received += len(block)
+                                if received > expected[1]:
+                                    raise LocalModelIntegrityError(
+                                        "Model download exceeded its size limit"
+                                    )
+                                stream.write(block)
+                            stream.flush()
+                            os.fsync(stream.fileno())
+                    except ValueError as exc:
+                        raise LocalModelIntegrityError(str(exc)) from None
                     break
     except TimeoutError as exc:
         raise LocalModelIntegrityError("Model download exceeded its time limit") from exc

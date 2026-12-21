@@ -8,6 +8,7 @@ from threading import BoundedSemaphore, Thread
 
 from .config import embedding_config
 from .embedding import validate_vectors
+from .http_response import require_identity
 from .models import Scope, point_id
 
 LOG = logging.getLogger(__name__)
@@ -54,8 +55,7 @@ def _request_uncompressed_qdrant(request):
 
 def _reject_encoded_qdrant(response):
     """Reject unsupported response encodings before HTTPX reads the body."""
-    if response.headers.get("Content-Encoding", "identity").strip().lower() != "identity":
-        raise ValueError("Qdrant response uses unsupported content encoding")
+    require_identity(response, error="Qdrant response uses unsupported content encoding")
 
 
 def _start_qdrant_version_probe(client):

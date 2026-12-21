@@ -16,12 +16,12 @@ from .credential_detector import (
     detach_arguments,
     reject_credential_content,
 )
+from .http_response import MAX_EVENT_RESPONSE_BYTES, aread_identity_json, require_identity
 from .mcp_server import create_tool_server
 from .shared_service import shared_schemas
 from .tools import validate_arguments
 
 REQUEST_TIMEOUT_SECONDS = 30
-MAX_EVENT_RESPONSE_BYTES = 8 * 1024 * 1024
 
 # In-process replay budget. Only a failure that returns inside the fast-failure
 # window is replayed here; a caller's durable outbox owns longer outages.
@@ -139,28 +139,18 @@ def _machine_failure(error_type, retryable, retry_after=None):
 
 def _require_identity(response):
     """Refuse encoded responses before the HTTP client or SDK reads them."""
-    if response.headers.get("content-encoding", "identity").strip().lower() != "identity":
-        raise ValueError("Unsupported Owner response encoding")
+    require_identity(response, error="Unsupported Owner response encoding")
 
 
 async def _response_body(response):
     """Read one bounded lifecycle receipt or rejection without decoding content."""
-    _require_identity(response)
-    body = bytearray()
-    if response.is_stream_consumed:  # Pre-buffered responses from custom transports.
-        if len(response.content) > MAX_EVENT_RESPONSE_BYTES:
-            raise ValueError("Owner response exceeds the size limit")
-        body = response.content
-    else:
-        async for chunk in response.aiter_raw():
-            if len(chunk) > MAX_EVENT_RESPONSE_BYTES - len(body):
-                raise ValueError("Owner response exceeds the size limit")
-            body.extend(chunk)
-    try:
-        return json.loads(body)
-    except (ValueError, RecursionError):
-        pass
-    raise ValueError("Invalid Owner response JSON")
+    return await aread_identity_json(
+        response,
+        max_bytes=MAX_EVENT_RESPONSE_BYTES,
+        encoding_error="Unsupported Owner response encoding",
+        size_error="Owner response exceeds the size limit",
+        json_error="Invalid Owner response JSON",
+    )
 
 
 def _parse_retry_after(value):
