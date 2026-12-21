@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Pin the optional CPU extra to FastEmbed 0.10.0. Pipeline identity includes
+  that backend version, so an existing CPU collection keeps its previous
+  fingerprint until it is re-embedded with the new pin.
 - Keep HTTP identity encoding and body-size limits in one shared helper so
   Runtime clients, the shared loopback hop, local model downloads and the
   OpenRouter evaluation transport cannot drift. The loopback shared client now

@@ -44,6 +44,7 @@ LANES = (
     ("soak", "smoke", None, "Install the harness dependencies"),
     ("soak", "cloud-smoke", None, "Install the harness dependencies"),
     ("soak", "soak", None, "Install the harness dependencies"),
+    ("ci", "python-compat", None, "Install Runtime and test dependencies"),
 )
 
 

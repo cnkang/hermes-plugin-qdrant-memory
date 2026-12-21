@@ -8,11 +8,11 @@ checks the same frozen snapshot used by the security job, including Dependabot
 PRs. Resolving `.[local]` alone does not validate that snapshot. All CPU lanes
 also run `pip check` after installing their test dependencies.
 
-FastEmbed 0.9.1 includes upstream support for Pillow 13, which contains fixes for
-advisories in Pillow 12.3.0. The optional CPU snapshot pins the official 0.9.1
+FastEmbed 0.10.0 keeps upstream support for Pillow 13, which contains fixes for
+advisories in Pillow 12.3.0. The optional CPU snapshot pins the official 0.10.0
 wheel hashes. CI installs that package directly, requires Pillow 13.0.0, and
 runs `pip check`. No local metadata patch or compatibility wheel is needed.
-The provider accepts exactly FastEmbed 0.9.1, and its pipeline identity includes
+The provider accepts exactly FastEmbed 0.10.0, and its pipeline identity includes
 that pinned backend version.
 
 All three CPU CI lanes run the provider contracts and real offline CPU model
