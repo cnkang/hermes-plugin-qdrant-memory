@@ -22,6 +22,8 @@ def test_quality_lock_covers_runtime_remote_and_installer_requirements():
         assert re.search(r"--hash=sha256:[0-9a-f]{64}\b", block), match[1]
         locked[canonicalize_name(match[1])] = match[2]
     inputs = (root / "requirements-quality.in").read_text(encoding="utf-8").splitlines()
+    # The model snapshot must retain the applicable transitive Runtime pins too.
+    inputs += (root / "requirements.txt").read_text(encoding="utf-8").splitlines()
     requirements = (
         project["project"]["dependencies"]
         + project["project"]["optional-dependencies"]["remote"]
