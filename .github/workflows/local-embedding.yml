@@ -75,9 +75,9 @@ jobs:
           ".[mcp,local]" "Pillow==13.0.0" "pytest>=8,<10"
       - name: Verify installed dependency compatibility
         run: python -m pip check
-      - name: Require official FastEmbed 0.9.1 and Pillow 13
+      - name: Require official FastEmbed 0.10.0 and Pillow 13
         # Keep this separate: PowerShell must not mask a failed pip check above.
-        run: python -c "from importlib.metadata import version; assert version('pillow') == '13.0.0'; assert version('fastembed') == '0.9.1'"
+        run: python -c "from importlib.metadata import version; assert version('pillow') == '13.0.0'; assert version('fastembed') == '0.10.0'"
       - name: Require provider choice, immutable model and setup contracts
         run: >-
           python -m pytest -q tests/test_local_embedding.py tests/test_local_model.py
@@ -125,9 +125,9 @@ jobs:
           ".[mcp,local]" "Pillow==13.0.0" "pytest>=8,<10"
       - name: Verify installed dependency compatibility
         run: python -m pip check
-      - name: Require official FastEmbed 0.9.1 and Pillow 13
+      - name: Require official FastEmbed 0.10.0 and Pillow 13
         # Keep this separate: PowerShell must not mask a failed pip check above.
-        run: python -c "from importlib.metadata import version; assert version('pillow') == '13.0.0'; assert version('fastembed') == '0.9.1'"
+        run: python -c "from importlib.metadata import version; assert version('pillow') == '13.0.0'; assert version('fastembed') == '0.10.0'"
       - name: Require provider choice, immutable model and setup contracts
         run: >-
           python -m pytest -q tests/test_local_embedding.py tests/test_local_model.py

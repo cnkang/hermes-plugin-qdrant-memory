@@ -8,11 +8,11 @@ hpack==4.2.0
 httpcore==1.0.9
 httpx==0.29.0
 hyperframe==6.1.0
-idna==3.21
+idna==3.22
 numpy==2.4.6 ; python_full_version < '3.12'
 numpy==2.5.3 ; python_full_version >= '3.12'
 portalocker==3.2.0
-protobuf==7.36.2
+protobuf==7.37.0
 pydantic==2.14.4
 pydantic-core==2.50.5
 pywin32==312 ; sys_platform == 'win32'
