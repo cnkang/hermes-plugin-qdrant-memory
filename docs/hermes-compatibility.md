@@ -44,8 +44,8 @@ The catalog entry at the reviewed main commit pins Qdrant Memory to
 | `backup_paths` | Worth adding | Default storage is inside `HERMES_HOME`. A custom embedded path outside that directory is omitted from host backups. |
 | `on_profile_created` | Requires upstream changes | The hook runs after publication and does not distinguish a fresh profile from a clone. Cloning can copy memory data and remote destinations. |
 | `on_profile_renamed` | Requires upstream changes | Renaming changes the absolute embedded path and therefore the ledger namespace. Import and restore have no equivalent hook, so a complete fix must cover all relocation paths. |
-| `read_config_fields` | Fully supported | The new dashboard panel returns declared non-secret settings and credential-presence markers. |
-| `write_config_fields` | Fully supported | The new dashboard panel validates partial updates before an atomic write. |
+| `read_config_fields` | Worth adding; depends on PR #247 | Inherits the default in PR #246. [PR #247](https://github.com/cnkang/hermes-plugin-qdrant-memory/pull/247) adds the dashboard panel, which returns declared non-secret settings and credential-presence markers. |
+| `write_config_fields` | Worth adding; depends on PR #247 | Inherits the default in PR #246. [PR #247](https://github.com/cnkang/hermes-plugin-qdrant-memory/pull/247) adds validated partial updates before an atomic write. |
 
 The plugin has no separate use for host-specific hooks beyond this interface.
 Remote Qdrant storage itself cannot be backed up through `backup_paths()`;
@@ -73,6 +73,16 @@ external prefetch times out. The plugin reads the deadline from the known
 Hermes prefetch thread when available and discards late results. If Hermes
 replaces oversized output with a preview, the plugin returns count zero, which
 Hermes displays as a generic indicator.
+
+With `plugins.isolation: host`, the provider runs in a separate process and cannot
+see the Hermes prefetch frame. In that mode the plugin does not receive the host
+timeout or spill limit, so a late result can retain an indicator and a preview
+can report an exact count. Passing these limits through the host interface would
+remove this limitation.
+
+The plugin publishes an indicator only if the recall generation and delivery
+fence are still valid. Reading the indicator also rechecks Native Owner read
+permission.
 
 `recall_status()` has no session argument. The plugin therefore retains only the
 latest started foreground call and suppresses that indicator if it belongs to a
@@ -152,18 +162,22 @@ be an explicit, transactional migration that preserves deletion fences and
 quarantine, refuses conflicting destination namespaces, and never migrates remote
 data or reassigns permissions automatically.
 
+See [profile lifecycle](profile-lifecycle.md) for the relocation, cloning, and
+recovery details.
+
 ## Configuration surfaces
 
 Directory installations expose root `config_schema.py`; wheel installations
 expose `qdrant_memory/config_schema.py`. Hermes loads either file by path to find
-`CONFIG_SCHEMA`. The declared panel uses `storage=STORAGE_PROVIDER`, so it reads
-and writes the plugin's nested configuration.
+`CONFIG_SCHEMA`. The declared panel proposed in
+[PR #247](https://github.com/cnkang/hermes-plugin-qdrant-memory/pull/247) uses
+`storage=STORAGE_PROVIDER`, so it reads and writes the plugin's nested configuration.
 
 The older Desktop/Dashboard setup surface uses `get_config_schema()` and
 `save_config()`. Its reader looks for flat keys in the nested JSON and can
 therefore show defaults instead of stored values. `hermes memory setup` also
 starts from Hermes configuration rather than the plugin's nested file.
-The declared panel reads the nested configuration and avoids both problems.
+The declared panel in PR #247 reads the nested configuration and avoids both problems.
 
 Managed setup creates only a new private embedded profile and refuses to adopt an
 existing one. The maintenance CLI uses the same Runtime and writer lease.
