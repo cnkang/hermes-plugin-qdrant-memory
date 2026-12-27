@@ -1,0 +1,129 @@
+{
+  "commit": "ac38e4b255ab0bc848ddadb9c34c90b02c5bb91b",
+  "module": "/tmp/mission/wt/prefetch-performance/qdrant_memory/__init__.py",
+  "evidence": "Real provider and embedded Qdrant; deterministic embeddings with simulated delay.",
+  "delay_ms": 10,
+  "superseded_jobs": 10,
+  "runs": [
+    {
+      "drain_ms": 1330.5120509999142,
+      "query_embeddings": 7,
+      "qdrant_queries": 5,
+      "queries": [
+        "cats active",
+        "cats durable first",
+        "cats durable first",
+        "cats durable second",
+        "cats durable second",
+        "cats latest",
+        "dogs other session"
+      ],
+      "first_cache": "- cats durable second\n- cats durable first",
+      "second_cache": "- cats durable second\n- cats durable first",
+      "events": {
+        "COMMITTED": 2
+      },
+      "sequential_identical": {
+        "turns": 5,
+        "query_embeddings": 5,
+        "ms": 485.24939499998254
+      }
+    },
+    {
+      "drain_ms": 1269.527104999952,
+      "query_embeddings": 7,
+      "qdrant_queries": 5,
+      "queries": [
+        "cats active",
+        "cats durable first",
+        "cats durable first",
+        "cats durable second",
+        "cats durable second",
+        "cats latest",
+        "dogs other session"
+      ],
+      "first_cache": "- cats durable second\n- cats durable first",
+      "second_cache": "- cats durable second\n- cats durable first",
+      "events": {
+        "COMMITTED": 2
+      },
+      "sequential_identical": {
+        "turns": 5,
+        "query_embeddings": 5,
+        "ms": 279.4175640001413
+      }
+    },
+    {
+      "drain_ms": 688.4316329999365,
+      "query_embeddings": 7,
+      "qdrant_queries": 5,
+      "queries": [
+        "cats active",
+        "cats durable first",
+        "cats durable first",
+        "cats durable second",
+        "cats durable second",
+        "cats latest",
+        "dogs other session"
+      ],
+      "first_cache": "- cats durable second\n- cats durable first",
+      "second_cache": "- cats durable second\n- cats durable first",
+      "events": {
+        "COMMITTED": 2
+      },
+      "sequential_identical": {
+        "turns": 5,
+        "query_embeddings": 5,
+        "ms": 298.36493200014047
+      }
+    },
+    {
+      "drain_ms": 1023.7953250000373,
+      "query_embeddings": 7,
+      "qdrant_queries": 5,
+      "queries": [
+        "cats active",
+        "cats durable first",
+        "cats durable first",
+        "cats durable second",
+        "cats durable second",
+        "cats latest",
+        "dogs other session"
+      ],
+      "first_cache": "- cats durable second\n- cats durable first",
+      "second_cache": "- cats durable second\n- cats durable first",
+      "events": {
+        "COMMITTED": 2
+      },
+      "sequential_identical": {
+        "turns": 5,
+        "query_embeddings": 5,
+        "ms": 442.1469070000512
+      }
+    },
+    {
+      "drain_ms": 4988.054847000058,
+      "query_embeddings": 7,
+      "qdrant_queries": 5,
+      "queries": [
+        "cats active",
+        "cats durable first",
+        "cats durable first",
+        "cats durable second",
+        "cats durable second",
+        "cats latest",
+        "dogs other session"
+      ],
+      "first_cache": "- cats durable second\n- cats durable first",
+      "second_cache": "- cats durable second\n- cats durable first",
+      "events": {
+        "COMMITTED": 2
+      },
+      "sequential_identical": {
+        "turns": 5,
+        "query_embeddings": 5,
+        "ms": 267.5272699998459
+      }
+    }
+  ]
+}
