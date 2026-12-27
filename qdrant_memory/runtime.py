@@ -396,9 +396,15 @@ class Runtime:
             event = None
             if action == "DELETE" or value.get("source") in ("owner_lifecycle", "builtin_memory"):
                 event = self.ledger.capture_event_for_operation(row["idempotency_key"])
-            if event is None and action == "UPSERT" and self._unattributed_owner_write(row, value):
+            unattributed_write = (
+                event is None and action == "UPSERT" and self._unattributed_owner_write(row, value)
+            )
+            unattributed_delete = (
+                event is None and action == "DELETE" and self._unattributed_legacy_delete(row)
+            )
+            if unattributed_write or unattributed_delete:
                 current = self.store.read_payload(row["point_id"])
-                if current == value:
+                if unattributed_write and current == value:
                     self.ledger.finish("operations", row["idempotency_key"])
                     self._drop_operation_scope(row["idempotency_key"])
                     continue
@@ -459,6 +465,24 @@ class Runtime:
         if self.ledger.operation_is_explicit(key):
             return False
         return not self.ledger.legacy_explicit_shared_operation(key)
+
+    def _unattributed_legacy_delete(self, row):
+        """Hold a legacy deletion of an Owner record when its authority is unknown."""
+        key = row["idempotency_key"]
+        if not self.ledger.operation_is_legacy(key):
+            return False
+        if self.ledger.operation_is_explicit(key) or self.ledger.legacy_explicit_shared_operation(
+            key
+        ):
+            return False
+        current = self.store.read_payload(row["point_id"])
+        return bool(
+            current
+            and (
+                current.get("shared_protocol") is not None
+                or current.get("source") == "owner_lifecycle"
+            )
+        )
 
     def _partial_mirror_replacement(self, event, row):
         """Return whether a revoked mirror replacement already removed its previous record."""
