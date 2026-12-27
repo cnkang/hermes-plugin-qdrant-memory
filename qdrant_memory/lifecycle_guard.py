@@ -62,6 +62,15 @@ def transcript_time(ledger, session_id, event_time):
     return start if left < right else event_time
 
 
+def event_transcript_time(ledger, event):
+    """Resolve and cache one supplementary event's transcript boundary."""
+    if "transcript_start" not in event:
+        event["transcript_start"] = transcript_time(
+            ledger, event.get("session_id"), event.get("created_at")
+        )
+    return event["transcript_start"]
+
+
 def replacement_metadata(old, identifier, kind, relation):
     """Preserve record-level metadata while discarding annotations of the old value."""
     previous = old.get("metadata") or {}

@@ -10,10 +10,10 @@ from .dedupe import decide, decide_explicit
 from .event_quarantine import EventQuarantined, ExtractionStageError, extraction_reason
 from .lifecycle_guard import (
     AUTOMATIC,
+    event_transcript_time,
     newer,
     replacement_metadata,
     supplementary,
-    transcript_time,
 )
 from .models import (
     PayloadLimitError,
@@ -47,6 +47,10 @@ _NEEDS_POINT = object()
 
 class CaptureRevoked(PermissionError):
     """Signal that an automatic capture no longer has an active grant."""
+
+
+class CaptureReconciliationRequired(PendingWriteConflict):
+    """Retain an Owner capture operation that requires operator reconciliation."""
 
 
 class WorkDeferred(RuntimeError):
@@ -219,12 +223,18 @@ class Runtime:
         if action != "DELETE":
             self.ledger.require_credential_free(value)
             value = enforce_limits(value, self.cfg["limits"])
-        key = self.ledger.enqueue_operation(
-            identifier, action, value, source_id, source_version, generation
+        preparing = getattr(self, "_preparing_event", None)
+        explicit = preparing is None and (
+            action == "DELETE" or value.get("source") in ("owner_lifecycle", "builtin_memory")
         )
-        preparing = getattr(self, "_preparing_capture", None)
+        binding = {}
         if preparing:
-            self.ledger.bind_capture_operation(key, preparing)
+            binding["event_id"] = preparing
+        elif explicit:
+            binding["explicit"] = True
+        key = self.ledger.enqueue_operation(
+            identifier, action, value, source_id, source_version, generation, **binding
+        )
         self._note_operation_scope(key, value, scope)
         return key
 
@@ -271,6 +281,7 @@ class Runtime:
     def _fenced_upsert_group(self, group):
         """Drop and supersede operations that a later delete already fenced."""
         active_group = []
+        transcript_times = {}
         for row in group:
             value = json.loads(row["payload_json"])
             scope = Scope(value["user_id"], value.get("agent_id"))
@@ -291,12 +302,24 @@ class Runtime:
             current = None
             applied = False
             if automatic_event is not None:
+                if supplementary(automatic_event):
+                    cache_key = (
+                        automatic_event.get("session_id"),
+                        automatic_event.get("created_at"),
+                    )
+                    if "transcript_start" not in automatic_event:
+                        if cache_key not in transcript_times:
+                            transcript_times[cache_key] = event_transcript_time(
+                                self.ledger, automatic_event
+                            )
+                        automatic_event["transcript_start"] = transcript_times[cache_key]
+                        event_key = self.ledger.bound_event_id(row["idempotency_key"])
+                        if event_key:
+                            self.ledger.prepare_event(event_key, automatic_event)
                 current = self.store.read_payload(row["point_id"])
                 applied = current == value
                 if supplementary(automatic_event) and not applied:
-                    admitted_at = transcript_time(
-                        self.ledger, automatic_event.get("session_id"), admitted_at
-                    )
+                    admitted_at = event_transcript_time(self.ledger, automatic_event)
             fenced = self.ledger.is_delete_fenced(
                 row["point_id"],
                 scope,
@@ -367,24 +390,103 @@ class Runtime:
         if self.capture_authorizer is None:
             return group
         active = []
+        reconciliation = []
         for row in group:
             value = json.loads(row["payload_json"])
             event = None
             if action == "DELETE" or value.get("source") in ("owner_lifecycle", "builtin_memory"):
                 event = self.ledger.capture_event_for_operation(row["idempotency_key"])
+            if event is None and action == "UPSERT" and self._unattributed_owner_write(row, value):
+                current = self.store.read_payload(row["point_id"])
+                if current == value:
+                    self.ledger.finish("operations", row["idempotency_key"])
+                    self._drop_operation_scope(row["idempotency_key"])
+                    continue
+                error = CaptureReconciliationRequired(
+                    "Owner capture has no authorizing event; operator reconciliation required"
+                )
+                self.ledger.failure("operations", row["idempotency_key"], error, terminal=True)
+                self._drop_operation_scope(row["idempotency_key"])
+                reconciliation.append(error)
+                continue
             if event is not None and self._capture_denied(event):
                 current = self.store.read_payload(row["point_id"])
                 # Acknowledge an already applied write without performing another mutation.
                 already_applied = action == "UPSERT" and current == value
+                if (
+                    action == "DELETE"
+                    and event.get("kind") == "builtin"
+                    and event.get("action") == "replace"
+                    and current is None
+                ):
+                    # The old mirror is already absent. Preserve this fact so the
+                    # replacement half is retained for reconciliation if necessary.
+                    already_applied = True
                 if already_applied:
                     self.ledger.finish("operations", row["idempotency_key"])
+                elif action == "UPSERT" and self._partial_mirror_replacement(event, row):
+                    error = CaptureReconciliationRequired(
+                        "Capture grant revoked after removing the previous mirror; "
+                        "operator reconciliation required"
+                    )
+                    self.ledger.failure("operations", row["idempotency_key"], error, terminal=True)
+                    self.ledger.increment("capture_partial_replacement_revoked")
+                    reconciliation.append(error)
                 else:
                     self.ledger.finish("operations", row["idempotency_key"], "SUPERSEDED")
                     self.ledger.increment("capture_grant_revoked")
                 self._drop_operation_scope(row["idempotency_key"])
             else:
                 active.append(row)
+        self._capture_reconciliation = getattr(self, "_capture_reconciliation", [])
+        self._capture_reconciliation.extend(reconciliation)
         return active
+
+    def _unattributed_owner_write(self, row, value):
+        """Identify an Owner capture write that cannot be tied to its authorizing event."""
+        if row.get("source_id") not in (CREATE, REPLACE):
+            return False
+        metadata = value.get("metadata") or {}
+        owner_write = value.get("source") == "owner_lifecycle" or (
+            value.get("source") == "builtin_memory"
+            and value.get("shared_protocol") is not None
+            and isinstance(metadata, dict)
+            and metadata.get("write_origin") == "on_memory_write"
+        )
+        if not owner_write:
+            return False
+        key = row["idempotency_key"]
+        if self.ledger.operation_is_explicit(key):
+            return False
+        return not self.ledger.legacy_explicit_shared_operation(key)
+
+    def _partial_mirror_replacement(self, event, row):
+        """Return whether a revoked mirror replacement already removed its previous record."""
+        if event.get("kind") != "builtin" or event.get("action") != "replace":
+            return False
+        previous_hash = (event.get("metadata") or {}).get("previous_content_hash")
+        if not previous_hash:
+            previous_content = (event.get("metadata") or {}).get("previous_content")
+            if previous_content is not None:
+                previous_hash = content_hash(previous_content)
+        if not previous_hash:
+            return False
+        scope = Scope(**event["scope"])
+        previous_id = point_id(scope, "builtin_memory", [event["target"], previous_hash])
+        if previous_id == row["point_id"]:
+            return False
+        keys = event.get("operation_keys") or []
+        for key in keys:
+            previous = self.ledger.row("operations", key)
+            if previous and previous["action"] == "DELETE" and previous["point_id"] == previous_id:
+                if previous["status"] == "COMMITTED":
+                    return True
+                if previous["status"] == "SUPERSEDED":
+                    return self.store.read_payload(previous_id) is None
+                return False
+        # An unlinked event may have lost its in-memory operation list after a crash.
+        # If the previous mirror is absent, retain the replacement for reconciliation.
+        return self.store.read_payload(previous_id) is None
 
     def _commit_action(self, action, group):
         """Retry one homogeneous action group and acknowledge it after confirmation."""
@@ -402,6 +504,7 @@ class Runtime:
             if not group:
                 return
         active = list(group)
+        self._capture_reconciliation = []
 
         def apply_authorized():
             """Recheck capture grants immediately before each write attempt."""
@@ -424,6 +527,10 @@ class Runtime:
             # Qdrant wait=True must succeed before replayable ledger work is acknowledged.
             self.ledger.finish("operations", row["idempotency_key"])
             self._drop_operation_scope(row["idempotency_key"])
+        reconciliation = self._capture_reconciliation
+        self._capture_reconciliation = []
+        if reconciliation:
+            raise reconciliation[0]
 
     def recover(self):
         """Replay work independently so one failure does not block the backlog."""
@@ -504,13 +611,11 @@ class Runtime:
                 if "operation_keys" not in event:
                     try:
                         self._require_capture(event)
-                        self._preparing_capture = (
-                            key if event.get("source") == "owner_lifecycle" else None
-                        )
+                        self._preparing_event = key
                         try:
                             keys = self._prepare(event)
                         finally:
-                            self._preparing_capture = None
+                            self._preparing_event = None
                     except CaptureRevoked:
                         self._cancel_revoked_event(key, event)
                         return
@@ -575,6 +680,10 @@ class Runtime:
         if "candidates" not in event:
             self._extract_candidates(event)
         self._require_capture(event)
+        if supplementary(event) and "transcript_start" not in event:
+            event_transcript_time(self.ledger, event)
+            # Persist before creating operations so recovery uses the same boundary.
+            self.ledger.prepare_event(event["event_id"], event)
         return self._prepare_candidates(event, scope)
 
     def _extract_candidates(self, event):
@@ -676,7 +785,7 @@ class Runtime:
         identifier = identifier or point_id(scope, self._candidate_source(event), candidate_hash)
         fence_time = event.get("created_at")
         if supplementary(event):
-            fence_time = transcript_time(self.ledger, event.get("session_id"), fence_time)
+            fence_time = event_transcript_time(self.ledger, event)
         if self.ledger.is_delete_fenced(identifier, scope, fence_time, candidate_hash):
             self._count_decision(action)
             return None
@@ -728,7 +837,7 @@ class Runtime:
         if supplementary(event):
             # An aggregate transcript may repeat an earlier correction. Preserve
             # records that changed after this session began, including explicit edits.
-            start = transcript_time(self.ledger, event.get("session_id"), event_time)
+            start = event_transcript_time(self.ledger, event)
             return start is None or newer(current, start)
         return False
 

@@ -86,6 +86,8 @@ class Ledger:
                     last_error TEXT, created_at TEXT, committed_at TEXT, collection TEXT NOT NULL);
                 CREATE INDEX IF NOT EXISTS events_by_collection_status
                     ON events(collection,status);
+                CREATE INDEX IF NOT EXISTS events_by_collection_session
+                    ON events(collection,session_id);
                 CREATE INDEX IF NOT EXISTS operations_by_collection_status
                     ON operations(collection,status);
                 CREATE INDEX IF NOT EXISTS operations_by_point_status
@@ -133,6 +135,7 @@ class Ledger:
                 "ON events(collection,owner_authority,status)"
             )
             self._backfill_event_authority()
+            self._backfill_operation_events()
             self._resumable_operation_keys = self._load_resumable_operation_keys()
             with self.lock, self.db:
                 self._scrub_terminal_payloads()
@@ -179,6 +182,73 @@ class Ledger:
             self.db.execute(
                 "INSERT OR REPLACE INTO ledger_backfills(name,collection,completed_at) VALUES(?,?,?)",
                 (_OWNER_AUTHORITY_BACKFILL, self.collection, now()),
+            )
+
+    def _backfill_operation_events(self):
+        """Link pre-upgrade pending operations and identify legacy session histories."""
+        name = "operation_events_v1"
+        with self.lock, self.db:
+            if self.db.execute(
+                "SELECT 1 FROM ledger_backfills WHERE name=? AND collection=?",
+                (name, self.collection),
+            ).fetchone():
+                return
+            rows = self.db.execute(
+                """SELECT event_id,payload_json FROM events
+                WHERE collection=? AND status IN ('PENDING','FAILED')""",
+                (self.collection,),
+            ).fetchall()
+            for row in rows:
+                try:
+                    event = json.loads(row["payload_json"])
+                except (TypeError, ValueError):
+                    continue
+                if not isinstance(event, dict):
+                    continue
+                keys = event.get("operation_keys")
+                if not isinstance(keys, list):
+                    continue
+                for key in keys:
+                    if not isinstance(key, str):
+                        continue
+                    self.db.execute(
+                        """INSERT OR IGNORE INTO ledger_meta(collection,key,value)
+                        SELECT ?,?,? WHERE EXISTS (
+                            SELECT 1 FROM operations WHERE collection=? AND idempotency_key=?
+                            AND status IN ('PENDING','FAILED'))""",
+                        (
+                            self.collection,
+                            "capture_operation:" + key,
+                            row["event_id"],
+                            self.collection,
+                            key,
+                        ),
+                    )
+            # Retain only identifiers of unbound legacy operations. Later lookups
+            # can then avoid scanning event history for newly created operations.
+            self.db.execute(
+                """INSERT OR IGNORE INTO ledger_meta(collection,key,value)
+                SELECT collection,'legacy_operation:' || idempotency_key,'1'
+                FROM operations o WHERE collection=? AND status IN ('PENDING','FAILED')
+                AND NOT EXISTS (
+                    SELECT 1 FROM ledger_meta m WHERE m.collection=o.collection
+                    AND m.key='capture_operation:' || o.idempotency_key)""",
+                (self.collection,),
+            )
+            # Previous versions did not retain continuation links. Existing
+            # sessions therefore have unknown lineage until an explicit reset.
+            self.db.execute(
+                """INSERT OR IGNORE INTO ledger_meta(collection,key,value)
+                SELECT ?, 'session_lineage:' || session_id, 'null' FROM (
+                    SELECT session_id FROM events WHERE collection=? AND session_id IS NOT NULL
+                    UNION
+                    SELECT session_id FROM session_provenance WHERE collection=?
+                ) WHERE session_id != ''""",
+                (self.collection, self.collection, self.collection),
+            )
+            self.db.execute(
+                "INSERT INTO ledger_backfills(name,collection,completed_at) VALUES(?,?,?)",
+                (name, self.collection, now()),
             )
 
     def clear_destination(self):
@@ -306,6 +376,10 @@ class Ledger:
                     "DELETE FROM unattributed_sessions WHERE session_id=? AND collection=?",
                     (session_id, self.collection),
                 )
+            self.db.execute(
+                "DELETE FROM ledger_meta WHERE collection=? AND key=?",
+                (self.collection, "session_lineage:" + session_id),
+            )
             return self._save_session_provenance(
                 session_id,
                 {"authors": {user_id}, "explicit_author": False, "history_known": True},
@@ -334,6 +408,18 @@ class Ledger:
                     "INSERT OR IGNORE INTO unattributed_sessions VALUES(?,?)",
                     (session_id, self.collection),
                 )
+            lineage_key = "session_lineage:" + session_id
+            previous = self.db.execute(
+                "SELECT value FROM ledger_meta WHERE collection=? AND key=?",
+                (self.collection, lineage_key),
+            ).fetchone()
+            parents = json.loads(previous["value"]) if previous else []
+            if parents is not None and parent not in parents:
+                parents.append(parent)
+            self.db.execute(
+                "INSERT OR REPLACE INTO ledger_meta(collection,key,value) VALUES(?,?,?)",
+                (self.collection, lineage_key, json.dumps(parents)),
+            )
             return self._save_session_provenance(session_id, value)
 
     def backlog_counts(self, authority):
@@ -393,7 +479,16 @@ class Ledger:
         return key
 
     def enqueue_operation(
-        self, identifier, action, value, source_id="", source_version="", generation=""
+        self,
+        identifier,
+        action,
+        value,
+        source_id="",
+        source_version="",
+        generation="",
+        *,
+        event_id=None,
+        explicit=False,
     ):
         # Timestamps are part of migration metadata updates; runtime replay uses
         # the same prepared operation persisted before the remote mutation.
@@ -424,6 +519,21 @@ class Ledger:
                     self.collection,
                 ),
             )
+            # The operation and its provenance must survive or disappear together.
+            if event_id is not None or explicit:
+                pending = self.db.execute(
+                    "SELECT status FROM operations WHERE idempotency_key=? AND collection=?",
+                    (key, self.collection),
+                ).fetchone()
+                if pending and pending["status"] == "PENDING":
+                    self.db.execute(
+                        "INSERT OR IGNORE INTO ledger_meta(collection,key,value) VALUES(?,?,?)",
+                        (
+                            self.collection,
+                            "capture_operation:" + key,
+                            event_id if event_id is not None else "",
+                        ),
+                    )
         return key
 
     @staticmethod
@@ -493,30 +603,77 @@ class Ledger:
                     cursor.close()
 
     def session_start(self, session_id):
-        """Return the earliest retained admission time when a session has prior history."""
+        """Return the earliest admission time across a session and its continuations."""
         if not session_id:
             return None
-        with self.lock:
-            rows = self.db.execute(
-                """SELECT created_at FROM events
-                WHERE collection=? AND session_id=? AND created_at IS NOT NULL""",
-                (self.collection, session_id),
-            ).fetchall()
-        if len(rows) < 2:
-            return None
         earliest = None
-        for row in rows:
-            try:
-                value = datetime.fromisoformat(timestamp(row["created_at"]).replace("Z", "+00:00"))
-            except (TypeError, ValueError, OverflowError):
-                continue
-            if earliest is None or value < earliest:
-                earliest = value
+        count = 0
+        seen = set()
+        pending = [session_id]
+        with self.lock:
+            while pending:
+                current = pending.pop()
+                if current in seen:
+                    continue
+                seen.add(current)
+                lineage = self.db.execute(
+                    "SELECT value FROM ledger_meta WHERE collection=? AND key=?",
+                    (self.collection, "session_lineage:" + current),
+                ).fetchone()
+                if lineage:
+                    try:
+                        parents = json.loads(lineage["value"])
+                    except (TypeError, ValueError):
+                        return None
+                    if not isinstance(parents, list) or not all(
+                        isinstance(parent, str) for parent in parents
+                    ):
+                        return None
+                    pending.extend(parents)
+                rows = self.db.execute(
+                    """SELECT created_at FROM events
+                    WHERE collection=? AND session_id=? AND created_at IS NOT NULL""",
+                    (self.collection, current),
+                ).fetchall()
+                count += len(rows)
+                for row in rows:
+                    try:
+                        value = datetime.fromisoformat(
+                            timestamp(row["created_at"]).replace("Z", "+00:00")
+                        )
+                    except (TypeError, ValueError, OverflowError):
+                        continue
+                    if earliest is None or value < earliest:
+                        earliest = value
+        if count < 2:
+            return None
         return timestamp(earliest.isoformat()) if earliest is not None else None
 
     def event_for_operation(self, operation_key):
         """Find the unfinished event that prepared an operation."""
         with self.lock:
+            binding = self.db.execute(
+                "SELECT value FROM ledger_meta WHERE collection=? AND key=?",
+                (self.collection, "capture_operation:" + operation_key),
+            ).fetchone()
+            if binding:
+                if not binding["value"]:
+                    return None
+                row = self.row("events", binding["value"])
+                if row and row["collection"] == self.collection:
+                    if row["status"] in {"PENDING", "FAILED"}:
+                        event = json.loads(row["payload_json"])
+                        event.setdefault("created_at", row["created_at"])
+                        return event
+                return None
+            legacy = self.db.execute(
+                "SELECT 1 FROM ledger_meta WHERE collection=? AND key=?",
+                (self.collection, "legacy_operation:" + operation_key),
+            ).fetchone()
+            if not legacy:
+                return None
+            # Only operations retained from before the binding upgrade need
+            # the historical scan. A legacy event may have linked them later.
             rows = self.db.execute(
                 """SELECT event_id,payload_json,created_at FROM events
                 WHERE collection=? AND status IN ('PENDING','FAILED')
@@ -530,27 +687,57 @@ class Ledger:
                 return event
         return None
 
-    def bind_capture_operation(self, operation_key, event_id):
-        """Durably associate an Owner capture operation with its authorizing event."""
-        with self.lock, self.db:
-            self.db.execute(
-                "INSERT OR REPLACE INTO ledger_meta(collection,key,value) VALUES(?,?,?)",
-                (self.collection, "capture_operation:" + operation_key, event_id),
-            )
-
-    def capture_event_for_operation(self, operation_key):
-        """Resolve an Owner capture operation, including a crash before event linking."""
+    def bound_event_id(self, operation_key):
+        """Return the indexed event identifier for an operation, if recorded."""
         with self.lock:
             row = self.db.execute(
                 "SELECT value FROM ledger_meta WHERE collection=? AND key=?",
                 (self.collection, "capture_operation:" + operation_key),
             ).fetchone()
-            if row:
-                event_row = self.row("events", row["value"])
-                if event_row and event_row["status"] in {"PENDING", "FAILED"}:
-                    event = json.loads(event_row["payload_json"])
-                    if event.get("source") == "owner_lifecycle":
-                        return event
+        return row["value"] if row and row["value"] else None
+
+    def operation_is_explicit(self, operation_key):
+        """Return whether an operation was recorded as an explicit or maintenance write."""
+        with self.lock:
+            row = self.db.execute(
+                "SELECT value FROM ledger_meta WHERE collection=? AND key=?",
+                (self.collection, "capture_operation:" + operation_key),
+            ).fetchone()
+        return bool(row and row["value"] == "")
+
+    def legacy_explicit_shared_operation(self, operation_key):
+        """Recognize a pre-upgrade explicit shared request from its durable receipt."""
+        with self.lock:
+            exists = self.db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='shared_requests_v1'"
+            ).fetchone()
+            if not exists:
+                return False
+            operation = self.row("operations", operation_key)
+            if not operation:
+                return False
+            rows = self.db.execute(
+                "SELECT plan FROM shared_requests_v1 WHERE collection=? AND done=0",
+                (self.collection,),
+            ).fetchall()
+        for row in rows:
+            plan = json.loads(row["plan"])
+            if not isinstance(plan, dict):
+                continue
+            identity = [
+                self.collection,
+                plan.get("identifier"),
+                plan.get("action"),
+                plan.get("value"),
+                plan.get("source_id", ""),
+                plan.get("source_version", ""),
+            ]
+            if digest(identity) == operation_key:
+                return True
+        return False
+
+    def capture_event_for_operation(self, operation_key):
+        """Resolve an Owner capture operation, including a crash before event linking."""
         event = self.event_for_operation(operation_key)
         return event if event and event.get("source") == "owner_lifecycle" else None
 
@@ -766,8 +953,12 @@ class Ledger:
                     )
             if table == "operations" and status in {"COMMITTED", "SUPERSEDED"}:
                 self.db.execute(
-                    "DELETE FROM ledger_meta WHERE collection=? AND key=?",
-                    (self.collection, "capture_operation:" + key),
+                    "DELETE FROM ledger_meta WHERE collection=? AND key IN (?,?)",
+                    (
+                        self.collection,
+                        "capture_operation:" + key,
+                        "legacy_operation:" + key,
+                    ),
                 )
             self._scrub_terminal_payloads(
                 event_keys=[key] if table == "events" else [],

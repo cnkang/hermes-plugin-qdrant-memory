@@ -41,6 +41,8 @@ def safe_error(exc):
         result["reason"] = "recovery_required"
     elif error_type == "CredentialContentError":
         result["reason"] = "credential_content_rejected"
+    elif error_type == "CaptureReconciliationRequired":
+        result["reason"] = "capture_reconciliation_required"
     return result
 
 
