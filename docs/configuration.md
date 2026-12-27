@@ -1,5 +1,10 @@
 # Configuration
 
+This guide describes published Runtime 0.8.1. Native Hermes use requires Hermes
+1.0.1 or later. Opt-in `llm.mode: runtime-local` was published in Runtime 0.8.0;
+Runtime 0.8.1 added its profile-scoped credential. Development changes on `main`
+are listed in the [changelog](../CHANGELOG.md#unreleased).
+
 Runtime 0.2.1 preserves configuration, schema-v1, deterministic IDs and embedding
 fingerprints. Explicit CLI/MCP/Hermes add deduplicates canonical text within scope
 without LLM adjudication. Similarity settings continue to govern automatic

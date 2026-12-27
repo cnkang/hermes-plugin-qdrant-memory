@@ -1,15 +1,15 @@
-# HTTPS MCP Owner (Runtime 0.7.3)
+# HTTPS MCP Owner (Runtime 0.8.1)
 
-Install Runtime 0.7.3 with the `[remote]` extra in a private environment:
+Install Runtime 0.8.1 with the `[remote]` extra in a private environment:
 
-Runtime 0.7.3 is published on
-[PyPI](https://pypi.org/project/hermes-plugin-qdrant-memory/0.7.3/). The source
-preview below installs the immutable release commit that the `v0.7.3` tag points
+Runtime 0.8.1 is published on
+[PyPI](https://pypi.org/project/hermes-plugin-qdrant-memory/0.8.1/). The source
+installation below installs the immutable release commit that the `v0.8.1` tag points
 at. A moved tag cannot change the
 code this command installs.
 
 ```sh
-python -m pip install 'hermes-plugin-qdrant-memory[remote]==0.7.3'
+python -m pip install 'hermes-plugin-qdrant-memory[remote]==0.8.1'
 ```
 
 The commands include `remote-serve`, `remote-mcp`, `remote-event` and
@@ -18,7 +18,7 @@ The commands include `remote-serve`, `remote-mcp`, `remote-event` and
 To install the same release from source instead:
 
 ```sh
-python -m pip install 'hermes-plugin-qdrant-memory[remote] @ git+https://github.com/cnkang/hermes-plugin-qdrant-memory.git@62cf418f3de3ab59dd93989eb5f5c40131317605'
+python -m pip install 'hermes-plugin-qdrant-memory[remote] @ git+https://github.com/cnkang/hermes-plugin-qdrant-memory.git@7d015a3892fa865d9c0e22700c8576e9575681c3'
 ```
 
 ## Roles and topology

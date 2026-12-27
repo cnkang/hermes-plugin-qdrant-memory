@@ -20,14 +20,14 @@ WorkBuddy 的默认行为保持私有且不变。本次工作不会重新配置�
 使用 Python 3.11+ 和隔离环境。Runtime 0.5.0 包含此功能。请安装 PyPI 发行版，或在开发
 时使用固定 commit 的已审核 checkout。
 
-Runtime 0.7.3 已在
-[PyPI](https://pypi.org/project/hermes-plugin-qdrant-memory/0.7.3/) 发布。
-[已发布的 0.7.2 指南](https://github.com/cnkang/hermes-plugin-qdrant-memory/blob/v0.7.2/docs/shared-memory/README.zh-CN.md)
+Runtime 0.8.1 已在
+[PyPI](https://pypi.org/project/hermes-plugin-qdrant-memory/0.8.1/) 发布。
+[已发布的 0.8.0 指南](https://github.com/cnkang/hermes-plugin-qdrant-memory/blob/v0.8.0/docs/shared-memory/README.zh-CN.md)
 记录上一版本；经审核的源码预览不等于 PyPI 发布版本。
 
 ```sh
 python3 -m venv /absolute/path/shared-runtime-env
-/absolute/path/shared-runtime-env/bin/pip install 'hermes-plugin-qdrant-memory[mcp]==0.7.3'
+/absolute/path/shared-runtime-env/bin/pip install 'hermes-plugin-qdrant-memory[mcp]==0.8.1'
 /absolute/path/shared-runtime-env/bin/qdrant-memory setup \
   --profile /absolute/path/shared-owner --embedding-provider ollama \
   --model qwen3-embedding:0.6b --dimensions 1024 \
@@ -106,7 +106,7 @@ owner 映射到现有 `user_id`。shared 或 project 空间映射到保留的
 
 ## 接入 DSH、WorkBuddy、Codex 或 Hermes 的 MCP fallback
 
-各宿主从预览环境启动自己的桥接：
+各宿主从隔离的 Owner 环境启动自己的桥接：
 
 ```json
 {
@@ -138,11 +138,12 @@ profile 接入共享记忆。需另行授权的 [Python/uvx overlay](https://git
 仅支持 DSH `0.3.0-rc.3`，不支持更早的预发布版或 0.2.x。此方案仅提供显式工具，
 不自动捕获或召回。不要在同一 profile 同时启用 overlay 和托管 Bundle。
 
-单独发布的 [Bundle `0.2.0-rc.7`](https://github.com/cnkang/qdrant-memory-mcp/releases/tag/dsh-bundle-v0.2.0-rc.7)
-也只支持该 DSH 版本，默认使用 Legacy MCP。请勿安装缺少 `native/index.js` 的 Bundle
+单独发布的 [Bundle `0.2.0-rc.10`](https://github.com/cnkang/qdrant-memory-mcp/releases/tag/dsh-bundle-v0.2.0-rc.10)
+是已公开发布的预发布版本，支持 DSH `0.3.0-rc.3` 和 `0.3.0-rc.4`。它使用 Launcher
+`0.1.0-rc.18` 和 Runtime 0.8.1，默认使用 Legacy MCP。请勿安装缺少 `native/index.js` 的 Bundle
 `0.2.0-rc.6`。保留当前可用安装和回退方式，另行授权升级宿主前先备份 profile。
-依赖风险和测试范围以发行说明为准：公开安装包已在 CLI 验证加载，尚未验证桌面界面，
-也未端到端验证通过包内启动器调用工具。
+发行说明记录了在这两个 DSH 版本上进行的隔离安装、存储模式、回退和卸载检查。
+受保护的 DSH Cloud 和桌面界面尚未验证。DSH `0.3.0-rc.5` 及更高版本不在此 Bundle 声明的支持范围内。
 
 配套的 MCP 发行包另有预览配置示例。
 

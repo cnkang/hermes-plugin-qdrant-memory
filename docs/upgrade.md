@@ -1,5 +1,6 @@
-> **Version boundary:** this page describes Runtime 0.7.3, which binds upgrade
-> plans to a local Ledger watermark and verifies recovery checkpoints. The
+> **Version boundary:** this page describes published Runtime 0.8.1. Runtime 0.7.2
+> introduced binding upgrade plans to a local Ledger watermark; Runtime 0.7.3 and
+> later also verify recovery checkpoints. The
 > published Runtime 0.7.1 wheel does not include those guards. For a 0.7.1 installation, use the
 > [published 0.7.1 guide](upgrade-0.7.1.md).
 
@@ -14,6 +15,20 @@ The upgrade commands separate three things that used to be implicit:
 `upgrade plan` reads the destination and saves one plan. `upgrade apply` executes
 that plan inside a writer lease. `upgrade resume` continues an interrupted plan.
 `upgrade status` reads the saved plan only.
+
+## Update the installed package
+
+Stop writers and take a [coherent backup](operations.md#backup-and-restore) first.
+For Hermes, run `hermes plugins check-updates`, then
+`hermes plugins update qdrant-memory` to follow the official Catalog pin.
+Runtime 0.8.1 requires Hermes 1.0.1 or later. For standalone use, install
+`hermes-plugin-qdrant-memory[mcp]==0.8.1` in a dedicated environment.
+The generic MCP distribution 0.4.0 remains pinned to Runtime 0.8.0; see
+[distribution versions](distribution-versions.md).
+
+Updating the package does not itself require adopting a new storage policy.
+Inspect the destination and use the commands below when an existing destination
+requires explicit policy adoption.
 
 ## Before you start
 

@@ -25,7 +25,7 @@
 
 每条候选只能包含 `text`、`category`、`importance`、`replacement_intent` 四个字段；每批最多 32 条。`text` 最多 4,096 字符；最多八个类别，每个类别最多 64 字符。`importance` 必须是 0 到 1 之间的有限数值。未知字段、无效类型、类似凭证的内容和超长 payload 都会被拒绝。需要替换旧事实时，可附带一段最多 2,048 字符的原始用户文本片段 `replacement_context`。Owner 仅在关系审查期间保留该片段，不把它写入持久化事件计划。
 
-Owner 仍会验证授权、从 grant 推导 scope、运行现有关系审查与去重、持久化事件和 receipt，并通过既有 mutation/recovery 流程执行写入。宿主提供的候选不是可信写入指令。重试必须复用稳定事件 ID；只有取得 Owner receipt 后，客户端才可确认捕获完成。四个公开 MCP 工具的 schema 不变。该候选契约目前仅存在于源码预览；配套 Runtime 尚未发布前，已发布的 Runtime 不支持此契约。
+Owner 仍会验证授权、从 grant 推导 scope、运行现有关系审查与去重、持久化事件和 receipt，并通过既有 mutation/recovery 流程执行写入。宿主提供的候选不是可信写入指令。重试必须复用稳定事件 ID；只有取得 Owner receipt 后，客户端才可确认捕获完成。四个公开 MCP 工具的 schema 不变。已发布的 Runtime 0.6.1 及更高版本（包括 0.8.1）包含此可选契约。
 
 ## 状态、重试与取消
 

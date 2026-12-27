@@ -18,21 +18,24 @@ For Hermes, check `hermes --version`, `hermes config path`,
 and `ollama list`. Inspect the chosen profile's provider, Qdrant mode,
 collection, embedding model and dimensions before setup.
 
-As checked on 2026-11-26, the official Hermes Catalog installs Runtime 0.7.3
+As checked on 2026-12-27, the official Hermes Catalog installs Runtime 0.8.1
 from immutable commit
-[`62cf418f3de3ab59dd93989eb5f5c40131317605`](https://github.com/cnkang/hermes-plugin-qdrant-memory/commit/62cf418f3de3ab59dd93989eb5f5c40131317605).
-The latest published Runtime is 0.7.3 at
-[`62cf418f3de3ab59dd93989eb5f5c40131317605`](https://github.com/cnkang/hermes-plugin-qdrant-memory/commit/62cf418f3de3ab59dd93989eb5f5c40131317605).
+[`7d015a3892fa865d9c0e22700c8576e9575681c3`](https://github.com/cnkang/hermes-plugin-qdrant-memory/commit/7d015a3892fa865d9c0e22700c8576e9575681c3).
+The latest published Runtime is 0.8.1 at
+[`7d015a3892fa865d9c0e22700c8576e9575681c3`](https://github.com/cnkang/hermes-plugin-qdrant-memory/commit/7d015a3892fa865d9c0e22700c8576e9575681c3).
 The Catalog pin can lag PyPI and the latest Runtime source; a PyPI release does
 not update the Catalog automatically.
 
-Runtime 0.7.3 is published on PyPI, and the source pin above is the commit that
+Runtime 0.8.1 is published on PyPI, and the source pin above is the commit that
 the release tag points at. Do not substitute this branch or an unreviewed commit
-for the release tag.
+for the release tag. If the live Catalog is unreachable and Hermes has no cached
+copy, it uses its bundled Catalog. Hermes 1.0.1 bundles 0.7.3; Hermes 1.1.1, the
+latest stable release checked on this date, bundles 0.8.1. Check the installed
+version with `hermes plugins list --plain --no-bundled`.
 
-The [0.8.1 candidate](docs/releases/0.8.1.md) is not a public install target.
-Its Native plugin requires Hermes 1.0.1 or later. The Python minimum and
-independent CLI and MCP support policies do not change. The optional
+The [published 0.8.1 release](docs/releases/0.8.1.md) requires Hermes 1.0.1 or
+later for its Native plugin. The standalone CLI and MCP distribution have
+independent support policies. The optional
 `qdrant_memory.modern_mcp` runs in its own virtual environment. Do not add its
 SDK or HTTPX2 requirements to Hermes. The regular MCP entry point retains SDK
 1.x (from 1.30) and 2.x support.
@@ -67,24 +70,29 @@ provider and run `hermes plugins doctor qdrant-memory` for host registration
 health. Start a new Hermes session after changing the provider. Do not install
 a second Qdrant MCP server into the same Hermes profile.
 
-For Qdrant collection health, invoke the `qdrant-memory` executable from the
-enabled plugin's Hermes PM environment (use its full path if it is not on
-`PATH`). On macOS and Linux, locate it under the active profile's
-`$HERMES_HOME/installs` directory; Windows places it under `Scripts` instead
-of `bin`. Run `qdrant-memory status` first. If this is a confirmed new, empty
+For Qdrant collection health, run `hermes qdrant-memory status` in the active
+profile. Hermes 1.1.1 registers these maintenance commands when the plugin is
+installed. Stop the running agent before opening an embedded store from another
+process. If this is a confirmed new, empty
 destination and status reports that the collection is not initialized, run
-`qdrant-memory init` interactively, then run `qdrant-memory doctor`. A doctor
+`hermes qdrant-memory init` interactively, then run `hermes qdrant-memory doctor`. A doctor
 report that says “not initialized” before this step is expected for a new
 destination. If status or doctor shows an existing collection, stop and inspect
-it read-only; do not run `init`. The current Hermes CLI does not expose
-`hermes qdrant-memory ...` subcommands.
+it read-only; do not run `init`.
+
+If your host does not expose `hermes qdrant-memory`, use the `qdrant-memory`
+executable from the enabled plugin's Hermes PM environment (use its full path if
+it is not on `PATH`). On macOS and Linux, locate it under the active profile's
+`$HERMES_HOME/installs` directory; Windows places it under `Scripts` instead
+of `bin`. Pass the active Hermes profile with `--home`: the standalone default
+is the separate `~/.qdrant-memory` profile.
 
 If the user specifically needs the latest published Runtime instead of the
 Catalog pin, use Hermes's native plugin installer with its verified immutable
 commit SHA:
 
 ```sh
-hermes plugins install https://github.com/cnkang/hermes-plugin-qdrant-memory --ref 62cf418f3de3ab59dd93989eb5f5c40131317605
+hermes plugins install https://github.com/cnkang/hermes-plugin-qdrant-memory --ref 7d015a3892fa865d9c0e22700c8576e9575681c3
 ```
 
 Never substitute `main` or a development SHA. Hermes PM manages plugin
@@ -108,7 +116,7 @@ one.
 | Connected | The interface reaches storage with the configured embedding pipeline | `qdrant-memory doctor` (payload indexes, embedding probe, fingerprint) |
 | Used | A real record survives a session boundary and changes a later result | The cross-session example below |
 
-**Unreleased source only:** `qdrant-memory --home "/path/to/profile" health` emits
+**Runtime 0.8.0 and later:** `qdrant-memory --home "/path/to/profile" health` emits
 a read-only JSON setup report. Use the same profile as Hermes or your Codex MCP
 registration. `installed` means this Runtime CLI ran, not that the host selected it;
 `configured` checks explicit settings against local rules, not credentials, network
@@ -173,7 +181,10 @@ place and report what additional authorization is needed.
 
 Use the public, version-pinned stdio MCP route in the
 [MCP Quickstart](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/quickstart.md)
-(`qdrant-memory-mcp==0.3.7` as checked on 2026-11-26). Give it a dedicated
+(`qdrant-memory-mcp==0.4.0`, which installs Runtime 0.8.0, as checked on
+2026-12-27). To use Runtime 0.8.1 directly over MCP, install
+`hermes-plugin-qdrant-memory[mcp]==0.8.1` as described in
+[standalone setup](docs/standalone.md). Give it a dedicated
 profile. Run its `init` and `doctor` steps before registering the stdio server,
 then have the client discover the four `qdrant_memory_*` tools. Follow the
 Quickstart's host configuration and verification steps; it records tool results
@@ -191,7 +202,7 @@ claim installation or write/recall verification it did not observe.
 
 - [DSH integration status and setup](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/dsh-integration.md)
 - [WorkBuddy Connector](https://github.com/cnkang/qdrant-memory-mcp/blob/main/integrations/workbuddy/README.md)
-- [Codex-specific plugin candidate and verification](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/codex-plugin-verification.md)
+- [Codex-specific plugin and verification](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/codex-plugin-verification.md)
 - [Shared Owner deployment](https://github.com/cnkang/hermes-plugin-qdrant-memory/blob/main/docs/shared-memory/README.md)
 
 ## 中文
@@ -212,17 +223,19 @@ Hermes 检查 `hermes --version`、`hermes config path`、
 `ollama list`。在 setup 前确认选中 profile 的 provider、Qdrant 模式、collection、
 embedding 模型与维度。
 
-截至 2026-11-26，官方 Hermes Catalog 安装 Runtime 0.7.3，固定提交为
-[`62cf418f3de3ab59dd93989eb5f5c40131317605`](https://github.com/cnkang/hermes-plugin-qdrant-memory/commit/62cf418f3de3ab59dd93989eb5f5c40131317605)。
-最新已发布 Runtime 是 0.7.3，提交为
-[`62cf418f3de3ab59dd93989eb5f5c40131317605`](https://github.com/cnkang/hermes-plugin-qdrant-memory/commit/62cf418f3de3ab59dd93989eb5f5c40131317605)。
+截至 2026-12-27，官方 Hermes Catalog 安装 Runtime 0.8.1，固定提交为
+[`7d015a3892fa865d9c0e22700c8576e9575681c3`](https://github.com/cnkang/hermes-plugin-qdrant-memory/commit/7d015a3892fa865d9c0e22700c8576e9575681c3)。
+最新已发布 Runtime 是 0.8.1，提交为
+[`7d015a3892fa865d9c0e22700c8576e9575681c3`](https://github.com/cnkang/hermes-plugin-qdrant-memory/commit/7d015a3892fa865d9c0e22700c8576e9575681c3)。
 Catalog pin 可能落后于 PyPI 和最新 Runtime 源码；发布 PyPI 不会自动更新 Catalog。
 
-Runtime 0.7.3 已发布到 PyPI，上面的源码 pin 就是发行 tag 指向的提交。不要用本分支或
-未经审核的 commit 替代发行 tag。
+Runtime 0.8.1 已发布到 PyPI，上面的源码 pin 就是发行 tag 指向的提交。不要用本分支或
+未经审核的 commit 替代发行 tag。如果无法访问在线 Catalog，且 Hermes 没有缓存，Hermes
+会使用内置 Catalog。Hermes 1.0.1 内置的是 0.7.3；截至上述日期最新的稳定版 Hermes 1.1.1
+内置的是 0.8.1。使用 `hermes plugins list --plain --no-bundled` 检查已安装版本。
 
-[0.8.1 候选版](docs/releases/0.8.1.md)尚未公开发布。
-其原生插件最低支持 Hermes 1.0.1；Python、独立 CLI 和 MCP 的支持要求不变。
+[已发布的 0.8.1](docs/releases/0.8.1.md) 的原生插件最低支持 Hermes 1.0.1；
+独立 CLI 和 MCP 发行包有各自的支持要求。
 可选的 `qdrant_memory.modern_mcp` 在独立虚拟环境中运行，不要把它的 SDK 或 HTTPX2
 版本要求加到 Hermes 主环境。原有 MCP 入口继续支持 SDK 1.x（从 1.30 起）和 2.x。
 
@@ -251,19 +264,23 @@ hermes memory setup
 检查宿主注册。切换 provider 后启动新的 Hermes 会话。同一个 profile 不要再装一套
 Qdrant MCP。
 
-检查 Qdrant collection 时，调用已启用插件 Hermes PM 环境中的 `qdrant-memory` 执行文件；
-若它不在 `PATH`，使用完整路径。macOS/Linux 的执行文件位于活动 profile 的
-`$HERMES_HOME/installs` 子目录；Windows 使用 `Scripts` 而非 `bin`。先运行
-`qdrant-memory status`。只有确认是新的空目的地，且 status 显示 collection 尚未初始化，
-才在交互终端运行 `qdrant-memory init`，然后运行 `qdrant-memory doctor`。新目的地在 init
-前由 doctor 报告“尚未初始化”是预期状态。如果 status 或 doctor 发现已有 collection，
-请停止并只读检查，不要运行 `init`。当前 Hermes CLI 没有 `hermes qdrant-memory ...` 子命令。
+检查 Qdrant collection 时，在当前活动 profile 中运行 `hermes qdrant-memory status`。
+安装插件后，Hermes 1.1.1 会注册这些维护命令。从其他进程打开嵌入式存储前，请先停止
+正在运行的 Agent。只有确认是新的空目的地，且 status 显示 collection 尚未初始化，
+才在交互终端运行 `hermes qdrant-memory init`，然后运行 `hermes qdrant-memory doctor`。
+新目的地在 init 前由 doctor 报告“尚未初始化”是预期状态。如果 status 或 doctor 发现已有
+collection，请停止并只读检查，不要运行 `init`。
+
+如果你的宿主没有提供 `hermes qdrant-memory`，请调用已启用插件 Hermes PM 环境中的
+`qdrant-memory` 执行文件；若它不在 `PATH`，使用完整路径。macOS/Linux 的执行文件位于
+活动 profile 的 `$HERMES_HOME/installs` 子目录；Windows 使用 `Scripts` 而非 `bin`。
+通过 `--home` 指定当前 Hermes profile：独立 CLI 默认使用另一个 profile `~/.qdrant-memory`。
 
 如果用户明确需要最新已发布 Runtime 而不是 Catalog pin，使用 Hermes 原生插件安装器并
 指定已验证的不可变提交 SHA：
 
 ```sh
-hermes plugins install https://github.com/cnkang/hermes-plugin-qdrant-memory --ref 62cf418f3de3ab59dd93989eb5f5c40131317605
+hermes plugins install https://github.com/cnkang/hermes-plugin-qdrant-memory --ref 7d015a3892fa865d9c0e22700c8576e9575681c3
 ```
 
 不要替换成 `main` 或开发 SHA。插件依赖由 Hermes PM 管理；不要 pip install 到 Hermes
@@ -284,7 +301,7 @@ hermes plugins install https://github.com/cnkang/hermes-plugin-qdrant-memory --r
 | 已连接 | 接口能以配置的 embedding 管线访问存储 | `qdrant-memory doctor`（payload 索引、embedding 探针、fingerprint） |
 | 已使用 | 真实记录跨会话边界保留，并改变后续结果 | 下方的跨会话示例 |
 
-**仅限尚未发布的源码版本：** `qdrant-memory --home "/path/to/profile" health`
+**Runtime 0.8.0 及更高版本：** `qdrant-memory --home "/path/to/profile" health`
 输出只读 JSON。请指定 Hermes 或 Codex MCP 实际使用的同一个 profile。
 `installed` 只说明当前 Runtime CLI 能运行；`configured` 表示显式配置通过本地校验，
 不代表宿主已选用、凭据有效或服务可达。缺少配置时报告 `degraded`（只有隐式默认值），
@@ -332,7 +349,7 @@ collection、清空或重建、改变 embedding 模型或维度、迁移数据�
 ### 3. Codex 与其他非 Hermes Agent
 
 优先使用公开固定版本的 stdio MCP 路径：[MCP Quickstart](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/quickstart.zh-CN.md)。
-截至 2026-11-26，版本为 `qdrant-memory-mcp==0.3.7`。使用独立 profile，按 Quickstart
+截至 2026-12-27，版本为 `qdrant-memory-mcp==0.4.0`，它会安装 Runtime 0.8.0。如需通过 MCP 直接使用 Runtime 0.8.1，请按[独立运行指南](docs/standalone.md)安装 `hermes-plugin-qdrant-memory[mcp]==0.8.1`。使用独立 profile，按 Quickstart
 先运行 `init` 和 `doctor`，再注册 stdio 服务，让客户端发现四个 `qdrant_memory_*` 工具。
 按照 Quickstart 的宿主配置和验收步骤记录工具返回结果，并在断开重连后再次检查召回。
 
@@ -346,5 +363,5 @@ Hermes profile 已使用原生 Qdrant provider 时，不要再注册这套 MCP�
 
 - [DSH 接入状态与设置](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/dsh-integration.zh-CN.md)
 - [WorkBuddy Connector](https://github.com/cnkang/qdrant-memory-mcp/blob/main/integrations/workbuddy/README.md)
-- [Codex 专用插件候选与验收](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/codex-plugin-verification.md)
+- [Codex 专用插件与验收](https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/codex-plugin-verification.md)
 - [Shared Owner 部署](https://github.com/cnkang/hermes-plugin-qdrant-memory/blob/main/docs/shared-memory/README.zh-CN.md)

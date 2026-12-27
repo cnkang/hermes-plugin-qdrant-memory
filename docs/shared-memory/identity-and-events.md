@@ -1,6 +1,6 @@
 # Device identity and durable event core
 
-This source-preview layer extends the existing single Memory Owner and Runtime.
+This layer, documented since published Runtime 0.5.0, extends the existing single Memory Owner and Runtime.
 It does not add a listener or a second memory writer. HTTPS transport and Native
 host integration are separate layers of the Universal Owner stack.
 
