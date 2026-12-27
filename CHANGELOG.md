@@ -21,6 +21,8 @@
 - Show a Hermes recall indicator with the number of memories returned by the
   current turn. A result finished after Hermes stopped waiting is discarded even
   when the provider started after the host began its timeout.
+- Add a Hermes dashboard configuration panel for directory and wheel installations,
+  and preserve existing configuration when a saved file cannot be read.
 - Pin the optional CPU extra to FastEmbed 0.10.0. Pipeline identity includes
   that backend version, so an existing CPU collection keeps its previous
   fingerprint until it is re-embedded with the new pin.
