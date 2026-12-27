@@ -64,3 +64,33 @@ def test_native_detailed_health_host_configuration_variants(tmp_path, monkeypatc
     monkeypatch.setenv("HERMES_MANAGED_DIR", str(managed))
     assert selection() == "unknown"
     assert "SYNTH_PRIVATE_MANAGED" not in caplog.text
+
+
+def test_native_detailed_health_historical_host(tmp_path, monkeypatch, caplog):
+    """Read provider selection on hosts without configuration backends or strict loaders."""
+    import sys
+
+    from hermes_cli import managed_scope
+
+    from qdrant_memory.diagnostics import detailed_report
+
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / "config.yaml").write_text("memory:\n  provider: qdrant-memory\n")
+    monkeypatch.setitem(sys.modules, "hermes_cli.config_backend", None)
+
+    def legacy_load():
+        """Represent a historical loader that logs malformed configuration."""
+        pytest.fail("Historical managed loader must not log configuration")
+
+    monkeypatch.setattr(managed_scope, "load_managed_config", legacy_load)
+    assert detailed_report(home)["details"]["provider_selection"] == "selected"
+
+    managed = tmp_path / "managed"
+    managed.mkdir()
+    monkeypatch.setenv("HERMES_MANAGED_DIR", str(managed))
+    (managed / "config.yaml").write_text("memory:\n  provider: other\n")
+    assert detailed_report(home)["details"]["provider_selection"] == "other_provider"
+    (managed / "config.yaml").write_text("memory: [SYNTH_PRIVATE_MANAGED\n")
+    assert detailed_report(home)["details"]["provider_selection"] == "unknown"
+    assert "SYNTH_PRIVATE_MANAGED" not in caplog.text
