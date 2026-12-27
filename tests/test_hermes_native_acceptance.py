@@ -317,6 +317,14 @@ def test_native_workflow_keeps_primary_gates_and_credentials_separate():
     for job in data["jobs"].values():
         assert job["runs-on"] == "ubuntu-24.04"
         assert "environment" not in job
+        if any("git bundle create" in step.get("run", "") for step in job["steps"]):
+            checkout = next(
+                step
+                for step in job["steps"]
+                if step.get("uses", "").startswith("actions/checkout@")
+            )
+            # Shallow checkouts produce bundles that reference missing parent commits.
+            assert checkout["with"].get("fetch-depth") == 0
 
 
 def test_required_ci_uses_minimum_and_latest_stable_as_primary_hosts():
