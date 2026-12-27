@@ -15,8 +15,9 @@ runs `pip check`. No local metadata patch or compatibility wheel is needed.
 The provider accepts exactly FastEmbed 0.10.0, and its pipeline identity includes
 that pinned backend version.
 
-All three CPU CI lanes run the provider contracts and real offline CPU model
-acceptance, including CRUD, restart, retrieval and MCP. The Linux Python 3.11
+All three CPU CI lanes run the provider contracts on pull requests and pushes to
+`main`. Real offline CPU model acceptance, including CRUD, restart, retrieval and
+MCP, runs weekly and through manual dispatch. The Linux Python 3.11
 security job installs and scans the same hash-checked snapshot on `main`. Hub
 stays at 1.33.0: upgrading it to 2 is a separate compatibility change.
 
