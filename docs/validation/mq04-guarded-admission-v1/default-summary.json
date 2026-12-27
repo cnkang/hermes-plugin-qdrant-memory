@@ -1,0 +1,59 @@
+{
+  "cases": 44,
+  "failed_cases": [],
+  "foreign_scope_failures": [],
+  "calls": {
+    "qdrant-memory.extract": 42,
+    "qdrant-memory.relation": 15
+  },
+  "stages": {
+    "extracted": {
+      "true_saved": 19,
+      "false_saved": 32,
+      "true_rejected": 2,
+      "false_rejected": 0,
+      "precision": 0.37254901960784315,
+      "recall": 1.0
+    },
+    "admitted": {
+      "true_saved": 19,
+      "false_saved": 31,
+      "true_rejected": 3,
+      "false_rejected": 0,
+      "precision": 0.38,
+      "recall": 1.0
+    },
+    "persisted": {
+      "true_saved": 19,
+      "false_saved": 31,
+      "true_rejected": 3,
+      "false_rejected": 0,
+      "precision": 0.38,
+      "recall": 1.0
+    },
+    "recalled": {
+      "true_saved": 19,
+      "false_saved": 31,
+      "true_rejected": 3,
+      "false_rejected": 0,
+      "precision": 0.38,
+      "recall": 1.0
+    },
+    "context": {
+      "true_saved": 19,
+      "false_saved": 31,
+      "true_rejected": 3,
+      "false_rejected": 0,
+      "precision": 0.38,
+      "recall": 1.0
+    }
+  },
+  "arm": "default",
+  "source": "/tmp/mission/wt/extraction",
+  "dataset_sha256": "571c171f73fa460419082ae10e6ad407128e320e1e4f74d91e06b8f143b08190",
+  "python": "3.12.3",
+  "platform": "Linux-6.12.120+-x86_64-with-glibc2.39",
+  "qdrant_client": "1.21.0",
+  "storage": "embedded",
+  "model": "deterministic fixture; no real model"
+}
