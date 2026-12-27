@@ -1,0 +1,1285 @@
+{
+  "evidence": "Real provider, SQLite and embedded Qdrant with deterministic embeddings.",
+  "simulated": [
+    "slow embedding",
+    "slow Qdrant query",
+    "slow extraction"
+  ],
+  "repeated_turns": {
+    "turns": 10,
+    "foreground_ms": [
+      0.377846999981557,
+      0.34060400002999813,
+      0.5184629999348545,
+      0.44364699999732693,
+      0.4095699999879798,
+      0.3859230000671232,
+      0.6648119999681512,
+      0.35665199993673014,
+      0.4234510000742375,
+      0.5713839999543779
+    ],
+    "foreground_summary": {
+      "samples": 10,
+      "p50_ms": 0.4095699999879798,
+      "p95_ms": 0.6648119999681512
+    },
+    "query_embeddings": 10,
+    "duplicate_query_embeddings": 9,
+    "ledger_statements": {
+      "BEGIN": 40,
+      "INSERT": 40,
+      "DELETE": 40,
+      "COMMIT": 40
+    }
+  },
+  "single_cached_prefetch": {
+    "ms": 0.655246999940573,
+    "ledger_statements": {
+      "BEGIN": 1,
+      "INSERT": 1,
+      "DELETE": 1,
+      "COMMIT": 1
+    }
+  },
+  "turn_start": {
+    "ms": 0.9057029999439692,
+    "ledger_statements": {
+      "SELECT": 1,
+      "BEGIN": 1,
+      "INSERT": 1,
+      "COMMIT": 1
+    }
+  },
+  "sync_turn": {
+    "admission_ms": 13.300239000045622,
+    "through_idle_ms": 20.299458999943454,
+    "ledger_statements": {
+      "SELECT": 3,
+      "BEGIN": 7,
+      "INSERT": 3,
+      "COMMIT": 7,
+      "UPDATE": 5,
+      "DELETE": 1
+    }
+  },
+  "slow_embedding": {
+    "simulated_delay_ms": 200,
+    "foreground_ms": 0.8173160000524149,
+    "foreground_empty": true,
+    "runtime_lock_wait_ms": 207.95689200008383
+  },
+  "slow_qdrant": {
+    "simulated_delay_ms": 200,
+    "foreground_ms": 0.5752649999521964,
+    "foreground_empty": true,
+    "runtime_lock_wait_ms": 237.75622499999827
+  },
+  "extraction": {
+    "cached_foreground_ms": 0.6874590000052194,
+    "cached_foreground_nonempty": true,
+    "explicit_search_blocked_after_200_ms": true,
+    "explicit_search_ms": 219.86350299994228,
+    "queued_prefetch_embeddings": [
+      "Atlas database",
+      "Atlas database stale 0",
+      "Atlas database stale 1",
+      "Atlas database stale 2",
+      "Atlas database stale 3",
+      "Atlas database stale 4"
+    ],
+    "final_cache_nonempty": true
+  },
+  "session_switch": {
+    "cache_entries_after_late_search": 0,
+    "delivery": ""
+  },
+  "cache_memory": [
+    {
+      "sessions": 1,
+      "serialized_cache_bytes": 883
+    },
+    {
+      "sessions": 10,
+      "serialized_cache_bytes": 8003
+    },
+    {
+      "sessions": 50,
+      "serialized_cache_bytes": 39683
+    }
+  ],
+  "shutdown": {
+    "state": "STOPPED",
+    "query_embeddings_after_release": [],
+    "delivery": ""
+  },
+  "service_calls": [
+    {
+      "kind": "embedding",
+      "ms": 0.060709000081260456,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.7001799999434297,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.04474600007142726,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.1467809999885503,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.03482599993276381,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.8374319999120416,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.04698200007169362,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.0630130000208737,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.038327999959619774,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.9891869999592018,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.03716000003350928,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.9480879999728131,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.04778200002419908,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.0820519999015232,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.044915999978911714,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.434338999956708,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.03802200001246092,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.2735050000856063,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.05358300006719219,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.2184030000526036,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 201.35957900004087,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.3610039999321089,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.04334799996286165,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 218.95690300004844,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.05044900001394126,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.2276009999823145,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.05536100002245803,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.213307999933022,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.05750299999363051,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.1666770000147153,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.05538699997487129,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.1676609999540233,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.1335759999392394,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.2670830000161004,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.055889000009301526,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.1813769999662327,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.04639899998437613,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 2.495831000032922,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.048515000003135356,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.8330769999010954,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.05396000005930546,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.2969819999852916,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.04609399991295504,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.337653000064165,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.05146000000877393,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.2573960000281659,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.05247900003269024,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.2144919999172998,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.04702500007169874,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.1827939999875525,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.04139099996791629,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.0913200000004508,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.049804000013864425,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.322188000017377,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.05197699999826,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.2615299999652052,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.06421699993097718,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.2693150000586684,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.16642599996430363,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.532804000021315,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.03801000002567889,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.9496479999597796,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.04238700000769313,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.476214000035725,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.04610399992088787,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.2836050000260002,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.046235000013439276,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.5172139999322098,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.047718000018903695,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.2150690000680697,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.03800499996486906,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.1373810000350204,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.07815800006483187,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 3.125009999962458,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.04814300007183192,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.0787060000438942,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.03796500004682457,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.9352870000611802,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.051114000029883755,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.1213619999352886,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.03187000004345464,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.8739959999957136,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.02544100004797656,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.7671999999274703,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.0251440000056391,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.1618080000062037,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.027292000027046015,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.8452419999684935,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.027256999942437687,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.8296480000353768,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.025973999981943052,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.7919700000229568,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.0238469999658264,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.7773199999974167,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.02455100002407562,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.7683280000492232,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.026925000042865577,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.8095929999853979,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.02422199997909047,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.7591149999370828,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.02405199995791918,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 3.753419000076974,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.024715999984437076,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.8043169999609745,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.02761999996891973,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.9184570000115855,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.0247560000161684,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.7880499999828317,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.0235930000371809,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.7876800000303774,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.025922000077116536,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.2650800000528761,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.025764000042727275,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 2.4758829999882437,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.024749999965933966,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.7905129999699056,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.024456999994981743,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.788308999972287,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.02336600005037326,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.7582179999872096,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.026233999960822985,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.8211760000449431,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.024878999965949333,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.8142200000520461,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.024497000026713067,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 1.2029419999635138,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.02493700003469712,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.7925040000600347,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.021289999949658522,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.7697219999727167,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.03195800002231408,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.8226460000742009,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.02431299992622371,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.8771369999749368,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.02449200007959007,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 8.699420999960239,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.03605199992762209,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.8938590000298063,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.032581000027676055,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.8534859999826949,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.02714999993713718,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 5.699437999965085,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.03207499992186058,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.841283999989173,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.027245000069342495,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.8042160000059084,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.026709000053415366,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 2.078302999962034,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.02654499996879167,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.8120260000623603,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.02403799999228795,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.782101000027069,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.029775000029985677,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.9233679999169908,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.026153000021622574,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.7622570000194173,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.029246999929455342,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 3.995652000071459,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.030099000014160993,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 7.542427999965184,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.029321000056370394,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.8184409999785203,
+      "runtime_lock": true
+    },
+    {
+      "kind": "embedding",
+      "ms": 0.030063000053814903,
+      "runtime_lock": true
+    },
+    {
+      "kind": "qdrant",
+      "ms": 0.8465270000215241,
+      "runtime_lock": true
+    }
+  ],
+  "service_summary": {
+    "embedding": {
+      "samples": 10,
+      "p50_ms": 0.04474600007142726,
+      "p95_ms": 0.060709000081260456
+    },
+    "qdrant": {
+      "samples": 10,
+      "p50_ms": 1.0820519999015232,
+      "p95_ms": 1.7001799999434297
+    }
+  },
+  "queue": [
+    {
+      "kind": "prefetch",
+      "wait_ms": 0.03218799997739552
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 0.028602000043065345
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 0.05210899996654916
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 0.03721100006259803
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 0.03860399999666697
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 2.220586000021285
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 0.036355000020193984
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 0.025877999973999977
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 0.033640000083323685
+    },
+    {
+      "kind": "event",
+      "wait_ms": 0.07099399999788147
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 0.03611800002545351
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 0.03453800002262142
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 0.034711000012066506
+    },
+    {
+      "kind": "event",
+      "wait_ms": 0.07124700005078921
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 207.92520499992406
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 230.11445100007677
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 291.2846990000162
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 335.3356500000473
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 337.8390800000943
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 0.04220300002089061
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 0.03911099997822021
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 0.12418899996191612
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 34.91216200006875
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 61.87666100004208
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 80.04946399989876
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 83.57229700004609
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 115.13001599996642
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 134.6743689999812
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 154.8572780000086
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 175.62201700002333
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 178.81277799995132
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 0.6149560000494603
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 17.714306000016222
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 28.400087000022722
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 39.63098000008358
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 42.158206999943104
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 44.33984199999941
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 59.18900799997573
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 62.02113900008044
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 76.48613700007445
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 78.97660100002213
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 80.96645600005559
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 83.00281799995446
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 87.94168899999022
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 95.8058329999858
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 97.74741399996856
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 99.57459899999321
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 101.51045499992506
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 107.76119699994524
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 109.76191500003551
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 111.63721299999452
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 116.83385900005305
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 123.06801399995493
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 125.13027799991505
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 127.06406000006609
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 131.6043769999169
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 134.1938640000535
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 138.95645899992815
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 143.5634619999746
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 145.37570599998162
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 151.58136299999114
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 153.56630299993412
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 155.41885200002525
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 159.4592520000333
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 163.49621300003037
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 171.30043800000294
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 173.29908099998192
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 175.294818999987
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 186.90141800004767
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 191.46889499995723
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 193.44102600007318
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 200.82640900000115
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 202.96010900005967
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 205.00354000000698
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 211.0084299999926
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 212.99901800000498
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 219.36943299999712
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 221.4397770000005
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 226.98579800010066
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 232.175256000005
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 241.01116500003172
+    },
+    {
+      "kind": "prefetch",
+      "wait_ms": 0.0217689999999493
+    }
+  ],
+  "queue_summary": {
+    "samples": 82,
+    "p50_ms": 109.76191500003551,
+    "p95_ms": 232.175256000005
+  }
+}
