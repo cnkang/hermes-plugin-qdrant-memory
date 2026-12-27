@@ -8,6 +8,13 @@ from threading import RLock
 from .credential_detector import CREDENTIAL_REJECTED, CredentialContentError, contains_credential
 from .dedupe import decide, decide_explicit
 from .event_quarantine import EventQuarantined, ExtractionStageError, extraction_reason
+from .lifecycle_guard import (
+    AUTOMATIC,
+    newer,
+    replacement_metadata,
+    supplementary,
+    transcript_time,
+)
 from .models import (
     PayloadLimitError,
     Scope,
@@ -38,6 +45,10 @@ from .write_guard import (
 _NEEDS_POINT = object()
 
 
+class CaptureRevoked(PermissionError):
+    """Signal that an automatic capture no longer has an active grant."""
+
+
 class WorkDeferred(RuntimeError):
     """Signal that durable pending work must be replayed by the next owner."""
 
@@ -48,6 +59,7 @@ class Runtime:
     def __init__(self, cfg, store, ledger, extractor=None, stop_requested=None):
         """Bind dependencies and one reentrant mutation lock."""
         self.cfg, self.store, self.ledger, self.extractor = cfg, store, ledger, extractor
+        self.capture_authorizer = None
         self.lock = RLock()
         self.decisions = {"ADD": 0, "UPDATE": 0, "SKIP": 0}
         self.store.metrics = ledger
@@ -210,6 +222,9 @@ class Runtime:
         key = self.ledger.enqueue_operation(
             identifier, action, value, source_id, source_version, generation
         )
+        preparing = getattr(self, "_preparing_capture", None)
+        if preparing:
+            self.ledger.bind_capture_operation(key, preparing)
         self._note_operation_scope(key, value, scope)
         return key
 
@@ -266,12 +281,43 @@ class Runtime:
                 if (row.get("source_id") or "").startswith("mem0:")
                 else value.get("updated_at")
             )
-            if self.ledger.is_delete_fenced(
+            automatic_event = None
+            if row.get("source_id") in (CREATE, REPLACE):
+                metadata = value.get("metadata") or {}
+                if isinstance(metadata, dict) and metadata.get("write_origin") in AUTOMATIC:
+                    automatic_event = self.ledger.automatic_event_for_operation(
+                        row["idempotency_key"]
+                    )
+            current = None
+            applied = False
+            if automatic_event is not None:
+                current = self.store.read_payload(row["point_id"])
+                applied = current == value
+                if supplementary(automatic_event) and not applied:
+                    admitted_at = transcript_time(
+                        self.ledger, automatic_event.get("session_id"), admitted_at
+                    )
+            fenced = self.ledger.is_delete_fenced(
                 row["point_id"],
                 scope,
                 admitted_at,
                 row.get("content_hash") or value.get("content_hash"),
-            ):
+            )
+            stale = False
+            if automatic_event is not None and not applied and not fenced:
+                related = None
+                if row.get("source_id") == REPLACE and current is not None:
+                    if scope_key(current) == scope_key(scope):
+                        related = current
+                elif row.get("source_id") == CREATE:
+                    conflict_id = (value.get("metadata") or {}).get("conflicts_with")
+                    conflict = self.store.get(conflict_id, scope) if conflict_id else None
+                    related = conflict.payload if conflict else None
+                if related is not None:
+                    stale = self._stale_candidate(automatic_event, related)
+            if fenced or stale:
+                if stale:
+                    self.ledger.increment("stale_extraction_rejected")
                 self.ledger.finish("operations", row["idempotency_key"], "SUPERSEDED")
                 # SUPERSEDED ends the in-process hint lifetime. Leaving it would
                 # retain one entry per fenced upsert for the process lifetime.
@@ -316,6 +362,30 @@ class Runtime:
                 "operations", row["idempotency_key"], exc, terminal=True, count_attempt=False
             )
 
+    def _authorized_group(self, action, group):
+        """Supersede unapplied Owner captures whose grants are no longer active."""
+        if self.capture_authorizer is None:
+            return group
+        active = []
+        for row in group:
+            value = json.loads(row["payload_json"])
+            event = None
+            if action == "DELETE" or value.get("source") in ("owner_lifecycle", "builtin_memory"):
+                event = self.ledger.capture_event_for_operation(row["idempotency_key"])
+            if event is not None and self._capture_denied(event):
+                current = self.store.read_payload(row["point_id"])
+                # Acknowledge an already applied write without performing another mutation.
+                already_applied = action == "UPSERT" and current == value
+                if already_applied:
+                    self.ledger.finish("operations", row["idempotency_key"])
+                else:
+                    self.ledger.finish("operations", row["idempotency_key"], "SUPERSEDED")
+                    self.ledger.increment("capture_grant_revoked")
+                self._drop_operation_scope(row["idempotency_key"])
+            else:
+                active.append(row)
+        return active
+
     def _commit_action(self, action, group):
         """Retry one homogeneous action group and acknowledge it after confirmation."""
         if action == "UPSERT":
@@ -331,18 +401,26 @@ class Runtime:
             group = self._fenced_upsert_group(group)
             if not group:
                 return
+        active = list(group)
+
+        def apply_authorized():
+            """Recheck capture grants immediately before each write attempt."""
+            active[:] = self._authorized_group(action, active)
+            if active:
+                self._apply_group(action, active)
+
         try:
             run_with_retry(
-                lambda: self._apply_group(action, group),
+                apply_authorized,
                 self.cfg["write"],
-                lambda exc: self._record_group_failures(group, exc),
+                lambda exc: self._record_group_failures(active, exc),
             )
         except WorkDeferred:
             raise
         except Exception as exc:
             self._fail_group_terminally(group, exc)
             raise
-        for row in group:
+        for row in active:
             # Qdrant wait=True must succeed before replayable ledger work is acknowledged.
             self.ledger.finish("operations", row["idempotency_key"])
             self._drop_operation_scope(row["idempotency_key"])
@@ -370,6 +448,12 @@ class Runtime:
             except Exception:
                 failures += 1
         return failures
+
+    def add_annotated(self, text, scope, metadata, session_id=""):
+        """Save an explicit fact with validated optional annotations in existing metadata."""
+        from .memory_metadata import validate_metadata
+
+        return self.add(text, scope, session_id=session_id, metadata=validate_metadata(metadata))
 
     def add(self, text, scope, source="manual_tool", session_id="", **fields):
         """Save an explicit scoped fact with deterministic exact-text deduplication."""
@@ -418,7 +502,18 @@ class Runtime:
             try:
                 self.ledger.require_credential_free(event)
                 if "operation_keys" not in event:
-                    keys = self._prepare(event)
+                    try:
+                        self._require_capture(event)
+                        self._preparing_capture = (
+                            key if event.get("source") == "owner_lifecycle" else None
+                        )
+                        try:
+                            keys = self._prepare(event)
+                        finally:
+                            self._preparing_capture = None
+                    except CaptureRevoked:
+                        self._cancel_revoked_event(key, event)
+                        return
                     event["operation_keys"] = keys
                     self.ledger.prepare_event(key, event)
                 self.commit(event["operation_keys"])
@@ -448,6 +543,25 @@ class Runtime:
                 self.ledger.failure("events", key, exc, terminal=True)
                 raise
 
+    def _capture_denied(self, event):
+        """Check current authorization for an Owner-captured event."""
+        return bool(
+            event
+            and event.get("source") == "owner_lifecycle"
+            and self.capture_authorizer is not None
+            and not self.capture_authorizer(event)
+        )
+
+    def _require_capture(self, event):
+        """Stop preparation when the captured grant is no longer active."""
+        if self._capture_denied(event):
+            raise CaptureRevoked()
+
+    def _cancel_revoked_event(self, key, event):
+        """Cancel revoked capture and discard any unapplied operations it prepared."""
+        self.ledger.increment("capture_grant_revoked")
+        self.ledger.finish("events", key, "CANCELLED")
+
     def _prepare(self, event):
         """Persist extraction candidates and prepare scoped event operations."""
         self.check_active()
@@ -460,6 +574,7 @@ class Runtime:
             return []
         if "candidates" not in event:
             self._extract_candidates(event)
+        self._require_capture(event)
         return self._prepare_candidates(event, scope)
 
     def _extract_candidates(self, event):
@@ -559,7 +674,10 @@ class Runtime:
             return None
         candidate_hash = content_hash(candidate["text"])
         identifier = identifier or point_id(scope, self._candidate_source(event), candidate_hash)
-        if self.ledger.is_delete_fenced(identifier, scope, event.get("created_at"), candidate_hash):
+        fence_time = event.get("created_at")
+        if supplementary(event):
+            fence_time = transcript_time(self.ledger, event.get("session_id"), fence_time)
+        if self.ledger.is_delete_fenced(identifier, scope, fence_time, candidate_hash):
             self._count_decision(action)
             return None
         if action == "ADD" and (
@@ -575,6 +693,14 @@ class Runtime:
         if action == "UPDATE" and old is None:
             self._count_decision("SKIP")
             return None
+        related = old.payload if old else None
+        if action == "ADD" and relation.get("conflicts_with"):
+            conflict = self.store.get(relation["conflicts_with"], scope)
+            related = conflict.payload if conflict else None
+        if related is not None and self._stale_candidate(event, related):
+            self.ledger.increment("stale_extraction_rejected")
+            self._count_decision("SKIP")
+            return None
         value = payload(
             candidate["text"],
             scope,
@@ -584,11 +710,27 @@ class Runtime:
             importance=candidate.get("importance", 0.5),
             created_at=old.payload["created_at"] if old else event["created_at"],
             updated_at=event["created_at"],
-            metadata={"write_origin": event["kind"], **relation},
+            metadata=(
+                replacement_metadata(old.payload, identifier, event["kind"], relation)
+                if old
+                else {"write_origin": event["kind"], **relation}
+            ),
         )
         if owner_event and not self._apply_record_fields(event, old, identifier, value):
             return None
         return identifier, old, enforce_limits(value, self.cfg["limits"])
+
+    def _stale_candidate(self, event, current):
+        """Reject automatic changes based on evidence older than the current record."""
+        event_time = event.get("created_at")
+        if newer(current, event_time):
+            return True
+        if supplementary(event):
+            # An aggregate transcript may repeat an earlier correction. Preserve
+            # records that changed after this session began, including explicit edits.
+            start = transcript_time(self.ledger, event.get("session_id"), event_time)
+            return start is None or newer(current, start)
+        return False
 
     def _prepare_candidates(self, event, scope):
         """Reject competing edits to a single target without losing unrelated work."""
@@ -607,6 +749,7 @@ class Runtime:
                 identifier, old, value = plan
                 proposals.setdefault(identifier, []).append((old, value))
 
+        self._require_capture(event)
         keys = []
         for identifier, choices in proposals.items():
             old, value = choices[0]

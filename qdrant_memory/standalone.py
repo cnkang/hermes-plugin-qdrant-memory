@@ -64,7 +64,13 @@ def load_standalone_config(
 
 @contextmanager
 def open_runtime(
-    home=None, *, secret_reader=None, shared_owner=False, destination_policy=None, extractor=None
+    home=None,
+    *,
+    secret_reader=None,
+    shared_owner=False,
+    destination_policy=None,
+    extractor=None,
+    capture_authorizer=None,
 ):
     """Own one fixed-scope writer session using the existing durable core.
 
@@ -115,7 +121,9 @@ def open_runtime(
                 raise CollectionCompatibilityError("Protected collection schema is incompatible")
         ledger = Ledger(home, namespace)
         resources.callback(ledger.close)
-        yield _recovered_runtime(cfg, store, ledger, extractor=extractor)
+        yield _recovered_runtime(
+            cfg, store, ledger, extractor=extractor, capture_authorizer=capture_authorizer
+        )
 
 
 def _validate_runtime_policy(home, cfg, shared_owner, destination_policy):
@@ -129,7 +137,7 @@ def _validate_runtime_policy(home, cfg, shared_owner, destination_policy):
     validate_destination(home, cfg, destination_policy)
 
 
-def _recovered_runtime(cfg, store, ledger, *, extractor=None):
+def _recovered_runtime(cfg, store, ledger, *, extractor=None, capture_authorizer=None):
     """Require host extraction and durable recovery before exposing tool admission."""
     # Raw turns need the trusted host extractor. Recovering without it could
     # change raw events to FAILED and allow a later restart to bypass that work.
@@ -139,6 +147,7 @@ def _recovered_runtime(cfg, store, ledger, *, extractor=None):
     ):
         raise HostExtractionRequiredError()
     runtime = Runtime(cfg, store, ledger, extractor=extractor)
+    runtime.capture_authorizer = capture_authorizer
     if extractor is not None and next(ledger.iter_rows("events", "FAILED"), None) is not None:
         raise HostExtractionRequiredError()
     if runtime.recover():
