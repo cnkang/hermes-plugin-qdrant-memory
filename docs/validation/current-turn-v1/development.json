@@ -1,0 +1,545 @@
+{
+  "version": "current-turn-development-v1",
+  "split": "development",
+  "concepts": [
+    {
+      "name": "project-A",
+      "terms": [
+        "atlas"
+      ]
+    },
+    {
+      "name": "project-B",
+      "terms": [
+        "borealis"
+      ]
+    },
+    {
+      "name": "project-C",
+      "terms": [
+        "cobalt"
+      ]
+    },
+    {
+      "name": "topic-db",
+      "terms": [
+        "database",
+        "数据库"
+      ]
+    },
+    {
+      "name": "topic-cache",
+      "terms": [
+        "cache",
+        "缓存"
+      ]
+    },
+    {
+      "name": "topic-deploy",
+      "terms": [
+        "deployment",
+        "部署"
+      ]
+    },
+    {
+      "name": "topic-test",
+      "terms": [
+        "testing",
+        "测试"
+      ]
+    },
+    {
+      "name": "topic-log",
+      "terms": [
+        "logging",
+        "日志"
+      ]
+    },
+    {
+      "name": "topic-auth",
+      "terms": [
+        "authentication",
+        "认证"
+      ]
+    }
+  ],
+  "memories": [
+    {
+      "id": "d-A-db",
+      "text": "Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.",
+      "user": "alice"
+    },
+    {
+      "id": "d-A-cache",
+      "text": "Atlas 缓存使用 Redis，缓存有效期为五分钟。",
+      "user": "alice"
+    },
+    {
+      "id": "d-A-deploy",
+      "text": "Atlas deployment runs in Singapore.",
+      "user": "alice"
+    },
+    {
+      "id": "d-A-test",
+      "text": "Atlas testing uses pytest.",
+      "user": "alice"
+    },
+    {
+      "id": "d-A-log",
+      "text": "Atlas logging retains records for fourteen days.",
+      "user": "alice"
+    },
+    {
+      "id": "d-B-db",
+      "text": "Borealis 数据库采用 SQLite。",
+      "user": "alice"
+    },
+    {
+      "id": "d-B-cache",
+      "text": "Borealis cache is an in-process LRU.",
+      "user": "alice"
+    },
+    {
+      "id": "d-B-deploy",
+      "text": "Borealis 部署在东京区域。",
+      "user": "alice"
+    },
+    {
+      "id": "d-B-test",
+      "text": "Borealis testing runs on Linux.",
+      "user": "alice"
+    },
+    {
+      "id": "d-C-auth",
+      "text": "Cobalt authentication uses hardware keys.",
+      "user": "alice"
+    },
+    {
+      "id": "d-C-log",
+      "text": "Cobalt 日志发送到本地文件。",
+      "user": "alice"
+    },
+    {
+      "id": "d-C-deploy",
+      "text": "Cobalt deployment happens every Tuesday.",
+      "user": "alice"
+    },
+    {
+      "id": "d-bob",
+      "text": "Atlas database belongs to Bob and uses a separate private server.",
+      "user": "bob"
+    },
+    {
+      "id": "d-bob2",
+      "text": "Borealis cache for Bob is disabled.",
+      "user": "bob"
+    }
+  ],
+  "shared": {
+    "id": "shared",
+    "text": "Shared team rule: review every change before merging."
+  },
+  "cases": [
+    {
+      "id": "d-01-1",
+      "scenario": 1,
+      "setup": "new",
+      "previous": null,
+      "current": "What is the Atlas database setup?",
+      "relevant": [
+        "d-A-db"
+      ]
+    },
+    {
+      "id": "d-01-2",
+      "scenario": 1,
+      "setup": "new",
+      "previous": null,
+      "current": "Borealis的部署在哪里？",
+      "relevant": [
+        "d-B-deploy"
+      ]
+    },
+    {
+      "id": "d-02-1",
+      "scenario": 2,
+      "setup": "restart",
+      "previous": "What is the Atlas database setup?",
+      "current": "What is the Atlas database setup?",
+      "relevant": [
+        "d-A-db"
+      ]
+    },
+    {
+      "id": "d-02-2",
+      "scenario": 2,
+      "setup": "restart",
+      "previous": "What is the Borealis cache setup?",
+      "current": "What is the Cobalt authentication setup?",
+      "relevant": [
+        "d-C-auth"
+      ]
+    },
+    {
+      "id": "d-03-1",
+      "scenario": 3,
+      "setup": "continue",
+      "previous": "What is the Atlas database setup?",
+      "current": "What is the Atlas database setup?",
+      "relevant": [
+        "d-A-db"
+      ]
+    },
+    {
+      "id": "d-03-2",
+      "scenario": 3,
+      "setup": "continue",
+      "previous": "What is the Atlas cache setup?",
+      "current": "Tell me more about Atlas cache.",
+      "relevant": [
+        "d-A-cache"
+      ]
+    },
+    {
+      "id": "d-04-1",
+      "scenario": 4,
+      "setup": "continue",
+      "previous": "What is the Atlas database setup?",
+      "current": "What is the Cobalt authentication setup?",
+      "relevant": [
+        "d-C-auth"
+      ]
+    },
+    {
+      "id": "d-04-2",
+      "scenario": 4,
+      "setup": "continue",
+      "previous": "What is the Borealis testing setup?",
+      "current": "What about Atlas logging?",
+      "relevant": [
+        "d-A-log"
+      ]
+    },
+    {
+      "id": "d-05-1",
+      "scenario": 5,
+      "setup": "continue",
+      "previous": "What is the Atlas database setup?",
+      "current": "What is the Borealis database setup?",
+      "relevant": [
+        "d-B-db"
+      ]
+    },
+    {
+      "id": "d-05-2",
+      "scenario": 5,
+      "setup": "continue",
+      "previous": "What is the Borealis deployment setup?",
+      "current": "What is the Cobalt deployment setup?",
+      "relevant": [
+        "d-C-deploy"
+      ]
+    },
+    {
+      "id": "d-06-1",
+      "scenario": 6,
+      "setup": "continue",
+      "previous": "What is the Atlas testing setup?",
+      "current": "Which cache does Atlas use?",
+      "relevant": [
+        "d-A-cache"
+      ]
+    },
+    {
+      "id": "d-06-2",
+      "scenario": 6,
+      "setup": "new",
+      "previous": null,
+      "current": "Which database does Borealis use?",
+      "relevant": [
+        "d-B-db"
+      ]
+    },
+    {
+      "id": "d-07-1",
+      "scenario": 7,
+      "setup": "continue",
+      "previous": "What is the Borealis cache setup?",
+      "current": "Atlas 的数据库是什么？",
+      "relevant": [
+        "d-A-db"
+      ]
+    },
+    {
+      "id": "d-07-2",
+      "scenario": 7,
+      "setup": "new",
+      "previous": null,
+      "current": "Cobalt 认证方式是什么？",
+      "relevant": [
+        "d-C-auth"
+      ]
+    },
+    {
+      "id": "d-08-1",
+      "scenario": 8,
+      "setup": "continue",
+      "previous": "Why did Atlas database reject MongoDB?",
+      "current": "为什么当时没有采用它？",
+      "relevant": [
+        "d-A-db"
+      ]
+    },
+    {
+      "id": "d-08-2",
+      "scenario": 8,
+      "setup": "continue",
+      "previous": "What is the Atlas logging setup?",
+      "current": "why was that?",
+      "relevant": [
+        "d-A-log"
+      ]
+    },
+    {
+      "id": "d-09-1",
+      "scenario": 9,
+      "setup": "continue",
+      "previous": "What is the Borealis testing setup?",
+      "current": "Do you remember what we previously decided about Atlas database?",
+      "relevant": [
+        "d-A-db"
+      ]
+    },
+    {
+      "id": "d-09-2",
+      "scenario": 9,
+      "setup": "new",
+      "previous": null,
+      "current": "之前 Atlas 缓存是怎么决定的？",
+      "relevant": [
+        "d-A-cache"
+      ]
+    },
+    {
+      "id": "d-10-1",
+      "scenario": 10,
+      "setup": "continue",
+      "previous": "What is the Atlas database setup?",
+      "current": "What is the boiling point of liquid nitrogen?",
+      "relevant": []
+    },
+    {
+      "id": "d-10-2",
+      "scenario": 10,
+      "setup": "continue",
+      "previous": "What is the Borealis cache setup?",
+      "current": "今天晚饭吃什么好？",
+      "relevant": []
+    },
+    {
+      "id": "d-11-1",
+      "scenario": 11,
+      "setup": "correct",
+      "previous": "What is the Atlas deployment setup?",
+      "current": "What is the Atlas deployment setup?",
+      "relevant": [
+        "d-A-deploy"
+      ],
+      "target": "d-A-deploy",
+      "replacement": "Atlas deployment now runs in Frankfurt."
+    },
+    {
+      "id": "d-11-2",
+      "scenario": 11,
+      "setup": "correct",
+      "previous": "What is the Borealis testing setup?",
+      "current": "What is the Borealis database setup?",
+      "relevant": [
+        "d-B-db"
+      ],
+      "target": "d-B-db",
+      "replacement": "Borealis 数据库现在采用 DuckDB。"
+    },
+    {
+      "id": "d-12-1",
+      "scenario": 12,
+      "setup": "delete",
+      "previous": "What is the Atlas logging setup?",
+      "current": "What is the Atlas logging setup?",
+      "relevant": [],
+      "target": "d-A-log"
+    },
+    {
+      "id": "d-12-2",
+      "scenario": 12,
+      "setup": "delete",
+      "previous": "What is the Atlas testing setup?",
+      "current": "What is the Cobalt authentication setup?",
+      "relevant": [
+        "d-C-auth"
+      ],
+      "target": "d-A-test"
+    },
+    {
+      "id": "d-13-1",
+      "scenario": 13,
+      "setup": "slow_background",
+      "previous": "What is the Atlas database setup?",
+      "current": "What is the Borealis cache setup?",
+      "relevant": [
+        "d-B-cache"
+      ]
+    },
+    {
+      "id": "d-13-2",
+      "scenario": 13,
+      "setup": "slow_background",
+      "previous": "What is the Cobalt authentication setup?",
+      "current": "What is the Cobalt authentication setup?",
+      "relevant": [
+        "d-C-auth"
+      ]
+    },
+    {
+      "id": "d-14-1",
+      "scenario": 14,
+      "setup": "cloud",
+      "previous": "What is the Atlas database setup?",
+      "current": "What is the Borealis deployment setup?",
+      "relevant": [
+        "d-B-deploy"
+      ]
+    },
+    {
+      "id": "d-14-2",
+      "scenario": 14,
+      "setup": "cloud_slow",
+      "previous": "What is the Atlas testing setup?",
+      "current": "What is the Atlas logging setup?",
+      "relevant": [
+        "d-A-log"
+      ]
+    },
+    {
+      "id": "d-15-1",
+      "scenario": 15,
+      "setup": "cold",
+      "previous": null,
+      "current": "What is the Atlas database setup?",
+      "relevant": [
+        "d-A-db"
+      ]
+    },
+    {
+      "id": "d-15-2",
+      "scenario": 15,
+      "setup": "cold",
+      "previous": "What is the Borealis database setup?",
+      "current": "What is the Cobalt logging setup?",
+      "relevant": [
+        "d-C-log"
+      ]
+    },
+    {
+      "id": "d-16-1",
+      "scenario": 16,
+      "setup": "concurrent",
+      "previous": "What is the Atlas database setup?",
+      "current": "What is the Atlas cache setup?",
+      "relevant": [
+        "d-A-cache"
+      ]
+    },
+    {
+      "id": "d-16-2",
+      "scenario": 16,
+      "setup": "concurrent",
+      "previous": "What is the Borealis database setup?",
+      "current": "What is the Borealis testing setup?",
+      "relevant": [
+        "d-B-test"
+      ]
+    },
+    {
+      "id": "d-17-1",
+      "scenario": 17,
+      "setup": "identity",
+      "previous": "What is the Borealis cache setup?",
+      "current": "What is the Atlas database setup?",
+      "relevant": [
+        "d-bob"
+      ],
+      "author": "bob"
+    },
+    {
+      "id": "d-17-2",
+      "scenario": 17,
+      "setup": "identity",
+      "previous": "What is the Atlas database setup?",
+      "current": "What is the Atlas database setup?",
+      "relevant": [],
+      "author": "bot"
+    },
+    {
+      "id": "d-18-1",
+      "scenario": 18,
+      "setup": "shared",
+      "previous": "What is the Atlas database setup?",
+      "current": "What is the Borealis cache setup?",
+      "relevant": [
+        "d-B-cache",
+        "shared"
+      ]
+    },
+    {
+      "id": "d-18-2",
+      "scenario": 18,
+      "setup": "shared_revoked",
+      "previous": null,
+      "current": "What is the Atlas testing setup?",
+      "relevant": [
+        "d-A-test"
+      ]
+    },
+    {
+      "id": "d-19-1",
+      "scenario": 19,
+      "setup": "extraction",
+      "previous": "What is the Atlas database setup?",
+      "current": "What is the Cobalt authentication setup?",
+      "relevant": [
+        "d-C-auth"
+      ]
+    },
+    {
+      "id": "d-19-2",
+      "scenario": 19,
+      "setup": "extraction",
+      "previous": "What is the Borealis cache setup?",
+      "current": "What is the Borealis cache setup?",
+      "relevant": [
+        "d-B-cache"
+      ]
+    },
+    {
+      "id": "d-20-1",
+      "scenario": 20,
+      "setup": "compress",
+      "previous": "What is the Atlas database setup?",
+      "current": "What is the Atlas database setup?",
+      "relevant": [
+        "d-A-db"
+      ]
+    },
+    {
+      "id": "d-20-2",
+      "scenario": 20,
+      "setup": "switch",
+      "previous": "What is the Atlas database setup?",
+      "current": "What is the Borealis deployment setup?",
+      "relevant": [
+        "d-B-deploy"
+      ]
+    }
+  ]
+}
