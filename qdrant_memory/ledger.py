@@ -696,6 +696,15 @@ class Ledger:
             ).fetchone()
         return row["value"] if row and row["value"] else None
 
+    def operation_is_legacy(self, operation_key):
+        """Return whether an unbound operation predates atomic event associations."""
+        with self.lock:
+            row = self.db.execute(
+                "SELECT 1 FROM ledger_meta WHERE collection=? AND key=?",
+                (self.collection, "legacy_operation:" + operation_key),
+            ).fetchone()
+        return row is not None
+
     def operation_is_explicit(self, operation_key):
         """Return whether an operation was recorded as an explicit or maintenance write."""
         with self.lock:

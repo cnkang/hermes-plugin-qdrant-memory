@@ -318,3 +318,92 @@ def test_new_operations_do_not_scan_unfinished_events(rt, monkeypatch):  # noqa:
         "instr(payload_json" in statement and '"builtin"' not in statement
         for statement in statements
     )
+
+
+@pytest.mark.parametrize("origin", ["automatic", "explicit"])
+@pytest.mark.parametrize("revoked", [False, True])
+def test_legacy_unlinked_owner_deletion_requires_known_authority(
+    setup,  # noqa: F811
+    monkeypatch,
+    origin,
+    revoked,
+):
+    """Legacy unattributed deletions fail closed while explicit shared deletions recover."""
+    runtime, credential, owner, lifecycle = setup
+    authority = lifecycle._authority(TOKEN)
+    scope = owner.scope(authority)
+    initial = runtime.ledger.enqueue_event(
+        {
+            "kind": "builtin",
+            "source": "owner_lifecycle",
+            "session_id": "s",
+            "notification_id": "initial",
+            "action": "add",
+            "target": "user",
+            "scope": scope.as_dict(),
+            "owner_authority": authority,
+            "content": OLD,
+            "metadata": {},
+        }
+    )
+    runtime.process_event(initial)
+    (record,) = owner.call(TOKEN, "qdrant_memory_search", {"query": OLD})["memories"]
+
+    def crash(*args, **kwargs):
+        """Interrupt before applying the deletion."""
+        raise WorkDeferred()
+
+    with monkeypatch.context() as patch:
+        if origin == "automatic":
+            removal = runtime.ledger.enqueue_event(
+                {
+                    "kind": "builtin",
+                    "source": "owner_lifecycle",
+                    "session_id": "s",
+                    "notification_id": "remove",
+                    "action": "remove",
+                    "target": "user",
+                    "scope": scope.as_dict(),
+                    "owner_authority": authority,
+                    "content": "",
+                    "metadata": {"previous_content_hash": content_hash(OLD)},
+                }
+            )
+            interrupt_linking(patch, runtime)
+            with pytest.raises(WorkDeferred):
+                runtime.process_event(removal)
+        else:
+            patch.setattr(runtime, "commit", crash)
+            with pytest.raises(WorkDeferred):
+                owner.call(
+                    TOKEN,
+                    "qdrant_memory_delete",
+                    {
+                        "id": record["id"],
+                        "expected_version": record["version"],
+                        "request_id": "delete",
+                    },
+                )
+
+    ledger = runtime.ledger
+    (operation,) = ledger.rows("operations")
+    assert operation["action"] == "DELETE"
+    with ledger.db:
+        ledger.db.execute("DELETE FROM ledger_meta WHERE key LIKE 'capture_operation:%'")
+        ledger.db.execute("DELETE FROM ledger_backfills WHERE name='operation_events_v1'")
+    ledger._backfill_operation_events()
+    assert ledger.operation_is_legacy(operation["idempotency_key"])
+
+    owner.blocked = False
+    credential["revoked"] = revoked
+    if origin == "automatic":
+        assert runtime.recover() >= 1
+        assert ledger.row("events", removal)["status"] in {"FAILED", "CANCELLED"}
+        retained = ledger.row("operations", operation["idempotency_key"])
+        assert retained["status"] == "FAILED"
+        assert json.loads(retained["last_error"])["reason"] == "capture_reconciliation_required"
+        assert [row.payload["text"] for row in runtime.store.scroll()] == [OLD]
+    else:
+        runtime.commit([operation["idempotency_key"]])
+        assert ledger.row("operations", operation["idempotency_key"])["status"] == "COMMITTED"
+        assert list(runtime.store.scroll()) == []

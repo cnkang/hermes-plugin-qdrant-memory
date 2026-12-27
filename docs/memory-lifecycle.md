@@ -42,7 +42,9 @@ Each event-generated operation records its originating event in the same SQLite
 transaction. Opening an existing ledger links its pending operations to their
 events in an additive upgrade. If an Owner capture operation cannot be linked to
 an authorizing event, it remains failed for operator reconciliation unless the
-write was already applied. If revocation occurs after a builtin replacement
+write was already applied. This also applies to a legacy unlinked deletion of an
+Owner record. A legacy explicit shared deletion remains recoverable through its
+durable request receipt. If revocation occurs after a builtin replacement
 deleted the previous mirror, the replacement and its event remain failed with
 reason `capture_reconciliation_required`. An operator can restore authorization
 and explicitly retry, or reconcile the missing memory through an authorized
