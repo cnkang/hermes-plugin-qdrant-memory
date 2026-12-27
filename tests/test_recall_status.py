@@ -1,5 +1,6 @@
 """Recall indicators through the real Hermes MemoryManager and embedded storage."""
 
+import importlib.util
 import json
 import threading
 from dataclasses import asdict
@@ -30,8 +31,14 @@ def seed(p, texts, monkeypatch, session="first"):
 
 
 @pytest.fixture
-def host(tmp_path, monkeypatch):
+def host(tmp_path, monkeypatch, request):
     """Initialize the plugin through a real manager in a disposable profile."""
+    historical = importlib.util.find_spec("agent.memory_caller_scope") is None
+    if historical and request.node.originalname not in {
+        "test_missing_host_status_type_is_compatible",
+        "test_historical_host_recalls_without_indicator",
+    }:
+        pytest.skip("This historical Hermes host does not provide memory caller profile checks")
     home = tmp_path / "home"
     home.mkdir(exist_ok=True)
     monkeypatch.setenv("HERMES_HOME", str(home))
@@ -355,4 +362,69 @@ def test_missing_host_status_type_is_compatible(host, monkeypatch):
     seed(p, ["private cats"], monkeypatch)
     monkeypatch.delattr(memory_provider, "RecallStatus")
     assert "private cats" in p.prefetch("which animals are preferred")
+    assert p.recall_status() is None
+
+
+@pytest.mark.parametrize("revocation", ["denied", "error"])
+def test_status_rechecks_native_owner_read_permission(host, monkeypatch, revocation):
+    """Revoking Native Owner access hides an already published indicator."""
+    p, manager = host
+    seed(p, ["private cats"], monkeypatch)
+    allowed = {"value": True}
+
+    def can_read(scope):
+        """Return or fail according to the current synthetic grant."""
+        assert not p._condition._is_owned()
+        if allowed["value"]:
+            return True
+        if revocation == "error":
+            raise RuntimeError("synthetic authorization failure")
+        return False
+
+    native = SimpleNamespace(
+        owner=SimpleNamespace(blocked=False),
+        can_read=can_read,
+        close=lambda: None,
+    )
+    p._native_owner = native
+    try:
+        assert manager.prefetch_all("which animals are preferred", session_id="first")
+        assert p.recall_status().count == 1
+        allowed["value"] = False
+        assert manager.describe_recall() == ""
+        assert p.recall_status() is None
+    finally:
+        p._native_owner = None
+
+
+@pytest.mark.parametrize("invalidation", ["queue", "mutation"])
+def test_invalidation_before_status_publication_hides_indicator(host, monkeypatch, invalidation):
+    """A recall invalidated after delivery preparation does not publish an indicator."""
+    p, _ = host
+    seed(p, ["private cats"], monkeypatch)
+    original = p._prefetch_counted
+
+    def invalidate(*args):
+        """Invalidate the captured recall before the wrapper publishes its status."""
+        result = original(*args)
+        if invalidation == "queue":
+            with p._condition:
+                p._generations["first"] = p._generations.get("first", 0) + 1
+        else:
+            p.runtime.mutation_revision += 1
+        return result
+
+    monkeypatch.setattr(p, "_prefetch_counted", invalidate)
+    assert "private cats" in p.prefetch("which animals are preferred", session_id="first")
+    assert p.recall_status() is None
+
+
+def test_historical_host_recalls_without_indicator(host, monkeypatch):
+    """Recall still returns context when the host cannot verify the caller's profile."""
+    import sys
+
+    p, manager = host
+    seed(p, ["private cats"], monkeypatch)
+    monkeypatch.setitem(sys.modules, "agent.memory_caller_scope", None)
+    assert "private cats" in manager.prefetch_all("which animals are preferred", session_id="first")
     assert p.recall_status() is None

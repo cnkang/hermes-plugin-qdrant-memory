@@ -86,6 +86,8 @@ class RecallAttempt:
     scope: Any = None
     count: int | None = None
     completed: bool = False
+    snapshot: Any = None
+    native: Any = None
 
 
 class RecallTracker:
