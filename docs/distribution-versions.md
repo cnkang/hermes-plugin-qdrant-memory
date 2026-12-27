@@ -28,8 +28,8 @@ The machine-readable record used by the documentation checks is
 - **DSH Bundle 0.2.0-rc.9:** available on npm with Launcher 0.1.0-rc.17, without
   a GitHub release. Use rc.10. Bundle 0.2.0-rc.6 is deprecated because it lacks
   `native/index.js`.
-- **DSH host:** npm lists DSH 0.3.0-rc.5 as latest and newer 0.4.0 prereleases.
-  These are outside the support range declared by Bundle 0.2.0-rc.10.
+- **DSH host:** npm lists DSH 0.4.0-rc.1 as latest. DSH 0.3.0-rc.5 and the 0.4.0
+  prereleases are outside the support range declared by Bundle 0.2.0-rc.10.
 - **Hermes host:** 1.0.1 is the minimum supported version and 1.1.1 is the latest
   stable release checked. Canary builds are prereleases. The
   [0.8.1 release evidence](https://github.com/cnkang/hermes-plugin-qdrant-memory/releases/tag/v0.8.1)
