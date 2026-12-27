@@ -8,7 +8,7 @@ The machine-readable record used by the documentation checks is
 | Channel | Publicly installable version | Runtime | Notes |
 | --- | --- | --- | --- |
 | [Runtime on PyPI](https://pypi.org/project/hermes-plugin-qdrant-memory/0.8.1/) and [GitHub](https://github.com/cnkang/hermes-plugin-qdrant-memory/releases/tag/v0.8.1) | 0.8.1 | 0.8.1 | Release commit `7d015a3892fa865d9c0e22700c8576e9575681c3`. Native Hermes requires 1.0.1+. |
-| [Hermes Plugin Catalog](https://hermesagent.com/marketplace/qdrant-memory) | 0.8.1 | 0.8.1 | Live Catalog and Hermes 1.1.1 bundled Catalog use the same release commit. Hermes 1.0.1 bundles 0.7.3 as an offline fallback. |
+| [Hermes Plugin Catalog](https://hermesagent.com/marketplace/qdrant-memory) | 0.8.1 | 0.8.1 | Live Catalog and Hermes 1.1.1 bundled Catalog use commit `7d015a3892fa865d9c0e22700c8576e9575681c3`. Hermes 1.0.1 bundles 0.7.3 as an offline fallback. |
 | [MCP distribution](https://pypi.org/project/qdrant-memory-mcp/0.4.0/) and MCP Registry | 0.4.0 | 0.8.0 | `io.github.cnkang/qdrant-memory` is active and latest in the Registry. |
 | [Launcher on npm](https://www.npmjs.com/package/@cnkang/qdrant-memory-launcher/v/0.1.0-rc.18) | 0.1.0-rc.18 | 0.8.1 | Published prerelease; npm `latest`. Locks grpcio 1.86.1. |
 | [DSH Bundle](https://github.com/cnkang/qdrant-memory-mcp/releases/tag/dsh-bundle-v0.2.0-rc.10) | 0.2.0-rc.10 | 0.8.1 | Published prerelease using Launcher 0.1.0-rc.18. Supports DSH 0.3.0-rc.3 and 0.3.0-rc.4. |
