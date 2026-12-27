@@ -191,6 +191,7 @@ Native provider. The independent Runtime CLI and MCP do not require Hermes.
 Live Server REST/gRPC
 tests and optional authenticated Cloud tests remain separate validation lanes.
 Required compatibility CI validates the minimum supported release and the latest
-Hermes `main`, recording the checked-out `main` SHA in each run summary. The
+stable Hermes release. The latest Hermes `main` runs as a nonblocking early
+warning, and each run records its checked-out SHA in the run summary. The
 `MemoryManager.sync_all()` host-lifecycle check runs as a weekly/manual tracker on
 top of the latest-main early-warning lane.
