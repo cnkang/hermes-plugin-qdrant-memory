@@ -13,6 +13,8 @@
   deleted content, preserve metadata during automatic corrections, and recheck
   shared grants before committing captured memories.
 - Add optional guarded extraction admission and clarified extraction instructions.
+- Add `health --details` and `health --text` for read-only offline diagnostics
+  covering provider selection, collection metadata and pending or failed writes.
 - Pin the optional CPU extra to FastEmbed 0.10.0. Pipeline identity includes
   that backend version, so an existing CPU collection keeps its previous
   fingerprint until it is re-embedded with the new pin.
