@@ -1,5 +1,6 @@
 """Readable offline diagnostics from local settings and an existing ledger."""
 
+import inspect
 import json
 import os
 import re
@@ -100,12 +101,24 @@ def _selection(home, standalone):
         return "not_applicable"
     try:
         from agent.memory_provider import is_core_memory_provider
-        from hermes_cli.config_backend import FileBackend, get_config_backend, user_config_ignored
 
-        if not isinstance(get_config_backend(), FileBackend):
-            return "unknown"
+        try:
+            from hermes_cli.config_backend import (
+                FileBackend,
+                get_config_backend,
+                user_config_ignored,
+            )
+        except ModuleNotFoundError as exc:
+            if exc.name != "hermes_cli.config_backend":
+                raise
+            # Historical hosts read the profile's local configuration file.
+            ignored = os.environ.get("HERMES_IGNORE_USER_CONFIG") == "1"
+        else:
+            if not isinstance(get_config_backend(), FileBackend):
+                return "unknown"
+            ignored = user_config_ignored()
         path = home / "config.yaml"
-        if user_config_ignored():
+        if ignored:
             config = {}
         else:
             try:
@@ -121,10 +134,19 @@ def _selection(home, standalone):
         if not isinstance(memory, dict):
             return "unknown"
         provider = memory.get("provider")
-        from hermes_cli.managed_scope import load_managed_config
+        from hermes_cli.managed_scope import get_managed_dir, load_managed_config
 
-        # Strict loading raises instead of logging parser errors that contain config text.
-        managed = load_managed_config(strict=True)
+        if "strict" in inspect.signature(load_managed_config).parameters:
+            # Strict loading raises instead of logging parser errors that contain config text.
+            managed = load_managed_config(strict=True)
+        else:
+            # Historical loaders log parser errors, so parse their managed file directly.
+            managed_dir = get_managed_dir()
+            managed = {}
+            if managed_dir is not None:
+                managed_path = Path(managed_dir) / "config.yaml"
+                if managed_path.exists():
+                    managed = _yaml(managed_path.resolve(strict=True))
         managed_memory = managed.get("memory") if isinstance(managed, dict) else None
         if isinstance(managed_memory, dict) and "provider" in managed_memory:
             provider = managed_memory["provider"]
