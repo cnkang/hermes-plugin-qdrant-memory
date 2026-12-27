@@ -141,6 +141,9 @@ def validate(cfg):
     from .current_recall import validate_current_turn
 
     validate_current_turn(cfg)
+    from .admission import validate_settings
+
+    validate_settings(cfg)
     from .shared_recall import validate_shared_read
 
     validate_shared_read(cfg.get("shared_read"))

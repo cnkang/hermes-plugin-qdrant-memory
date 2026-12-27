@@ -5,6 +5,7 @@ import time
 from itertools import islice
 from threading import RLock
 
+from .admission import enabled
 from .credential_detector import CREDENTIAL_REJECTED, CredentialContentError, contains_credential
 from .dedupe import decide, decide_explicit
 from .event_quarantine import EventQuarantined, ExtractionStageError, extraction_reason
@@ -64,6 +65,14 @@ class Runtime:
         """Bind dependencies and one reentrant mutation lock."""
         self.cfg, self.store, self.ledger, self.extractor = cfg, store, ledger, extractor
         self.capture_authorizer = None
+        from .admission import validate_settings
+        from .extraction import Extractor
+
+        validate_settings(cfg)
+        if isinstance(extractor, Extractor):
+            extractor.clarified_instructions = (
+                cfg.get("extraction", {}).get("instructions", "default") == "clarified"
+            )
         self.lock = RLock()
         self.decisions = {"ADD": 0, "UPDATE": 0, "SKIP": 0}
         self.store.metrics = ledger
@@ -758,6 +767,7 @@ class Runtime:
             self.extractor,
             self.cfg["dedupe"],
             **({"filters": filters} if filters else {}),
+            **({"guarded": True} if enabled(self.cfg) else {}),
             **(
                 {"replacement_context": event.get("user", "")}
                 if candidate.get("replacement_intent") is True
@@ -804,6 +814,34 @@ class Runtime:
             return False
         return True
 
+    def _reject_candidate(self, event, index, reason):
+        """Record a content-free admission reason and count the skipped candidate."""
+        from .admission import REASONS
+
+        decisions = event.setdefault("admission_rejections", [])
+        decision = {"index": index, "reason": reason, "explanation": REASONS[reason]}
+        if decision not in decisions:
+            decisions.append(decision)
+        self.ledger.increment("admission_" + reason)
+        self._count_decision("SKIP")
+
+    def _guarded_candidate(self, event, scope, candidate, filters, accepted):
+        """Apply optional admission rules and return a candidate or a rejection reason."""
+        from .admission import correction_supported, equivalent, rejection_reason
+
+        reason = rejection_reason(event, candidate)
+        if reason:
+            return None, reason
+        text = candidate["text"]
+        if any(equivalent(text, previous) for previous in accepted):
+            return None, "duplicate"
+        result = dict(candidate)
+        if result.get("replacement_intent") is True and not correction_supported(event, result):
+            # Preserve the fact for ordinary conflict review without authorizing replacement.
+            result["replacement_intent"] = False
+            self.ledger.increment("admission_correction_intent_removed")
+        return result, None
+
     def _candidate_plan(self, event, scope, candidate, filters):
         """Authorize a candidate before preparing any durable operation."""
         owner_event = event.get("source") == "owner_lifecycle"
@@ -811,6 +849,9 @@ class Runtime:
             limit_text(candidate["text"], self.cfg["limits"])
         action, identifier, relation = self._decide_candidate(event, scope, candidate, filters)
         if action == "SKIP":
+            if relation.get("admission_duplicate"):
+                self._reject_candidate(event, self._admission_index, "duplicate")
+                return None
             self._count_decision(action)
             return None
         candidate_hash = content_hash(candidate["text"])
@@ -877,9 +918,22 @@ class Runtime:
         """Reject competing edits to a single target without losing unrelated work."""
         proposals = {}
         filters = self._event_filters(event)
-        for candidate in event["candidates"]:
+        guarded = enabled(self.cfg)
+        accepted = []
+        if guarded:
+            event.pop("admission_rejections", None)
+        for index, candidate in enumerate(event["candidates"]):
             self.check_active()
+            if guarded:
+                candidate, reason = self._guarded_candidate(
+                    event, scope, candidate, filters, accepted
+                )
+                if reason:
+                    self._reject_candidate(event, index, reason)
+                    continue
             try:
+                if guarded:
+                    self._admission_index = index
                 plan = self._candidate_plan(event, scope, candidate, filters)
             except PayloadLimitError:
                 if event.get("source") != "owner_lifecycle":
@@ -889,6 +943,8 @@ class Runtime:
             if plan:
                 identifier, old, value = plan
                 proposals.setdefault(identifier, []).append((old, value))
+                if guarded:
+                    accepted.append(candidate["text"])
 
         self._require_capture(event)
         keys = []
