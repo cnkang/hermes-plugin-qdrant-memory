@@ -15,9 +15,10 @@ from qdrant_memory.retry import retryable
     ("installed", "allowed"),
     [
         ("2.15.1", False),
-        ("2.18.1rc1", False),
-        ("2.18.1", True),
-        ("2.18.1.post1", True),
+        ("2.18.1", False),
+        ("2.18.2rc1", False),
+        ("2.18.2", True),
+        ("2.18.2.post1", True),
         ("2.19.0", True),
         ("3.0.0", False),
     ],
@@ -26,10 +27,10 @@ def test_floor_rejects_old_and_unqualified_versions(monkeypatch, installed, allo
     """Only final supported versions satisfy the isolated contract."""
     monkeypatch.setattr(modern_mcp, "version", lambda name: installed)
     if allowed:
-        modern_mcp._require_version("httpx2", (2, 18, 1))
+        modern_mcp._require_version("httpx2", (2, 18, 2))
     else:
         with pytest.raises(modern_mcp.ModernMCPEnvironmentError, match="httpx2"):
-            modern_mcp._require_version("httpx2", (2, 18, 1))
+            modern_mcp._require_version("httpx2", (2, 18, 2))
 
 
 def test_unqualified_process_does_not_open_a_profile(tmp_path, capsys, monkeypatch):
@@ -65,7 +66,7 @@ def test_dependency_failure_precedes_profile_io(
 
     def candidate_version(name):
         if name != dependency:
-            return "2.18.1" if name == "httpx2" else "2.3.0"
+            return "2.18.2" if name == "httpx2" else "2.3.0"
         if installed is None:
             raise modern_mcp.PackageNotFoundError(name)
         return installed
@@ -111,7 +112,7 @@ def test_qualified_launch_uses_shared_stdio_and_restores_transport(tmp_path, mon
     selected = SimpleNamespace()
     monkeypatch.setattr(modern_mcp, "_load_transport", lambda: selected)
     monkeypatch.setattr(
-        modern_mcp, "version", lambda name: "2.18.1" if name == "httpx2" else "2.3.0"
+        modern_mcp, "version", lambda name: "2.18.2" if name == "httpx2" else "2.3.0"
     )
 
     def shared_main(args):
