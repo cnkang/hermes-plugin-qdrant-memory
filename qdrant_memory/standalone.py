@@ -196,7 +196,12 @@ def validate_operator_paths(args):
 def parser():
     """Extend the Hermes maintenance grammar with scoped tools and stdio MCP."""
     result = argparse.ArgumentParser(prog="qdrant-memory")
-    result.add_argument("--home", type=Path, default=default_home())
+    result.add_argument(
+        "--home",
+        type=Path,
+        default=default_home(),
+        help="Profile directory, placed before the command (default: ~/.qdrant-memory)",
+    )
     commands = cli.register_cli(result)
     codex = commands.add_parser("codex", help="Inspect, migrate or hand off local Codex memory")
     codex.add_argument("action", choices=["inspect", "migrate", "export", "verify", "handoff"])
@@ -305,6 +310,7 @@ def main(argv=None):
         return 0 if result.get("ok", True) else 1
     except Exception as exc:
         error = safe_error(exc)
+        error.update(cli._error_detail(exc, args.qdrant_command))
         # Error text from services/configuration may contain credentials. Keep the
         # machine-readable diagnostic sanitized just like the Hermes boundary.
         print(json.dumps({"error": error}), file=sys.stderr, flush=True)
