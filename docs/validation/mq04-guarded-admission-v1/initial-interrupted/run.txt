@@ -1,0 +1,16 @@
+ARM baseline
+/tmp/mission/wt/extraction/qdrant_memory/__init__.py
+Traceback (most recent call last):
+  File "/tmp/mission/wt/extraction/scripts/evaluate_guarded_admission.py", line 319, in <module>
+    main()
+  File "/tmp/mission/wt/extraction/scripts/evaluate_guarded_admission.py", line 297, in main
+    row = run_case(case, args.arm == "guarded")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/mission/wt/extraction/scripts/evaluate_guarded_admission.py", line 163, in run_case
+    key = rt.ledger.enqueue_event(
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/agent/repos/hermes-plugin-qdrant-memory/qdrant_memory/ledger.py", line 362, in enqueue_event
+    self.require_credential_free(value)
+  File "/agent/repos/hermes-plugin-qdrant-memory/qdrant_memory/ledger.py", line 358, in require_credential_free
+    raise CredentialContentError()
+qdrant_memory.credential_detector.CredentialContentError: credential_content_rejected
