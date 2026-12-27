@@ -1509,6 +1509,18 @@ class QdrantMemoryProvider(MemoryProvider):
         """Persist non-secret setup values for the specified profile home."""
         save_config(values, hermes_home)
 
+    def read_config_fields(self, hermes_home):
+        """Read dashboard settings for the active profile without exposing credentials."""
+        from .dashboard_config import read_config_fields
+
+        return read_config_fields(hermes_home)
+
+    def write_config_fields(self, values, hermes_home):
+        """Save a validated partial dashboard update for the active profile."""
+        from .dashboard_config import write_config_fields
+
+        write_config_fields(values, hermes_home)
+
     def writer_diagnostics(self, elapsed_seconds=None):
         """Return a bounded writer snapshot without competing for the writer lock.
 
