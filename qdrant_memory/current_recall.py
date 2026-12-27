@@ -141,11 +141,17 @@ def deliver(provider, snapshot, query, options):
         try:
             if native is not None and not native.can_read(scope):
                 return
+            if time.monotonic() >= deadline:
+                return
             if not runtime.lock.acquire(blocking=False):
                 return
             try:
                 with provider._condition:
-                    if attempt.cancelled or not provider._recall_still_valid(*snapshot):
+                    if (
+                        attempt.cancelled
+                        or time.monotonic() >= deadline
+                        or not provider._recall_still_valid(*snapshot)
+                    ):
                         return
                 hits = runtime.store.search(query, scope)
                 result = render(hits, options, runtime.cfg["search"]["top_k"])

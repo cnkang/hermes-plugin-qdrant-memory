@@ -19,9 +19,12 @@ before evaluation. Baseline: development `ac38e4b`; release v0.8.1
 - `native/`: real Hermes conversation traces with a deterministic local model endpoint.
 
 The comparison used persistent embedded Qdrant through qdrant-client 1.20.1,
-Python 3.14.9, Linux with 4 CPUs, and deterministic bilingual concept vectors.
+Python 3.14.11, Linux with 4 CPUs, and deterministic bilingual concept vectors.
 Each split contains 14 private records for two users and one shared record.
 No trained embedding model, Qdrant Cloud service or real chat model was used.
+The recorded `additional_llm_calls` value is zero by design: the evaluated recall
+paths make no language-model calls. The evaluator did not measure this value
+independently.
 Cloud latency and cold starts were simulated locally.
 
 ### Development
