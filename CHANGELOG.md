@@ -9,6 +9,9 @@
   default, with an operator-calibrated relevance threshold.
 - Require HTTPX2 2.18.2 or later for the isolated modern MCP launcher.
 - Skip obsolete background memory prefetch jobs before embedding or searching.
+- Prevent delayed automatic extraction from overwriting newer memories or restoring
+  deleted content, preserve metadata during automatic corrections, and recheck
+  shared grants before committing captured memories.
 - Pin the optional CPU extra to FastEmbed 0.10.0. Pipeline identity includes
   that backend version, so an existing CPU collection keeps its previous
   fingerprint until it is re-embedded with the new pin.
