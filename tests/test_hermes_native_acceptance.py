@@ -385,7 +385,8 @@ def test_timed_out_command_stops_descendant_processes(tmp_path):
     for _ in range(50):
         try:
             state = Path(f"/proc/{child}/stat").read_text().rsplit(")", 1)[1].split()[0]
-        except FileNotFoundError:
+        except (FileNotFoundError, ProcessLookupError):
+            # The child can exit between opening and reading its procfs entry.
             break
         if state == "Z":
             break
