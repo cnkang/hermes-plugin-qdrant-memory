@@ -18,6 +18,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--platforms", nargs="+", default=["cli", "telegram", "tui", "desktop"])
     parser.add_argument("--current-turn", action="store_true")
+    parser.add_argument("--timeout", type=float, default=0.15)
     args = parser.parse_args()
     if args.output.exists():
         raise FileExistsError(args.output)
@@ -214,7 +215,7 @@ def run(args, home):
                 if args.current_turn:
                     p.cfg["search"]["current_turn"] = {
                         "enabled": True,
-                        "timeout_seconds": 0.15,
+                        "timeout_seconds": args.timeout,
                         "min_score": 0.65,
                     }
                 for name in (
@@ -372,6 +373,7 @@ def run(args, home):
         "host_path": str(host_root),
         "plugin_path": str(Path(qdrant_memory.__file__).resolve()),
         "current_turn": args.current_turn,
+        "current_turn_timeout_seconds": args.timeout if args.current_turn else None,
         "evidence": (
             "Real Hermes AIAgent.run_conversation and MemoryManager, real provider and embedded "
             "Qdrant; deterministic embedding and localhost model fixture. Platform labels select "
