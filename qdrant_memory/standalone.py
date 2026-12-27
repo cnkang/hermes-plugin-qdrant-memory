@@ -280,6 +280,11 @@ def main(argv=None):
         if exit_code is not None:
             return exit_code
         result = _result_command(args)
+        if args.qdrant_command == "health" and getattr(args, "text", False):
+            from .diagnostics import render
+
+            print(render(result), flush=True)
+            return 0 if result.get("ok", True) else 1
         if not cli.print_json(result):
             return 1
         return 0 if result.get("ok", True) else 1

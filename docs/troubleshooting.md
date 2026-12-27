@@ -5,6 +5,41 @@ first when using embedded Qdrant. Commands report sanitized error types rather
 than remote response bodies, so inspect service health and configuration directly
 without pasting credentials into logs or issues.
 
+## Readable offline diagnosis
+
+```bash
+hermes qdrant-memory health --text
+hermes qdrant-memory health --details
+qdrant-memory --home "/path/to/profile" health --text
+```
+
+These options extend the existing `health` command. They read local settings,
+the Hermes provider selection, embedded collection metadata and existing ledger
+counts, including while an embedded Hermes session holds its storage lock.
+They do not resolve secrets, contact services, initialize storage or repair data.
+The report omits memory contents, queries and credentials.
+
+Use the findings to distinguish pending extraction, failed background work,
+interrupted recovery, incompatible embedded dimensions and work recorded for
+another destination. The offline report does not verify the embedding fingerprint
+or remote connectivity; run `hermes qdrant-memory doctor` for those checks.
+It also cannot determine whether a particular live turn recalled a memory or
+whether the model used it. The plain `health` command retains its original
+settings-only JSON report.
+
+When an answer does not use an expected memory, check in this order:
+
+1. Run the offline detailed check above to find pending extraction or failed writes.
+2. Run `hermes qdrant-memory doctor` to check connectivity, embeddings and the
+   collection fingerprint.
+3. Use `hermes qdrant-memory list` with the intended user and agent scope to see
+   whether the memory exists there. Shared memories additionally require an
+   active grant.
+4. If the memory exists, search for it explicitly. Automatic recall can return
+   nothing when its cache is not ready or no result passes the relevance filter.
+   If the memory reaches the model but the answer ignores it, the model may not
+   have used the supplied context.
+
 | Symptom | Checks and recovery |
 | --- | --- |
 | Provider not discovered | Confirm the directory is named qdrant-memory under the active profile's plugins directory and contains the root entry point. Confirm a compatible Hermes host and dependencies prepared by Hermes PM. Restart the runtime. |

@@ -112,10 +112,21 @@ def existing_collection_action(args, collection):
 def register_cli(subparser):
     """Register maintenance and migration subcommands without starting a provider."""
     commands = subparser.add_subparsers(dest="qdrant_command", required=True)
-    commands.add_parser(
+    health = commands.add_parser(
         "health",
         help="Report local setup evidence as JSON without connecting or changing a profile",
-    ).set_defaults(func=main)
+    )
+    health.add_argument(
+        "--details",
+        action="store_true",
+        help="Include read-only provider selection, collection metadata and ledger status",
+    )
+    health.add_argument(
+        "--text",
+        action="store_true",
+        help="Print a readable detailed offline health report",
+    )
+    health.set_defaults(func=main)
     for name in ("status", "init", "stats", "doctor", "verify", "retry"):
         parser = commands.add_parser(name)
         parser.add_argument("--collection")
@@ -953,6 +964,10 @@ def _run(args, home=None, progress=None, *, config_loader=None, secret_reader=No
     home = Path(home or active_home()).expanduser().absolute()
     command = args.qdrant_command
     if command == "health":
+        if getattr(args, "details", False) or getattr(args, "text", False):
+            from .diagnostics import detailed_report
+
+            return detailed_report(home, config_loader=config_loader)
         from .health import offline_report
 
         return offline_report(home, config_loader=config_loader)
@@ -1023,6 +1038,14 @@ def main(args):
     """Print a JSON result and return a nonzero exit code on sanitized failures."""
     try:
         result = run(args)
+        if args.qdrant_command == "health" and getattr(args, "text", False):
+            from .diagnostics import render
+
+            try:
+                print(render(result), flush=True)
+            except BrokenPipeError:
+                return 1
+            return 0 if result.get("ok", True) else 1
         if not print_json(result, indent=2):
             return 1
         return 0 if result.get("ok", True) else 1
