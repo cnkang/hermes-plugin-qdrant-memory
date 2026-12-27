@@ -192,7 +192,10 @@ def lane_problem(config, host):
             if not os.environ.get(config.get("qdrant_key_env", "QDRANT_API_KEY")):
                 return "Qdrant Cloud credential environment variable is missing"
         try:
-            probe_json(config["qdrant_url"].rstrip("/") + "/readyz")
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            with opener.open(config["qdrant_url"].rstrip("/") + "/readyz", timeout=5) as response:
+                if response.status != 200:
+                    return f"Qdrant {config['storage']} readiness check failed"
         except Exception as exc:
             return f"Qdrant {config['storage']} is unavailable: {type(exc).__name__}"
     if config["embedding"] != "fixture":
