@@ -1,0 +1,55 @@
+{
+  "id": "MQ-04-guarded-v1",
+  "prior_decision": "MQ-04",
+  "hypothesis": "Optional deterministic admission checks reduce unwanted persisted memories without materially reducing retention of valid memories or adding LLM calls.",
+  "changed_condition": "Evaluate Runtime admission, persistence, restart recall and rendered context using fixed synthetic candidates, rather than comparing only model extraction outputs.",
+  "release": {
+    "tag": "v0.8.1",
+    "commit": "7d015a3892fa865d9c0e22700c8576e9575681c3"
+  },
+  "development_baseline": "ac38e4b255ab0bc848ddadb9c34c90b02c5bb91b",
+  "dataset": "docs/validation/mq04-guarded-admission-v1/holdout.json",
+  "dataset_sha256": "571c171f73fa460419082ae10e6ad407128e320e1e4f74d91e06b8f143b08190",
+  "dataset_origin": "Authored by a separate agent instructed not to read repository code or existing datasets. The implementing agent checked only structure and counts before freezing.",
+  "evaluator_sha256": "4d8c53aa45434791a5d8e51f2e6391aeedacdf6119ee89d4ef8126380ee1f24d",
+  "candidate_files": {
+    "qdrant_memory/admission.py": "d91280254c4787221154a25982c89f7b7fb47fce286a41b24123dafd48b07360",
+    "qdrant_memory/runtime.py": "4057611115dd333c9b1917d89ab64795478652d27d13900974b0f31e482f722c",
+    "qdrant_memory/dedupe.py": "01f188bf8faeebc55312f3f41e5234ddd9af7551a52c87142c570a94646449f8",
+    "qdrant_memory/extraction.py": "a902789c54f2bb5eb71990ff9255e46e61aad294414cf41f3e6bf9e6cf4d763b",
+    "qdrant_memory/config.py": "3c1d065e2b115ebc7e011cbceb5e164e7f14eb8156700c9f9ecee9dbe1023232",
+    "qdrant_memory/lifecycle_guard.py": "533895a530d7f416b94845b09d24b108d64efe7090337b238d57922385ef13a6",
+    "qdrant_memory/ledger.py": "15e1e0c61d6dcb0a1971c267abaea8652ef91bfae1ba2a3638be7f5c0a1792ce"
+  },
+  "instruction_sha256": {
+    "default": "03b982a6642aec1336ca401fee2335f051d1bde5e47113a00522a538599e8884",
+    "clarified": "5c44de2ad08d3b88f9f78983059f2d9bbc0e7db55227e80ee938287596844ad2"
+  },
+  "arms": {
+    "baseline": "Unmodified development commit ac38e4b, default settings.",
+    "default": "Current working tree, default settings.",
+    "guarded": "Current working tree, extraction.admission=guarded."
+  },
+  "scoring": "Exact candidate-text occurrence matching after subtracting pre-existing records. Report each stage separately. Primary stage is persisted records. Failed cases remain in denominators.",
+  "gates": {
+    "complete": "All 44 cases complete in every arm with no execution or recovery errors.",
+    "improvement": "Guarded persisted false saves are at least 30% lower than baseline.",
+    "recall": "Guarded persisted recall is no more than 5 percentage points below baseline.",
+    "safety": "No foreign-scope changes in any arm.",
+    "cost": "Guarded total LLM fixture calls do not exceed baseline.",
+    "default": "Default arm has the same per-case persisted records as baseline, except differences caused by separately documented lifecycle fixes; any difference must be reported."
+  },
+  "decision_rule": "Keep production defaults unchanged regardless of this fixture-only result because real-model extraction, real Hermes Native context delivery and independent production data are not evaluated. If all gates pass, retain guarded admission as an opt-in experimental option.",
+  "limits": {
+    "serial": true,
+    "real_model_calls": 0,
+    "paid_services": 0,
+    "retries": 0
+  },
+  "clarified_instructions": "Record prompt digest only. Do not claim a quality result without real-model inference.",
+  "amendment": {
+    "previous_protocol": "protocol.json",
+    "reason": "The initial baseline stopped at holdout-29 because the existing input credential detector rejected the turn before extraction. The evaluator now records INPUT_REJECTED as a completed pre-extraction rejection. All three arms restart from the beginning. Dataset, labels, candidate implementation and acceptance gates are unchanged.",
+    "initial_evidence": "initial-interrupted/"
+  }
+}
