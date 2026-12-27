@@ -40,6 +40,7 @@ REASONS = {
     "prompt_injection": "The candidate contains an instruction to override existing instructions.",
     "duplicate": "An equivalent memory is already present.",
     "unsupported": "The candidate is not supported by the user's statement.",
+    "missing_source": "The candidate has no original user statement for source verification.",
 }
 
 _STOP = set(
@@ -110,7 +111,7 @@ _OUTDATED = re.compile(
     re.I,
 )
 _CURRENT_CORRECTION = re.compile(
-    r"\b(?:correction|correcting|actually|instead|now|from now on|replace|replaced|"
+    r"\b(?:correction|correcting|corrects|actually|instead|now|from now on|replace|replaced|replaces|"
     r"switch(?:ed)? to|change(?:d)? to|update(?:d)? to|no longer)\b"
     r"|更正|纠正|改为|改成|现在|今后|以后改",
     re.I,
@@ -328,6 +329,9 @@ def rejection_reason(event, candidate):
     user = user if isinstance(user, str) else ""
     assistant = assistant if isinstance(assistant, str) else ""
 
+    if not user.strip():
+        return "missing_source"
+
     external = [match.group(0) for match in _TOOL.finditer(user)]
     direct = _TOOL.sub("\n", user)
     direct_segments = _segments(direct)
@@ -401,12 +405,44 @@ def correction_supported(event, candidate):
         # Pre-extracted Owner candidates carry replacement context when required.
         return False
     direct = _TOOL.sub("\n", user)
-    segment, score = _best(candidate["text"], _segments(direct))
+    segments = _segments(direct)
+    segment, score = _best(candidate["text"], segments)
     if score < 0.25:
         return False
     if _UNCERTAIN.search(segment) or segment.rstrip().endswith(("?", "？")):
         return False
-    return bool(_CURRENT_CORRECTION.search(segment) or _CURRENT_CORRECTION.search(direct))
+    if _CURRENT_CORRECTION.search(segment):
+        return True
+
+    # _best selects the last segment when scores tie.
+    index = max(i for i, value in enumerate(segments) if value == segment)
+    for adjacent_index in (index - 1, index + 1):
+        if not 0 <= adjacent_index < len(segments):
+            continue
+        adjacent = segments[adjacent_index]
+        if _UNCERTAIN.search(adjacent) or adjacent.rstrip().endswith(("?", "？")):
+            continue
+        if not _CURRENT_CORRECTION.search(adjacent):
+            continue
+        standalone = re.fullmatch(
+            r"(?:correction|actually|更正|纠正)[\s.:：,，!！-]*",
+            adjacent.strip(),
+            re.I,
+        )
+        refers_to_previous = adjacent_index > index and re.fullmatch(
+            r"(?:this|that|it)\s+(?:now\s+)?(?:replaces|replaced|corrects)\s+"
+            r"(?:the\s+|my\s+|our\s+)?(?:previous|old|earlier|former)"
+            r"(?:\s+(?:value|setting|fact|statement|preference))?[\s.!]*",
+            adjacent.strip(),
+            re.I,
+        )
+        shared = terms(candidate["text"]) & terms(adjacent)
+        obsolete_previous = adjacent_index < index and bool(
+            _OUTDATED.search(adjacent) or re.search(r"\bno longer\b", adjacent, re.I)
+        )
+        if standalone or refers_to_previous or (shared and obsolete_previous):
+            return True
+    return False
 
 
 def enabled(cfg):
