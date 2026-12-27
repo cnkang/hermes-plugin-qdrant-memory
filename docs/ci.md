@@ -253,7 +253,8 @@ See [validation evidence](validation.md) for exact-SHA run links and the
 
 Ruff lint/format, the Python 3.11 behavior-contract jobs (minimum, latest stable
 and latest Hermes `main`), and the separate Snyk dependency and code jobs run
-with the host jobs waiting only for Hermes revision resolution. The host contract lanes run files serially because remote tests
+independently. The behavior-contract and host-pin jobs first wait for the shared
+Hermes revision resolution. The host contract lanes run files serially because remote tests
 restart their disposable server. The minimum Hermes host lane collects
 coverage; SonarCloud waits for the test matrix and consumes that artifact, then
 waits for its quality gate. The Snyk jobs in `ci.yml` run on pushes to `main` and manual dispatches
