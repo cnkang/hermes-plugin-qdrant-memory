@@ -5,7 +5,6 @@ import json
 from pathlib import Path
 
 import pytest
-from hermes_cli.web_routers import memory_providers as routes
 from plugins.memory import config_schema as host_schema
 
 from qdrant_memory.config_schema import save_config
@@ -28,14 +27,42 @@ def dashboard(tmp_path, monkeypatch):
         "EMBEDDING_API_KEY",
         "QDRANT_MEMORY_NATIVE_LLM_API_KEY",
     ):
-        monkeypatch.delenv(name, raising=False)
+        # Hermes can publish credentials directly to os.environ during a test.
+        # Setting each variable records its original state for teardown.
+        monkeypatch.setenv(name, "")
+        monkeypatch.delenv(name)
     host_schema._SCHEMA_CACHE.clear()
     provider = QdrantMemoryProvider()
-    monkeypatch.setattr(routes, "_provider_instance", lambda schema: provider)
     schema = host_schema.get_provider_config_schema("qdrant-memory")
+    if not hasattr(host_schema, "STORAGE_PROVIDER"):
+        # Historical hosts do not expose the panel, but the plugin's own
+        # configuration methods can still be tested on every platform.
+        from qdrant_memory.config_schema import _dashboard_schema
+
+        assert schema is None
+        with monkeypatch.context() as patch:
+            patch.setattr(host_schema, "STORAGE_PROVIDER", "provider", raising=False)
+            schema = _dashboard_schema()
     assert schema is not None
     yield home, provider, schema
     host_schema._SCHEMA_CACHE.clear()
+
+
+@pytest.fixture
+def routes(dashboard, monkeypatch):
+    """Load the optional Hermes web router only for tests that exercise it."""
+    if not hasattr(host_schema, "STORAGE_PROVIDER"):
+        pytest.skip("This Hermes host does not support provider-owned dashboard panels")
+    try:
+        from hermes_cli.web_routers import memory_providers
+    except ModuleNotFoundError as exc:
+        if exc.name != "fastapi":
+            raise
+        pytest.skip("Hermes web router tests require FastAPI")
+
+    _, provider, _ = dashboard
+    monkeypatch.setattr(memory_providers, "_provider_instance", lambda schema: provider)
+    return memory_providers
 
 
 def write(home, value):
@@ -53,12 +80,15 @@ def test_both_schema_files_load_outside_a_package(relative):
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    assert module.CONFIG_SCHEMA.name == "qdrant-memory"
-    assert module.CONFIG_SCHEMA.storage == "provider"
+    if hasattr(host_schema, "STORAGE_PROVIDER"):
+        assert module.CONFIG_SCHEMA.name == "qdrant-memory"
+        assert module.CONFIG_SCHEMA.storage == "provider"
+    else:
+        assert module.CONFIG_SCHEMA is None
     assert callable(module.get_config_schema)
 
 
-def test_dashboard_partial_updates_clearing_and_secrets(dashboard):
+def test_dashboard_partial_updates_clearing_and_secrets(dashboard, routes):
     """The host preserves omitted fields, clears submitted fields and stores secrets separately."""
     home, provider, schema = dashboard
     path = write(
@@ -108,7 +138,7 @@ def test_dashboard_partial_updates_clearing_and_secrets(dashboard):
         {"mode": "cloud"},
     ],
 )
-def test_invalid_dashboard_update_preserves_config_and_secrets(dashboard, update):
+def test_invalid_dashboard_update_preserves_config_and_secrets(dashboard, routes, update):
     """Rejected updates leave both the previous configuration and credentials unchanged."""
     home, _, schema = dashboard
     path = write(home, {"qdrant": {"mode": "embedded"}, "embedding": {"dimensions": 3}})
@@ -201,6 +231,36 @@ def test_legacy_inline_credential_is_not_returned_or_lost(dashboard, monkeypatch
     assert "synthetic-legacy-secret" not in json.dumps(provider.read_config_fields(home))
     with pytest.raises(ValueError, match="Move the stored credential"):
         provider.write_config_fields({"collection": "another"}, home)
-    monkeypatch.setenv("QDRANT_API_KEY", "synthetic-environment-secret")
+    monkeypatch.setenv("QDRANT_API_KEY", "synthetic-legacy-secret")
     provider.write_config_fields({"collection": "another"}, home)
     assert "api_key" not in json.loads(path.read_text())["qdrant"]
+
+
+def test_provider_partial_update_and_clear_without_web_router(dashboard):
+    """Core dashboard reads and writes work without the optional web dependencies."""
+    home, provider, _ = dashboard
+    path = write(
+        home,
+        {
+            "qdrant": {"mode": "server", "url": "http://127.0.0.1:6333"},
+            "search": {"top_k": 3},
+        },
+    )
+    provider.write_config_fields(
+        {"embedding_dimensions": 3, "api_key": "synthetic-direct-secret"}, home
+    )
+    saved = json.loads(path.read_text())
+    assert saved["embedding"]["dimensions"] == 3
+    assert saved["search"] == {"top_k": 3}
+    assert "synthetic-direct-secret" not in path.read_text()
+
+    provider.write_config_fields({"url": None}, home)
+    saved = json.loads(path.read_text())
+    assert "url" not in saved["qdrant"]
+    assert saved["qdrant"]["mode"] == "server"
+    assert "synthetic-direct-secret" not in json.dumps(provider.read_config_fields(home))
+
+    original = path.read_bytes()
+    with pytest.raises(ValueError):
+        provider.write_config_fields({"embedding_dimensions": 0}, home)
+    assert path.read_bytes() == original
