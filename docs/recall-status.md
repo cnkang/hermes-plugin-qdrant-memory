@@ -1,0 +1,14 @@
+# Recall indicator
+
+Hermes displays a recall indicator when the plugin returns memories for the
+current turn. The indicator counts the complete private and shared records in
+that foreground result, after applying the plugin's context limits. Background
+searches do not change the indicator.
+
+The indicator is cleared when a new turn or prefetch starts and when the session
+ends or changes. Empty, denied, failed, and timed-out recalls show no indicator.
+If Hermes stores oversized recall output separately and injects only a preview,
+the indicator reports a generic recall without an exact count.
+
+The indicator contains no memory text, queries, user identifiers, or credentials.
+It uses the `RecallStatus` interface available in Hermes v1.0.1 and later.
