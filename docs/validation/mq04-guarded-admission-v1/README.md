@@ -81,6 +81,13 @@ After this evaluation, the ledger query for previous content of deleted records
 was changed to use an additive SQLite index. The holdout contains no deletion
 cases; lifecycle regression tests cover that query.
 
+This recorded experiment also predates later review fixes. Those fixes restrict
+correction evidence to the statement supporting a candidate or an adjacent
+related clause, and reject guarded candidates that have no original user
+statement. They also change lifecycle recovery and session-lineage handling.
+The recorded results, protocol and raw evidence remain unchanged; the holdout
+was not rerun after these fixes.
+
 ## Reproduction
 
 Use a fresh output directory. For the baseline arm, put a checkout of `ac38e4b`
@@ -95,5 +102,8 @@ PYTHONPATH=/path/to/checkout python scripts/evaluate_guarded_admission.py \
 ```
 
 The evaluator refuses candidate files whose hashes differ from the frozen
-protocol. The later ledger optimization changes one frozen file,
-`qdrant_memory/ledger.py`; all other frozen candidate files remain unchanged.
+protocol. Use commit `5e3b8ee` to reproduce the evaluated extraction behavior;
+that commit also contains the later ledger index optimization. Use the file
+hashes in the protocol to verify the exact evaluated source. Later review fixes
+change additional frozen files, including `qdrant_memory/admission.py` and
+`qdrant_memory/runtime.py`.

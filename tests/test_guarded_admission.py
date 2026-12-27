@@ -269,3 +269,61 @@ def test_invalid_annotations_do_not_write(rt, metadata):
     with pytest.raises(ValueError):
         rt.add_annotated("Atlas uses PostgreSQL.", SCOPE, metadata)
     assert list(rt.store.scroll(SCOPE)) == []
+
+
+@pytest.mark.parametrize(
+    "user,supported",
+    [
+        ("Atlas uses PostgreSQL. Change the theme now.", False),
+        ("Actually, change the theme. Atlas uses PostgreSQL.", False),
+        ("Atlas uses PostgreSQL.", False),
+        ("Correction: Atlas uses PostgreSQL.", True),
+        ("Correction. Atlas uses PostgreSQL.", True),
+        ("Atlas previously used MySQL. Atlas uses PostgreSQL.", False),
+        ("Atlas no longer uses MySQL. Atlas uses PostgreSQL.", True),
+        ("Atlas uses PostgreSQL. This replaces the previous setting.", True),
+    ],
+)
+def test_correction_evidence_must_relate_to_candidate(user, supported):
+    """Only local correction evidence authorizes guarded replacement review."""
+    from qdrant_memory.admission import correction_supported
+
+    item = candidate("Atlas uses PostgreSQL.", replacement_intent=True)
+    assert correction_supported({"user": user}, item) is supported
+
+
+@pytest.mark.parametrize("guarded", [False, True])
+def test_preextracted_owner_candidate_requires_source_in_guarded_mode(tmp_path, guarded):
+    """Guarded mode rejects candidate-only Owner submissions without source context."""
+    from qdrant_memory.owner_lifecycle import OwnerLifecycle
+    from qdrant_memory.shared_service import SharedOwner
+
+    from .standalone.test_device_grants import grant
+
+    rt = runtime(
+        tmp_path,
+        cfg=config(extraction={"admission": "guarded"}) if guarded else config(),
+    )
+    try:
+        token = "a" * 40
+        owner = SharedOwner(rt, [grant(token, "mac")])
+        lifecycle = OwnerLifecycle(owner)
+        result = lifecycle.submit(
+            token,
+            {
+                "event_id": "preextracted",
+                "session_id": "s",
+                "kind": "turn_completed",
+                "candidate_schema": "qdrant-memory/extraction-v1",
+                "candidates": [candidate("Atlas uses PostgreSQL.")],
+            },
+        )
+        assert result["status"] == "COMMITTED"
+        assert [row.payload["text"] for row in rt.store.scroll()] == (
+            [] if guarded else ["Atlas uses PostgreSQL."]
+        )
+        assert rt.ledger.stats()["dedupe"].get("admission_missing_source", 0) == int(guarded)
+        assert rt.extractor.llm.calls == []
+    finally:
+        rt.store.close()
+        rt.ledger.close()

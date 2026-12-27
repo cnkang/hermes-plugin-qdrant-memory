@@ -27,10 +27,18 @@ scope. It also removes duplicates that differ only in case, whitespace or final
 punctuation. Existing semantic relation checks still run.
 
 If an extracted candidate requests replacement without evidence of a user
-correction, guarded admission retains it only as an ordinary candidate. An
-unresolved contradiction is stored as a separate linked conflict, as in the
-default Runtime. Explicit memory tools are not subject to these automatic
-admission rules.
+correction, guarded admission retains it only as an ordinary candidate. The
+correction evidence must appear in the user statement supporting that candidate
+or in an immediately adjacent, related correction clause. An unresolved
+contradiction is stored as a separate linked conflict, as in the default Runtime.
+Explicit memory tools are not subject to these automatic admission rules.
+
+Guarded admission rejects automatic candidates that have no original user
+statement, with reason `missing_source`. This includes pre-extracted Owner
+candidate submissions that omit user context. Such clients can submit the raw
+turn instead. A pre-extracted replacement that supplies `replacement_context`
+is checked only against that supplied excerpt. Default admission continues to
+accept authorized pre-extracted Owner candidates as before.
 
 Each rejection increments a durable `admission_<reason>` counter. Until the
 event completes, its ledger payload also contains the candidate index, reason
