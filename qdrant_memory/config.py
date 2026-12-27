@@ -138,6 +138,9 @@ def validate(cfg):
         raise ValueError("Runtime-local Native extraction requires plugin-owned embeddings")
     validate_numbers(cfg, emb)
     validate_search_scope(cfg)
+    from .current_recall import validate_current_turn
+
+    validate_current_turn(cfg)
     from .shared_recall import validate_shared_read
 
     validate_shared_read(cfg.get("shared_read"))

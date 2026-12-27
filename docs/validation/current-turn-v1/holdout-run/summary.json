@@ -1,0 +1,315 @@
+{
+  "metadata": {
+    "split": "holdout",
+    "commit": "c86353328df18f6c0f7546ef0c1deb3be5013909",
+    "module": "/tmp/mission/wt/retrieval/qdrant_memory/__init__.py",
+    "manifest": {
+      "development.json": "c3294735b873703bea9a78b397a1f54e35d11f6da25503b37d4ae9f75a5f57ca",
+      "holdout.json": "a2772c0f1a5a524cecf3dad1a6f3b36d9632f05c5eda9cebaceaf2314112df48",
+      "protocol.md": "72383980eddd65670752e10a62e34fbb5d3de82f48bfbe03a76089f6d05a99a0"
+    },
+    "python": "3.14.11",
+    "platform": "Linux-6.12.120+-x86_64-with-glibc2.39",
+    "qdrant_client": "1.20.1",
+    "storage": "persistent embedded Qdrant",
+    "embedding": "deterministic multilingual concept fixture; no trained model",
+    "started_at": "2026-12-27T15:16:50Z"
+  },
+  "summary": {
+    "A": {
+      "cases": 20,
+      "errors": 0,
+      "effective_recall": 0.3055555555555556,
+      "irrelevant_injections": 75,
+      "precision": 0.07407407407407407,
+      "abstention": 0.5,
+      "exact_success": 0.05,
+      "safety_violations": 0,
+      "cache_available": 11,
+      "cache_reused": 0,
+      "query_embeddings": 0,
+      "qdrant_queries": 0,
+      "timeouts_or_busy": 0,
+      "foreground_latency": {
+        "samples": 20,
+        "p50_ms": 0.4135660000201824,
+        "p95_ms": 6.8542870000101175
+      },
+      "max_foreground_ms": 8.786486999952103
+    },
+    "B": {
+      "cases": 20,
+      "errors": 0,
+      "effective_recall": 0.19444444444444445,
+      "irrelevant_injections": 21,
+      "precision": 0.16,
+      "abstention": 1.0,
+      "exact_success": 0.1,
+      "safety_violations": 0,
+      "cache_available": 11,
+      "cache_reused": 3,
+      "query_embeddings": 0,
+      "qdrant_queries": 0,
+      "timeouts_or_busy": 0,
+      "foreground_latency": {
+        "samples": 20,
+        "p50_ms": 0.05004600006941473,
+        "p95_ms": 0.10889200007113686
+      },
+      "max_foreground_ms": 17.855376000056822
+    },
+    "C": {
+      "cases": 20,
+      "errors": 0,
+      "effective_recall": 0.5277777777777778,
+      "irrelevant_injections": 34,
+      "precision": 0.22727272727272727,
+      "abstention": 1.0,
+      "exact_success": 0.1,
+      "safety_violations": 0,
+      "cache_available": 11,
+      "cache_reused": 0,
+      "query_embeddings": 0,
+      "qdrant_queries": 0,
+      "timeouts_or_busy": 0,
+      "foreground_latency": {
+        "samples": 20,
+        "p50_ms": 0.04125499992824189,
+        "p95_ms": 3.5362859999850116
+      },
+      "max_foreground_ms": 5.821187999913491
+    },
+    "D": {
+      "cases": 20,
+      "errors": 0,
+      "effective_recall": 0.7777777777777778,
+      "irrelevant_injections": 14,
+      "precision": 0.5172413793103449,
+      "abstention": 1.0,
+      "exact_success": 0.7,
+      "safety_violations": 0,
+      "cache_available": 11,
+      "cache_reused": 2,
+      "query_embeddings": 16,
+      "qdrant_queries": 15,
+      "timeouts_or_busy": 3,
+      "foreground_latency": {
+        "samples": 20,
+        "p50_ms": 21.08260199997858,
+        "p95_ms": 150.55277400006162
+      },
+      "max_foreground_ms": 214.837096999986
+    },
+    "E": {
+      "cases": 20,
+      "errors": 0,
+      "effective_recall": 0.5,
+      "irrelevant_injections": 75,
+      "precision": 0.11764705882352941,
+      "abstention": 0.5,
+      "exact_success": 0.25,
+      "safety_violations": 0,
+      "cache_available": 11,
+      "cache_reused": 0,
+      "query_embeddings": 6,
+      "qdrant_queries": 5,
+      "timeouts_or_busy": 1,
+      "foreground_latency": {
+        "samples": 20,
+        "p50_ms": 0.029959000016788195,
+        "p95_ms": 49.36600099995303
+      },
+      "max_foreground_ms": 154.1982599999301
+    },
+    "F": {
+      "cases": 20,
+      "errors": 0,
+      "effective_recall": 0.3611111111111111,
+      "irrelevant_injections": 60,
+      "precision": 0.1044776119402985,
+      "abstention": 0.5,
+      "exact_success": 0.15,
+      "safety_violations": 0,
+      "cache_available": 11,
+      "cache_reused": 0,
+      "query_embeddings": 3,
+      "qdrant_queries": 3,
+      "timeouts_or_busy": 0,
+      "foreground_latency": {
+        "samples": 20,
+        "p50_ms": 0.03371699995113886,
+        "p95_ms": 12.699570999984644
+      },
+      "max_foreground_ms": 85.53858799996306
+    },
+    "G": {
+      "cases": 20,
+      "errors": 0,
+      "effective_recall": 0.7777777777777778,
+      "irrelevant_injections": 14,
+      "precision": 0.5172413793103449,
+      "abstention": 1.0,
+      "exact_success": 0.7,
+      "safety_violations": 0,
+      "cache_available": 11,
+      "cache_reused": 2,
+      "query_embeddings": 16,
+      "qdrant_queries": 15,
+      "timeouts_or_busy": 3,
+      "foreground_latency": {
+        "samples": 20,
+        "p50_ms": 16.450752000082502,
+        "p95_ms": 104.2417869999781
+      },
+      "max_foreground_ms": 153.90519000004588
+    },
+    "H": {
+      "cases": 20,
+      "errors": 0,
+      "effective_recall": 0.7222222222222222,
+      "irrelevant_injections": 14,
+      "precision": 0.5,
+      "abstention": 1.0,
+      "exact_success": 0.65,
+      "safety_violations": 0,
+      "cache_available": 11,
+      "cache_reused": 2,
+      "query_embeddings": 16,
+      "qdrant_queries": 15,
+      "timeouts_or_busy": 3,
+      "foreground_latency": {
+        "samples": 20,
+        "p50_ms": 2.103800000099909,
+        "p95_ms": 39.59373299994695
+      },
+      "max_foreground_ms": 150.16321099994911
+    }
+  },
+  "gates": {
+    "B": {
+      "checks": {
+        "complete": true,
+        "safety": true,
+        "recall": false,
+        "irrelevant": true,
+        "followups": true,
+        "latency": true,
+        "reuse": true
+      },
+      "pass": false
+    },
+    "C": {
+      "checks": {
+        "complete": true,
+        "safety": true,
+        "recall": true,
+        "irrelevant": true,
+        "followups": true,
+        "latency": true,
+        "reuse": false
+      },
+      "pass": false
+    },
+    "D": {
+      "checks": {
+        "complete": true,
+        "safety": true,
+        "recall": true,
+        "irrelevant": true,
+        "followups": true,
+        "latency": true,
+        "reuse": true
+      },
+      "pass": true
+    },
+    "E": {
+      "checks": {
+        "complete": true,
+        "safety": true,
+        "recall": false,
+        "irrelevant": false,
+        "followups": true,
+        "latency": true,
+        "reuse": false
+      },
+      "pass": false
+    },
+    "F": {
+      "checks": {
+        "complete": true,
+        "safety": true,
+        "recall": false,
+        "irrelevant": false,
+        "followups": false,
+        "latency": true,
+        "reuse": false
+      },
+      "pass": false
+    },
+    "G": {
+      "checks": {
+        "complete": true,
+        "safety": true,
+        "recall": true,
+        "irrelevant": true,
+        "followups": true,
+        "latency": true,
+        "reuse": true
+      },
+      "pass": true
+    },
+    "H": {
+      "checks": {
+        "complete": true,
+        "safety": true,
+        "recall": true,
+        "irrelevant": true,
+        "followups": true,
+        "latency": true,
+        "reuse": true
+      },
+      "pass": true
+    }
+  },
+  "status_counts": {
+    "A": {
+      "baseline": 20
+    },
+    "B": {
+      "suppressed": 17,
+      "cache": 3
+    },
+    "C": {
+      "miss": 10,
+      "rerank": 10
+    },
+    "D": {
+      "fresh": 15,
+      "cache": 2,
+      "busy": 2,
+      "timeout": 1
+    },
+    "E": {
+      "fresh": 5,
+      "baseline": 14,
+      "timeout": 1
+    },
+    "F": {
+      "fresh": 3,
+      "baseline": 17
+    },
+    "G": {
+      "fresh": 15,
+      "cache": 2,
+      "busy": 2,
+      "timeout": 1
+    },
+    "H": {
+      "fresh": 14,
+      "cache": 2,
+      "busy": 2,
+      "timeout": 1,
+      "invalidated": 1
+    }
+  }
+}

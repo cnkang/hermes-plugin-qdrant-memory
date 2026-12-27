@@ -91,6 +91,8 @@ gate. These Hermes-routed modes retain host-owned credentials and fallback routi
 policy. They do not skip relation adjudication or delete old facts. Similarity at
 or above the review threshold triggers factual relation classification even at
 very high similarity. `min_score` is unset until calibrated against real data.
+Optional `search.current_turn` enables bounded recall for the current question;
+see [current-turn recall](current-turn-recall.md). It is disabled by default.
 
 ## Minimal deployment examples
 

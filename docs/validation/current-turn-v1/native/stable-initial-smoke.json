@@ -1,0 +1,1694 @@
+{
+  "host_commit": "4f19896848cf7d09d934ec99c12f1c2e6c7de6ec",
+  "host_path": "/tmp/mission/hermes-stable",
+  "plugin_path": "/tmp/mission/wt/retrieval/qdrant_memory/__init__.py",
+  "current_turn": false,
+  "evidence": "Real Hermes AIAgent.run_conversation and MemoryManager, real provider and embedded Qdrant; deterministic embedding and localhost model fixture. Platform labels select the agent platform; interactive CLI, messaging transport and Desktop UI are not driven.",
+  "results": [
+    {
+      "platform": "cli",
+      "turn": "first",
+      "query": "What is the Atlas database setup?",
+      "session": "native-cli",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "cli:first",
+          "path": "/v1/chat/completions",
+          "current_user": "What is the Atlas database setup?",
+          "user_messages": [
+            "What is the Atlas database setup?"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-cli": "- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux."
+      }
+    },
+    {
+      "platform": "cli",
+      "turn": "repeat",
+      "query": "What is the Atlas database setup?",
+      "session": "native-cli",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "cli:repeat",
+          "path": "/v1/chat/completions",
+          "current_user": "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux.\n</memory-context>",
+          "user_messages": [
+            "What is the Atlas database setup?",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux.\n</memory-context>"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-cli": "- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux."
+      }
+    },
+    {
+      "platform": "cli",
+      "turn": "switch-topic",
+      "query": "What is the Borealis cache setup?",
+      "session": "native-cli",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "cli:switch-topic",
+          "path": "/v1/chat/completions",
+          "current_user": "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux.\n</memory-context>",
+          "user_messages": [
+            "What is the Atlas database setup?",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux.\n</memory-context>",
+            "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux.\n</memory-context>"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-cli": "- Borealis cache is an in-process LRU.\n- Borealis testing runs on Linux.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Cobalt deployment happens every Tuesday.\n- Cobalt 日志发送到本地文件。\n- Cobalt authentication uses hardware keys."
+      }
+    },
+    {
+      "platform": "cli",
+      "turn": "followup",
+      "query": "为什么当时没有采用它？",
+      "session": "native-cli",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "cli:followup",
+          "path": "/v1/chat/completions",
+          "current_user": "为什么当时没有采用它？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n- Borealis testing runs on Linux.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Cobalt deployment happens every Tuesday.\n- Cobalt 日志发送到本地文件。\n- Cobalt authentication uses hardware keys.\n</memory-context>",
+          "user_messages": [
+            "What is the Atlas database setup?",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux.\n</memory-context>",
+            "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux.\n</memory-context>",
+            "为什么当时没有采用它？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n- Borealis testing runs on Linux.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Cobalt deployment happens every Tuesday.\n- Cobalt 日志发送到本地文件。\n- Cobalt authentication uses hardware keys.\n</memory-context>"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-cli": "- Cobalt 日志发送到本地文件。\n- Cobalt authentication uses hardware keys.\n- Borealis testing runs on Linux.\n- Cobalt deployment happens every Tuesday.\n- Borealis 部署在东京区域。\n- Borealis cache is an in-process LRU.\n- Atlas logging retains records for fourteen days.\n- Borealis 数据库采用 SQLite。"
+      }
+    },
+    {
+      "platform": "cli",
+      "turn": "cross-language",
+      "query": "Atlas 的数据库是什么？",
+      "session": "native-cli",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "cli:cross-language",
+          "path": "/v1/chat/completions",
+          "current_user": "Atlas 的数据库是什么？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt 日志发送到本地文件。\n- Cobalt authentication uses hardware keys.\n- Borealis testing runs on Linux.\n- Cobalt deployment happens every Tuesday.\n- Borealis 部署在东京区域。\n- Borealis cache is an in-process LRU.\n- Atlas logging retains records for fourteen days.\n- Borealis 数据库采用 SQLite。\n</memory-context>",
+          "user_messages": [
+            "What is the Atlas database setup?",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux.\n</memory-context>",
+            "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux.\n</memory-context>",
+            "为什么当时没有采用它？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n- Borealis testing runs on Linux.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Cobalt deployment happens every Tuesday.\n- Cobalt 日志发送到本地文件。\n- Cobalt authentication uses hardware keys.\n</memory-context>",
+            "Atlas 的数据库是什么？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt 日志发送到本地文件。\n- Cobalt authentication uses hardware keys.\n- Borealis testing runs on Linux.\n- Cobalt deployment happens every Tuesday.\n- Borealis 部署在东京区域。\n- Borealis cache is an in-process LRU.\n- Atlas logging retains records for fourteen days.\n- Borealis 数据库采用 SQLite。\n</memory-context>"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-cli": "- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux."
+      }
+    },
+    {
+      "platform": "cli",
+      "turn": "trivial",
+      "query": "thanks",
+      "session": "native-cli",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "cli:trivial",
+          "path": "/v1/chat/completions",
+          "current_user": "thanks",
+          "user_messages": [
+            "What is the Atlas database setup?",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux.\n</memory-context>",
+            "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux.\n</memory-context>",
+            "为什么当时没有采用它？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n- Borealis testing runs on Linux.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Cobalt deployment happens every Tuesday.\n- Cobalt 日志发送到本地文件。\n- Cobalt authentication uses hardware keys.\n</memory-context>",
+            "Atlas 的数据库是什么？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt 日志发送到本地文件。\n- Cobalt authentication uses hardware keys.\n- Borealis testing runs on Linux.\n- Cobalt deployment happens every Tuesday.\n- Borealis 部署在东京区域。\n- Borealis cache is an in-process LRU.\n- Atlas logging retains records for fourteen days.\n- Borealis 数据库采用 SQLite。\n</memory-context>",
+            "thanks"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-cli": "- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux."
+      }
+    },
+    {
+      "platform": "cli",
+      "turn": "after-correction",
+      "query": "What is the Atlas database setup?",
+      "session": "native-cli",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "cli:after-correction",
+          "path": "/v1/chat/completions",
+          "current_user": "What is the Atlas database setup?",
+          "user_messages": [
+            "What is the Atlas database setup?",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux.\n</memory-context>",
+            "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux.\n</memory-context>",
+            "为什么当时没有采用它？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n- Borealis testing runs on Linux.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Cobalt deployment happens every Tuesday.\n- Cobalt 日志发送到本地文件。\n- Cobalt authentication uses hardware keys.\n</memory-context>",
+            "Atlas 的数据库是什么？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt 日志发送到本地文件。\n- Cobalt authentication uses hardware keys.\n- Borealis testing runs on Linux.\n- Cobalt deployment happens every Tuesday.\n- Borealis 部署在东京区域。\n- Borealis cache is an in-process LRU.\n- Atlas logging retains records for fourteen days.\n- Borealis 数据库采用 SQLite。\n</memory-context>",
+            "thanks",
+            "What is the Atlas database setup?"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-cli": "- Atlas database now uses MariaDB.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux."
+      }
+    },
+    {
+      "platform": "cli",
+      "turn": "after-delete",
+      "query": "What is the Atlas database setup?",
+      "session": "native-cli",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "cli:after-delete",
+          "path": "/v1/chat/completions",
+          "current_user": "What is the Atlas database setup?",
+          "user_messages": [
+            "What is the Atlas database setup?",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux.\n</memory-context>",
+            "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux.\n</memory-context>",
+            "为什么当时没有采用它？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n- Borealis testing runs on Linux.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Cobalt deployment happens every Tuesday.\n- Cobalt 日志发送到本地文件。\n- Cobalt authentication uses hardware keys.\n</memory-context>",
+            "Atlas 的数据库是什么？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt 日志发送到本地文件。\n- Cobalt authentication uses hardware keys.\n- Borealis testing runs on Linux.\n- Cobalt deployment happens every Tuesday.\n- Borealis 部署在东京区域。\n- Borealis cache is an in-process LRU.\n- Atlas logging retains records for fourteen days.\n- Borealis 数据库采用 SQLite。\n</memory-context>",
+            "thanks",
+            "What is the Atlas database setup?",
+            "What is the Atlas database setup?"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-cli": "- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux.\n- Cobalt authentication uses hardware keys."
+      }
+    },
+    {
+      "platform": "cli",
+      "turn": "restart",
+      "query": "What is the Cobalt authentication setup?",
+      "session": "native-cli",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "cli:restart",
+          "path": "/v1/chat/completions",
+          "current_user": "What is the Cobalt authentication setup?",
+          "user_messages": [
+            "What is the Cobalt authentication setup?"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-cli": "- Cobalt authentication uses hardware keys.\n- Cobalt 日志发送到本地文件。\n- Cobalt deployment happens every Tuesday.\n- Atlas deployment runs in Singapore.\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 数据库采用 SQLite。\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest."
+      }
+    },
+    {
+      "platform": "cli",
+      "turn": "explicit-tool",
+      "query": "Do you remember Cobalt authentication?",
+      "session": "native-cli",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "cli:explicit-tool",
+          "path": "/v1/chat/completions",
+          "current_user": "Do you remember Cobalt authentication?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n- Cobalt 日志发送到本地文件。\n- Cobalt deployment happens every Tuesday.\n- Atlas deployment runs in Singapore.\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 数据库采用 SQLite。\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n</memory-context>",
+          "user_messages": [
+            "What is the Cobalt authentication setup?",
+            "Do you remember Cobalt authentication?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n- Cobalt 日志发送到本地文件。\n- Cobalt deployment happens every Tuesday.\n- Atlas deployment runs in Singapore.\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 数据库采用 SQLite。\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n</memory-context>"
+          ],
+          "tool_messages": []
+        },
+        {
+          "phase": "cli:explicit-tool",
+          "path": "/v1/chat/completions",
+          "current_user": "Do you remember Cobalt authentication?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n- Cobalt 日志发送到本地文件。\n- Cobalt deployment happens every Tuesday.\n- Atlas deployment runs in Singapore.\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 数据库采用 SQLite。\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n</memory-context>",
+          "user_messages": [
+            "What is the Cobalt authentication setup?",
+            "Do you remember Cobalt authentication?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n- Cobalt 日志发送到本地文件。\n- Cobalt deployment happens every Tuesday.\n- Atlas deployment runs in Singapore.\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 数据库采用 SQLite。\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n</memory-context>"
+          ],
+          "tool_messages": [
+            "{\"error\": \"Unknown tool: qdrant_memory_search\"}"
+          ]
+        }
+      ],
+      "cache": {
+        "native-cli": "- Cobalt authentication uses hardware keys.\n- Cobalt 日志发送到本地文件。\n- Cobalt deployment happens every Tuesday.\n- Atlas deployment runs in Singapore.\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 数据库采用 SQLite。\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest."
+      }
+    }
+  ],
+  "trace": [
+    {
+      "seq": 0,
+      "time": 600.045708267,
+      "phase": "cli:setup",
+      "thread": "Thread-9 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": ""
+    },
+    {
+      "seq": 1,
+      "time": 600.062290633,
+      "phase": "cli:first",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "What is the Atlas database setup?"
+    },
+    {
+      "seq": 2,
+      "time": 602.487895846,
+      "phase": "cli:first",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "1",
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "author_id": "None"
+      }
+    },
+    {
+      "seq": 3,
+      "time": 602.504430627,
+      "phase": "cli:first",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 4,
+      "time": 602.510027084,
+      "phase": "cli:first",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 5,
+      "time": 602.516118256,
+      "phase": "cli:first",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": ""
+    },
+    {
+      "seq": 6,
+      "time": 602.879186839,
+      "phase": "cli:first",
+      "thread": "Thread-11 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "What is the Atlas database setup?"
+    },
+    {
+      "seq": 7,
+      "time": 602.976925262,
+      "phase": "cli:first",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 8,
+      "time": 603.036300276,
+      "phase": "cli:first",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 9,
+      "time": 603.036443275,
+      "phase": "cli:first",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 10,
+      "time": 603.036531076,
+      "phase": "cli:first",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 11,
+      "time": 603.048389225,
+      "phase": "cli:first",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 12,
+      "time": 603.048426678,
+      "phase": "cli:first",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 13,
+      "time": 603.048475885,
+      "phase": "cli:first",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 14,
+      "time": 603.056814096,
+      "phase": "cli:first",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 15,
+      "time": 603.057023626,
+      "phase": "cli:repeat",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "What is the Atlas database setup?"
+    },
+    {
+      "seq": 16,
+      "time": 603.067588152,
+      "phase": "cli:repeat",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "2",
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "author_id": "None"
+      }
+    },
+    {
+      "seq": 17,
+      "time": 603.080096816,
+      "phase": "cli:repeat",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 18,
+      "time": 603.088188187,
+      "phase": "cli:repeat",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 19,
+      "time": 603.089007443,
+      "phase": "cli:repeat",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": "- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux."
+    },
+    {
+      "seq": 20,
+      "time": 603.132538983,
+      "phase": "cli:repeat",
+      "thread": "Thread-13 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux.\n</memory-context>"
+    },
+    {
+      "seq": 21,
+      "time": 603.179780575,
+      "phase": "cli:repeat",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 22,
+      "time": 603.276244096,
+      "phase": "cli:repeat",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 23,
+      "time": 603.276397624,
+      "phase": "cli:repeat",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 24,
+      "time": 603.276473961,
+      "phase": "cli:repeat",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 25,
+      "time": 603.305422902,
+      "phase": "cli:repeat",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 26,
+      "time": 603.305466536,
+      "phase": "cli:repeat",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 27,
+      "time": 603.305527263,
+      "phase": "cli:repeat",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 28,
+      "time": 603.310301962,
+      "phase": "cli:repeat",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 29,
+      "time": 603.310742122,
+      "phase": "cli:switch-topic",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "What is the Borealis cache setup?"
+    },
+    {
+      "seq": 30,
+      "time": 603.321921751,
+      "phase": "cli:switch-topic",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "3",
+        "What is the Borealis cache setup?"
+      ],
+      "kwargs": {
+        "author_id": "None"
+      }
+    },
+    {
+      "seq": 31,
+      "time": 603.327114714,
+      "phase": "cli:switch-topic",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 32,
+      "time": 603.327452312,
+      "phase": "cli:switch-topic",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "What is the Borealis cache setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 33,
+      "time": 603.333971591,
+      "phase": "cli:switch-topic",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": "- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux."
+    },
+    {
+      "seq": 34,
+      "time": 603.373573386,
+      "phase": "cli:switch-topic",
+      "thread": "Thread-15 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n- Atlas deployment runs in Singapore.\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Borealis testing runs on Linux.\n</memory-context>"
+    },
+    {
+      "seq": 35,
+      "time": 603.400622026,
+      "phase": "cli:switch-topic",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "What is the Borealis cache setup?",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 36,
+      "time": 603.654535253,
+      "phase": "cli:switch-topic",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 37,
+      "time": 603.654667355,
+      "phase": "cli:switch-topic",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "What is the Borealis cache setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 38,
+      "time": 603.65474637,
+      "phase": "cli:switch-topic",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 39,
+      "time": 603.754272866,
+      "phase": "cli:switch-topic",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Borealis cache setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 40,
+      "time": 603.754314924,
+      "phase": "cli:switch-topic",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Borealis cache setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 41,
+      "time": 603.754372703,
+      "phase": "cli:switch-topic",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 42,
+      "time": 603.79162496,
+      "phase": "cli:switch-topic",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 43,
+      "time": 603.824073471,
+      "phase": "cli:followup",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "为什么当时没有采用它？"
+    },
+    {
+      "seq": 44,
+      "time": 603.839484358,
+      "phase": "cli:followup",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "4",
+        "为什么当时没有采用它？"
+      ],
+      "kwargs": {
+        "author_id": "None"
+      }
+    },
+    {
+      "seq": 45,
+      "time": 603.934110397,
+      "phase": "cli:followup",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 46,
+      "time": 603.943703388,
+      "phase": "cli:followup",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "为什么当时没有采用它？"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 47,
+      "time": 603.984501421,
+      "phase": "cli:followup",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": "- Borealis cache is an in-process LRU.\n- Borealis testing runs on Linux.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Cobalt deployment happens every Tuesday.\n- Cobalt 日志发送到本地文件。\n- Cobalt authentication uses hardware keys."
+    },
+    {
+      "seq": 48,
+      "time": 604.095236774,
+      "phase": "cli:followup",
+      "thread": "Thread-17 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "为什么当时没有采用它？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n- Borealis testing runs on Linux.\n- Borealis 数据库采用 SQLite。\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 部署在东京区域。\n- Cobalt deployment happens every Tuesday.\n- Cobalt 日志发送到本地文件。\n- Cobalt authentication uses hardware keys.\n</memory-context>"
+    },
+    {
+      "seq": 49,
+      "time": 604.229037911,
+      "phase": "cli:followup",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "为什么当时没有采用它？",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 50,
+      "time": 604.235376103,
+      "phase": "cli:followup",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 51,
+      "time": 604.235453917,
+      "phase": "cli:followup",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "为什么当时没有采用它？"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 52,
+      "time": 604.235489099,
+      "phase": "cli:followup",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 53,
+      "time": 604.241461827,
+      "phase": "cli:followup",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "为什么当时没有采用它？",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 54,
+      "time": 604.241489492,
+      "phase": "cli:followup",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "为什么当时没有采用它？"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 55,
+      "time": 604.241536361,
+      "phase": "cli:followup",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 56,
+      "time": 604.265113945,
+      "phase": "cli:followup",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 57,
+      "time": 604.265330264,
+      "phase": "cli:cross-language",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "Atlas 的数据库是什么？"
+    },
+    {
+      "seq": 58,
+      "time": 604.270789021,
+      "phase": "cli:cross-language",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "5",
+        "Atlas 的数据库是什么？"
+      ],
+      "kwargs": {
+        "author_id": "None"
+      }
+    },
+    {
+      "seq": 59,
+      "time": 604.372820306,
+      "phase": "cli:cross-language",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 60,
+      "time": 604.377448893,
+      "phase": "cli:cross-language",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "Atlas 的数据库是什么？"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 61,
+      "time": 604.396280285,
+      "phase": "cli:cross-language",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": "- Cobalt 日志发送到本地文件。\n- Cobalt authentication uses hardware keys.\n- Borealis testing runs on Linux.\n- Cobalt deployment happens every Tuesday.\n- Borealis 部署在东京区域。\n- Borealis cache is an in-process LRU.\n- Atlas logging retains records for fourteen days.\n- Borealis 数据库采用 SQLite。"
+    },
+    {
+      "seq": 62,
+      "time": 604.494453939,
+      "phase": "cli:cross-language",
+      "thread": "Thread-19 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "Atlas 的数据库是什么？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt 日志发送到本地文件。\n- Cobalt authentication uses hardware keys.\n- Borealis testing runs on Linux.\n- Cobalt deployment happens every Tuesday.\n- Borealis 部署在东京区域。\n- Borealis cache is an in-process LRU.\n- Atlas logging retains records for fourteen days.\n- Borealis 数据库采用 SQLite。\n</memory-context>"
+    },
+    {
+      "seq": 63,
+      "time": 604.570475359,
+      "phase": "cli:cross-language",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "Atlas 的数据库是什么？",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 64,
+      "time": 604.605384125,
+      "phase": "cli:cross-language",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 65,
+      "time": 604.605495343,
+      "phase": "cli:cross-language",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "Atlas 的数据库是什么？"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 66,
+      "time": 604.60554443,
+      "phase": "cli:cross-language",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 67,
+      "time": 604.613950007,
+      "phase": "cli:cross-language",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "Atlas 的数据库是什么？",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 68,
+      "time": 604.613984862,
+      "phase": "cli:cross-language",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "Atlas 的数据库是什么？"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 69,
+      "time": 604.614039956,
+      "phase": "cli:cross-language",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 70,
+      "time": 604.61640686,
+      "phase": "cli:cross-language",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 71,
+      "time": 604.620102071,
+      "phase": "cli:trivial",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "thanks"
+    },
+    {
+      "seq": 72,
+      "time": 604.639031622,
+      "phase": "cli:trivial",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "6",
+        "thanks"
+      ],
+      "kwargs": {
+        "author_id": "None"
+      }
+    },
+    {
+      "seq": 73,
+      "time": 604.668139495,
+      "phase": "cli:trivial",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 74,
+      "time": 604.70903413,
+      "phase": "cli:trivial",
+      "thread": "Thread-21 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "thanks"
+    },
+    {
+      "seq": 75,
+      "time": 604.759168914,
+      "phase": "cli:trivial",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "thanks",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 76,
+      "time": 604.765204226,
+      "phase": "cli:trivial",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 77,
+      "time": 604.767587106,
+      "phase": "cli:correct",
+      "thread": "MainThread",
+      "event": "provider.handle_tool_call:start",
+      "args": [
+        "qdrant_memory_update",
+        "{'id': 'b468d38c-f5cc-5019-845e-b6788477ea6f', 'text': 'Atlas database now uses MariaDB.'}"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 78,
+      "time": 604.772995875,
+      "phase": "cli:correct",
+      "thread": "MainThread",
+      "event": "embedding.documents:start",
+      "args": [
+        "['Atlas database now uses MariaDB.']"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 79,
+      "time": 604.773047168,
+      "phase": "cli:correct",
+      "thread": "MainThread",
+      "event": "embedding.documents:end"
+    },
+    {
+      "seq": 80,
+      "time": 604.914780517,
+      "phase": "cli:correct",
+      "thread": "MainThread",
+      "event": "provider.handle_tool_call:end",
+      "result": "{\"id\": \"b468d38c-f5cc-5019-845e-b6788477ea6f\", \"action\": \"UPDATE\"}"
+    },
+    {
+      "seq": 81,
+      "time": 604.914802163,
+      "phase": "cli:after-correction",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "What is the Atlas database setup?"
+    },
+    {
+      "seq": 82,
+      "time": 604.931116011,
+      "phase": "cli:after-correction",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "7",
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "author_id": "None"
+      }
+    },
+    {
+      "seq": 83,
+      "time": 604.934204075,
+      "phase": "cli:after-correction",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 84,
+      "time": 604.943959728,
+      "phase": "cli:after-correction",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 85,
+      "time": 604.949910482,
+      "phase": "cli:after-correction",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": ""
+    },
+    {
+      "seq": 86,
+      "time": 605.04428788,
+      "phase": "cli:after-correction",
+      "thread": "Thread-23 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "What is the Atlas database setup?"
+    },
+    {
+      "seq": 87,
+      "time": 605.154305807,
+      "phase": "cli:after-correction",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 88,
+      "time": 605.15934234,
+      "phase": "cli:after-correction",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 89,
+      "time": 605.159431551,
+      "phase": "cli:after-correction",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 90,
+      "time": 605.159470421,
+      "phase": "cli:after-correction",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 91,
+      "time": 605.20958885,
+      "phase": "cli:after-correction",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 92,
+      "time": 605.209624124,
+      "phase": "cli:after-correction",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 93,
+      "time": 605.20968113,
+      "phase": "cli:after-correction",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 94,
+      "time": 605.22133397,
+      "phase": "cli:after-correction",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 95,
+      "time": 605.221677405,
+      "phase": "cli:delete",
+      "thread": "MainThread",
+      "event": "provider.handle_tool_call:start",
+      "args": [
+        "qdrant_memory_delete",
+        "{'id': 'b468d38c-f5cc-5019-845e-b6788477ea6f'}"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 96,
+      "time": 605.297643165,
+      "phase": "cli:delete",
+      "thread": "MainThread",
+      "event": "provider.handle_tool_call:end",
+      "result": "{\"id\": \"b468d38c-f5cc-5019-845e-b6788477ea6f\", \"action\": \"DELETE\"}"
+    },
+    {
+      "seq": 97,
+      "time": 605.297664632,
+      "phase": "cli:after-delete",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "What is the Atlas database setup?"
+    },
+    {
+      "seq": 98,
+      "time": 605.315600649,
+      "phase": "cli:after-delete",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "8",
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "author_id": "None"
+      }
+    },
+    {
+      "seq": 99,
+      "time": 605.386250299,
+      "phase": "cli:after-delete",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 100,
+      "time": 605.41221404,
+      "phase": "cli:after-delete",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 101,
+      "time": 605.463834902,
+      "phase": "cli:after-delete",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": ""
+    },
+    {
+      "seq": 102,
+      "time": 605.590839737,
+      "phase": "cli:after-delete",
+      "thread": "Thread-25 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "What is the Atlas database setup?"
+    },
+    {
+      "seq": 103,
+      "time": 605.628085579,
+      "phase": "cli:after-delete",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 104,
+      "time": 605.775800693,
+      "phase": "cli:after-delete",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 105,
+      "time": 605.775914259,
+      "phase": "cli:after-delete",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 106,
+      "time": 605.776142318,
+      "phase": "cli:after-delete",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 107,
+      "time": 605.808838776,
+      "phase": "cli:after-delete",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 108,
+      "time": 605.808871827,
+      "phase": "cli:after-delete",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 109,
+      "time": 605.808919854,
+      "phase": "cli:after-delete",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 110,
+      "time": 605.815153263,
+      "phase": "cli:after-delete",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 111,
+      "time": 606.005037771,
+      "phase": "cli:restart",
+      "thread": "MainThread",
+      "event": "embedding.documents:start",
+      "args": [
+        "['embedding dimension probe']"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 112,
+      "time": 606.005112046,
+      "phase": "cli:restart",
+      "thread": "MainThread",
+      "event": "embedding.documents:end"
+    },
+    {
+      "seq": 113,
+      "time": 606.276460323,
+      "phase": "cli:restart",
+      "thread": "Thread-29 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": ""
+    },
+    {
+      "seq": 114,
+      "time": 606.314580509,
+      "phase": "cli:restart",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "What is the Cobalt authentication setup?"
+    },
+    {
+      "seq": 115,
+      "time": 606.336693478,
+      "phase": "cli:restart",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "1",
+        "What is the Cobalt authentication setup?"
+      ],
+      "kwargs": {
+        "author_id": "None"
+      }
+    },
+    {
+      "seq": 116,
+      "time": 606.337656544,
+      "phase": "cli:restart",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 117,
+      "time": 606.338748222,
+      "phase": "cli:restart",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "What is the Cobalt authentication setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 118,
+      "time": 606.36441487,
+      "phase": "cli:restart",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": ""
+    },
+    {
+      "seq": 119,
+      "time": 606.394150347,
+      "phase": "cli:restart",
+      "thread": "Thread-31 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "What is the Cobalt authentication setup?"
+    },
+    {
+      "seq": 120,
+      "time": 606.431491061,
+      "phase": "cli:restart",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "What is the Cobalt authentication setup?",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 121,
+      "time": 606.455921536,
+      "phase": "cli:restart",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 122,
+      "time": 606.45604049,
+      "phase": "cli:restart",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "What is the Cobalt authentication setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 123,
+      "time": 606.4560969,
+      "phase": "cli:restart",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 124,
+      "time": 606.508676383,
+      "phase": "cli:restart",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Cobalt authentication setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 125,
+      "time": 606.508713508,
+      "phase": "cli:restart",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Cobalt authentication setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 126,
+      "time": 606.508720488,
+      "phase": "cli:restart",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Cobalt authentication setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 127,
+      "time": 606.509074348,
+      "phase": "cli:restart",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 128,
+      "time": 606.509078016,
+      "phase": "cli:restart",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 129,
+      "time": 606.528996191,
+      "phase": "cli:restart",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 130,
+      "time": 606.52926459,
+      "phase": "cli:explicit-tool",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "Do you remember Cobalt authentication?"
+    },
+    {
+      "seq": 131,
+      "time": 606.598971996,
+      "phase": "cli:explicit-tool",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "2",
+        "Do you remember Cobalt authentication?"
+      ],
+      "kwargs": {
+        "author_id": "None"
+      }
+    },
+    {
+      "seq": 132,
+      "time": 606.623779301,
+      "phase": "cli:explicit-tool",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 133,
+      "time": 606.627893497,
+      "phase": "cli:explicit-tool",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "Do you remember Cobalt authentication?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 134,
+      "time": 606.628689605,
+      "phase": "cli:explicit-tool",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": "- Cobalt authentication uses hardware keys.\n- Cobalt 日志发送到本地文件。\n- Cobalt deployment happens every Tuesday.\n- Atlas deployment runs in Singapore.\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 数据库采用 SQLite。\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest."
+    },
+    {
+      "seq": 135,
+      "time": 606.705758647,
+      "phase": "cli:explicit-tool",
+      "thread": "Thread-33 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "Do you remember Cobalt authentication?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n- Cobalt 日志发送到本地文件。\n- Cobalt deployment happens every Tuesday.\n- Atlas deployment runs in Singapore.\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 数据库采用 SQLite。\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n</memory-context>"
+    },
+    {
+      "seq": 136,
+      "time": 607.328507747,
+      "phase": "cli:explicit-tool",
+      "thread": "Thread-35 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "Do you remember Cobalt authentication?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n- Cobalt 日志发送到本地文件。\n- Cobalt deployment happens every Tuesday.\n- Atlas deployment runs in Singapore.\n- Atlas 缓存使用 Redis，缓存有效期为五分钟。\n- Borealis 数据库采用 SQLite。\n- Atlas logging retains records for fourteen days.\n- Atlas testing uses pytest.\n</memory-context>"
+    },
+    {
+      "seq": 137,
+      "time": 607.401294094,
+      "phase": "cli:explicit-tool",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "Do you remember Cobalt authentication?",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 138,
+      "time": 607.472145552,
+      "phase": "cli:explicit-tool",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 139,
+      "time": 607.472273961,
+      "phase": "cli:explicit-tool",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "Do you remember Cobalt authentication?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 140,
+      "time": 607.472352469,
+      "phase": "cli:explicit-tool",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 141,
+      "time": 607.541438437,
+      "phase": "cli:explicit-tool",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "Do you remember Cobalt authentication?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 142,
+      "time": 607.541471156,
+      "phase": "cli:explicit-tool",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "Do you remember Cobalt authentication?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 143,
+      "time": 607.541476972,
+      "phase": "cli:explicit-tool",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "Do you remember Cobalt authentication?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 144,
+      "time": 607.541530582,
+      "phase": "cli:explicit-tool",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 145,
+      "time": 607.541532737,
+      "phase": "cli:explicit-tool",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 146,
+      "time": 607.737249706,
+      "phase": "cli:explicit-tool",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    }
+  ]
+}

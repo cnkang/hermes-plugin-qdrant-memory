@@ -14,6 +14,7 @@ from threading import Condition, RLock
 
 from agent.memory_provider import MemoryProvider, spawn_context_thread
 
+from . import current_recall
 from .config import active_home, ledger_namespace, load_config
 from .config_schema import get_config_schema, save_config
 from .context_budget import MIXED_CONTEXT_CHARS, PRIVATE_MIXED_CHARS, fit_records
@@ -774,16 +775,24 @@ class QdrantMemoryProvider(MemoryProvider):
         with runtime.lock:
             hits = runtime.store.search(query, scope)
             revision = runtime.recall_fence(scope)
-        records = tuple("- " + h.payload["text"] for h in hits)
-        private = (
-            "\n".join(records),
-            fit_records(records, max_chars=PRIVATE_MIXED_CHARS, separator="\n"),
-        )
+        options = current_recall.settings(self)
+        if options is not None:
+            private = current_recall.render(hits, options, runtime.cfg["search"]["top_k"])
+        else:
+            records = tuple("- " + h.payload["text"] for h in hits)
+            private = (
+                "\n".join(records),
+                fit_records(records, max_chars=PRIVATE_MIXED_CHARS, separator="\n"),
+            )
         with self._condition:
             if revision is not None and self._recall_still_valid(
                 session, native, scope, generation, runtime, revision
             ):
-                self._cache[session] = (scope, private, revision)
+                self._cache[session] = (
+                    current_recall.RecallCache(scope, private, revision, query)
+                    if options is not None
+                    else (scope, private, revision)
+                )
             self._latencies.append((time.monotonic() - start) * 1000)
             self._latencies = self._latencies[-512:]
 
@@ -989,7 +998,11 @@ class QdrantMemoryProvider(MemoryProvider):
         if snapshot is None:
             return ""
         session, native, scope, generation, runtime, revision = snapshot
-        private, bounded_private = self._private_prefetch(snapshot)
+        options = current_recall.settings(self)
+        if options is not None:
+            private, bounded_private = current_recall.deliver(self, snapshot, query, options)
+        else:
+            private, bounded_private = self._private_prefetch(snapshot)
         if shared_recall is None:
             return private
         rows = self._read_shared(
