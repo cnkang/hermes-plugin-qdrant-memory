@@ -94,6 +94,8 @@ class Ledger:
                     ON operations(collection,source_id,action,point_id);
                 CREATE INDEX IF NOT EXISTS operations_delete_by_hash
                     ON operations(collection,source_id,action,content_hash);
+                CREATE INDEX IF NOT EXISTS operations_content_by_collection
+                    ON operations(collection,content_hash,point_id);
                 CREATE INDEX IF NOT EXISTS operations_unscrubbed_by_collection
                     ON operations(collection)
                     WHERE status IN ('COMMITTED','SUPERSEDED') AND payload_json!='{}';
@@ -452,6 +454,21 @@ class Ledger:
                         (source_id, self.collection, candidate_hash),
                     )
                 )
+                # Deleting a corrected record also fences its earlier values.
+                # Only committed writes preceding this scoped deletion establish
+                # that the deleted point previously held the candidate content.
+                queries.append(
+                    self.db.execute(
+                        """SELECT d.source_version,d.created_at FROM operations p
+                        CROSS JOIN operations d
+                        WHERE p.collection=? AND p.content_hash=?
+                        AND p.action='UPSERT' AND p.status='COMMITTED'
+                        AND d.collection=p.collection AND d.point_id=p.point_id
+                        AND d.action='DELETE' AND d.source_id=? AND p.rowid<d.rowid
+                        ORDER BY d.rowid""",
+                        (self.collection, candidate_hash, source_id),
+                    )
+                )
             try:
                 for row in chain.from_iterable(queries):
                     if not admitted_at:
@@ -474,6 +491,75 @@ class Ledger:
             finally:
                 for cursor in queries:
                     cursor.close()
+
+    def session_start(self, session_id):
+        """Return the earliest retained admission time when a session has prior history."""
+        if not session_id:
+            return None
+        with self.lock:
+            rows = self.db.execute(
+                """SELECT created_at FROM events
+                WHERE collection=? AND session_id=? AND created_at IS NOT NULL""",
+                (self.collection, session_id),
+            ).fetchall()
+        if len(rows) < 2:
+            return None
+        earliest = None
+        for row in rows:
+            try:
+                value = datetime.fromisoformat(timestamp(row["created_at"]).replace("Z", "+00:00"))
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if earliest is None or value < earliest:
+                earliest = value
+        return timestamp(earliest.isoformat()) if earliest is not None else None
+
+    def event_for_operation(self, operation_key):
+        """Find the unfinished event that prepared an operation."""
+        with self.lock:
+            rows = self.db.execute(
+                """SELECT event_id,payload_json,created_at FROM events
+                WHERE collection=? AND status IN ('PENDING','FAILED')
+                AND instr(payload_json, ?) > 0""",
+                (self.collection, operation_key),
+            ).fetchall()
+        for row in rows:
+            event = json.loads(row["payload_json"])
+            if isinstance(event, dict) and operation_key in (event.get("operation_keys") or []):
+                event.setdefault("created_at", row["created_at"])
+                return event
+        return None
+
+    def bind_capture_operation(self, operation_key, event_id):
+        """Durably associate an Owner capture operation with its authorizing event."""
+        with self.lock, self.db:
+            self.db.execute(
+                "INSERT OR REPLACE INTO ledger_meta(collection,key,value) VALUES(?,?,?)",
+                (self.collection, "capture_operation:" + operation_key, event_id),
+            )
+
+    def capture_event_for_operation(self, operation_key):
+        """Resolve an Owner capture operation, including a crash before event linking."""
+        with self.lock:
+            row = self.db.execute(
+                "SELECT value FROM ledger_meta WHERE collection=? AND key=?",
+                (self.collection, "capture_operation:" + operation_key),
+            ).fetchone()
+            if row:
+                event_row = self.row("events", row["value"])
+                if event_row and event_row["status"] in {"PENDING", "FAILED"}:
+                    event = json.loads(event_row["payload_json"])
+                    if event.get("source") == "owner_lifecycle":
+                        return event
+        event = self.event_for_operation(operation_key)
+        return event if event and event.get("source") == "owner_lifecycle" else None
+
+    def automatic_event_for_operation(self, operation_key):
+        """Find the unfinished extraction event that prepared an operation."""
+        event = self.event_for_operation(operation_key)
+        if event and event.get("kind") in {"turn", "session_end", "checkpoint"}:
+            return event
+        return None
 
     def mirror_operation(self, identifier, session_id, updated_at):
         """Find an unambiguous pending mirror child in this destination."""
@@ -678,6 +764,11 @@ class Ledger:
                             )
                         ),
                     )
+            if table == "operations" and status in {"COMMITTED", "SUPERSEDED"}:
+                self.db.execute(
+                    "DELETE FROM ledger_meta WHERE collection=? AND key=?",
+                    (self.collection, "capture_operation:" + key),
+                )
             self._scrub_terminal_payloads(
                 event_keys=[key] if table == "events" else [],
                 operation_keys=operation_keys,

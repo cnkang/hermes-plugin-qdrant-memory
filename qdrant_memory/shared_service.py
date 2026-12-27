@@ -241,6 +241,7 @@ class SharedOwner:
     ):
         """Recover prepared requests before accepting any new client work."""
         self.runtime, self.grants = runtime, grants
+        runtime.capture_authorizer = self.capture_active
         self.admission_check = admission_check
         self.grant_loader = grant_loader
         self.execution_context = execution_context
@@ -275,6 +276,44 @@ class SharedOwner:
                     # A superseded plan is a complete outcome (receipt recorded);
                     # keep replaying the remaining pending requests.
                     continue
+
+    def capture_active(self, event):
+        """Recheck the captured authority against the current Owner policy."""
+        loader = self.grant_loader if self.grant_loader is not None else lambda: self.grants
+        return self.check_capture_policy(loader, event)
+
+    @classmethod
+    def check_capture_policy(cls, grants_loader, event):
+        """Recheck the captured authority against the current Owner policy."""
+        authority = event.get("owner_authority")
+        if not isinstance(authority, dict):
+            return False
+        try:
+            grants = grants_loader()
+        except Exception:
+            raise PermissionError("Shared policy unavailable") from None
+        for grant in grants:
+            if grant.get("revoked", False) or time.time() >= grant.get("expires_at", float("inf")):
+                continue
+            if grant.get("permission") != "write" or "logical_agent_id" not in grant:
+                continue
+            if grant.get("visibility") != "private" and not grant.get("capture_rule_id"):
+                continue
+            current = {
+                key: grant.get(key)
+                for key in (
+                    "principal",
+                    "owner_id",
+                    "space_id",
+                    "visibility",
+                    "logical_agent_id",
+                    "device_id",
+                )
+            }
+            current["capture_rule_id"] = grant.get("capture_rule_id", "private-default")
+            if current == authority and cls.scope(grant).as_dict() == event.get("scope"):
+                return True
+        return False
 
     def authenticate(self, token):
         """Resolve identity only from a configured credential; never from request data."""

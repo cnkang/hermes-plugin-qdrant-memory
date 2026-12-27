@@ -325,7 +325,7 @@ class OwnerLifecycle:
             self.owner.blocked = True
             raise
         row = ledger.row("events", event_key)
-        if row["status"] == "COMMITTED":
+        if row["status"] in {"COMMITTED", "CANCELLED"}:
             with ledger.lock, ledger.db:
                 ledger.db.execute(
                     "UPDATE owner_events_v1 SET event_json='{}' WHERE collection=? AND request_key=?",
@@ -377,7 +377,7 @@ class OwnerLifecycle:
             with rt.ledger.lock, rt.ledger.db:
                 rt.ledger.db.execute(
                     "UPDATE owner_events_v1 SET event_json='{}' WHERE collection=? AND event_key IN "
-                    "(SELECT event_id FROM events WHERE collection=? AND status='COMMITTED')",
+                    "(SELECT event_id FROM events WHERE collection=? AND status IN ('COMMITTED','CANCELLED'))",
                     (rt.ledger.collection, rt.ledger.collection),
                 )
             return failures

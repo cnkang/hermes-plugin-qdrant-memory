@@ -392,8 +392,18 @@ def serve(home, policy_path, *, port, local_port, allowed_hosts, enable_lifecycl
             llm = OwnerLLM(cfg["llm"])
             resources.callback(llm.close)
             extractor = Extractor(llm, cfg["llm"])
+        from .shared_service import SharedOwner as _SharedOwner
+
         runtime = resources.enter_context(
-            open_runtime(home, shared_owner=True, destination_policy=binding, extractor=extractor)
+            open_runtime(
+                home,
+                shared_owner=True,
+                destination_policy=binding,
+                extractor=extractor,
+                capture_authorizer=lambda event: _SharedOwner.check_capture_policy(
+                    lambda: load_policy(policy_path), event
+                ),
+            )
         )
 
         def admission_check():
