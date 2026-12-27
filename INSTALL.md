@@ -71,14 +71,15 @@ health. Start a new Hermes session after changing the provider. Do not install
 a second Qdrant MCP server into the same Hermes profile.
 
 For Qdrant collection health, run `hermes qdrant-memory status` in the active
-profile. Hermes 1.1.1 registers these maintenance commands when the plugin is
-installed. Stop the running agent before opening an embedded store from another
-process. If this is a confirmed new, empty
-destination and status reports that the collection is not initialized, run
-`hermes qdrant-memory init` interactively, then run `hermes qdrant-memory doctor`. A doctor
-report that says “not initialized” before this step is expected for a new
-destination. If status or doctor shows an existing collection, stop and inspect
-it read-only; do not run `init`.
+profile. Hermes 1.0.1 and 1.1.1 register these maintenance commands when Qdrant Memory
+is installed and selected as the active memory provider. Stop the running agent before opening an embedded store from another
+process. The `status` output describes local configuration and whether the local ledger
+exists; it does not inspect the collection itself. If this is a confirmed new,
+empty destination, run `hermes qdrant-memory init` interactively, then run
+`hermes qdrant-memory doctor`. Before initialization, `doctor` reports
+`collection_not_initialized` (or `CollectionNotInitializedError` in the standalone
+CLI) for an empty destination when the embedding service is reachable. If existing memory data is present, stop and inspect it read-only;
+do not run `init`.
 
 If your host does not expose `hermes qdrant-memory`, use the `qdrant-memory`
 executable from the enabled plugin's Hermes PM environment (use its full path if
@@ -265,11 +266,12 @@ hermes memory setup
 Qdrant MCP。
 
 检查 Qdrant collection 时，在当前活动 profile 中运行 `hermes qdrant-memory status`。
-安装插件后，Hermes 1.1.1 会注册这些维护命令。从其他进程打开嵌入式存储前，请先停止
-正在运行的 Agent。只有确认是新的空目的地，且 status 显示 collection 尚未初始化，
-才在交互终端运行 `hermes qdrant-memory init`，然后运行 `hermes qdrant-memory doctor`。
-新目的地在 init 前由 doctor 报告“尚未初始化”是预期状态。如果 status 或 doctor 发现已有
-collection，请停止并只读检查，不要运行 `init`。
+安装 Qdrant Memory 并将其选为当前记忆 provider 后，Hermes 1.0.1 和 1.1.1
+会注册这些维护命令。从其他进程打开嵌入式存储前，请先停止
+正在运行的 Agent。`status` 输出本地配置以及本地日志是否存在，不会检查 collection 本身。
+只有确认是新的空目的地时，才在交互终端运行 `hermes qdrant-memory init`，然后运行
+`hermes qdrant-memory doctor`。初始化前，如果 embedding 服务可达，doctor 对空目的地报告
+`collection_not_initialized`（独立 CLI 报告 `CollectionNotInitializedError`）。如果已有记忆数据，请停止并只读检查，不要运行 `init`。
 
 如果你的宿主没有提供 `hermes qdrant-memory`，请调用已启用插件 Hermes PM 环境中的
 `qdrant-memory` 执行文件；若它不在 `PATH`，使用完整路径。macOS/Linux 的执行文件位于
