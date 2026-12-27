@@ -1,5 +1,7 @@
 """Character limits for already-rendered host context, measured in Unicode code points."""
 
+from .recall_status import RenderedContext
+
 MIXED_CONTEXT_CHARS = 4000
 PRIVATE_MIXED_CHARS = 2000
 
@@ -13,4 +15,8 @@ def fit_records(records, *, max_chars, separator, prefix="", suffix=""):
         if cost <= remaining:
             selected.append(record)
             remaining -= cost
-    return prefix + separator.join(selected) + suffix if selected else ""
+    return (
+        RenderedContext(prefix + separator.join(selected) + suffix, len(selected))
+        if selected
+        else ""
+    )
