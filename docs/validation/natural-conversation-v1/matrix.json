@@ -1,0 +1,74 @@
+{
+  "lanes": [
+    {
+      "id": "stable-A",
+      "host": "stable",
+      "arm": "A"
+    },
+    {
+      "id": "stable-B",
+      "host": "stable",
+      "arm": "B"
+    },
+    {
+      "id": "stable-C",
+      "host": "stable",
+      "arm": "C"
+    },
+    {
+      "id": "stable-D",
+      "host": "stable",
+      "arm": "D"
+    },
+    {
+      "id": "stable-C-runtime-local",
+      "host": "stable",
+      "arm": "C",
+      "config": {
+        "extraction": "runtime-local"
+      }
+    },
+    {
+      "id": "stable-C-server",
+      "host": "stable",
+      "arm": "C",
+      "config": {
+        "storage": "server",
+        "qdrant_url": "http://127.0.0.1:16333"
+      }
+    },
+    {
+      "id": "minimum-C",
+      "host": "minimum",
+      "arm": "C"
+    },
+    {
+      "id": "main-C",
+      "host": "main",
+      "arm": "C"
+    },
+    {
+      "id": "stable-C-cloud",
+      "host": "stable",
+      "arm": "C",
+      "config": {
+        "storage": "cloud",
+        "cloud_isolated": false
+      }
+    },
+    {
+      "id": "stable-C-real",
+      "host": "stable",
+      "arm": "C",
+      "config": {
+        "model_mode": "real",
+        "chat_model": "qwen3:8b",
+        "chat_url": "http://127.0.0.1:11434/v1",
+        "embedding": "ollama",
+        "embedding_model": "qwen3-embedding:4b",
+        "embedding_dimensions": 2560,
+        "embedding_url": "http://127.0.0.1:11434"
+      }
+    }
+  ]
+}
