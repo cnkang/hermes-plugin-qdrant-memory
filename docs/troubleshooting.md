@@ -9,6 +9,10 @@ Start with `hermes memory status`, `hermes plugins doctor qdrant-memory` and
 `hermes qdrant-memory health` (Runtime 0.8.0 and later). These checks do not prove
 that a memory was stored and recalled. See the [CLI reference](standalone.md#command-reference).
 
+Use `hermes logs --level WARNING --since 1h` or `hermes logs errors` to inspect
+Hermes logs for extraction and background failures. Review and redact logs before
+sharing them.
+
 Both the Hermes CLI and the standalone CLI include a stable `code` and recovery
 `message` for known errors. If `doctor`, `stats` or `verify` cannot reach a service,
 the error identifies `embedding` or `qdrant` in `service`, with code
