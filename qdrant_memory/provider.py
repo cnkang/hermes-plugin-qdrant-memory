@@ -25,6 +25,7 @@ from .ledger import Ledger, OwnerBacklogFull
 from .models import Scope
 from .ownership import WriterBusyError, WriterLease
 from .qdrant_store import QdrantStore, build_client
+from .recall_status import RecallAttempt, RecallTracker, RenderedContext, host_limits, record_count
 from .reset import (
     ScopeDeleteLegacyIntentError,
     ScopeDeleteRecoveryRequiredError,
@@ -139,6 +140,7 @@ class QdrantMemoryProvider(MemoryProvider):
         self._last_progress_monotonic = None
         self._job_durations = deque(maxlen=64)
         self._cache_hits = self._cache_calls = 0
+        self._recall_tracker = RecallTracker()
         self._latencies = []
         self._stop_at = None
         self._shared_recall = None
@@ -215,6 +217,7 @@ class QdrantMemoryProvider(MemoryProvider):
 
     def _clear_failed_attempt_locked(self):
         """Drop every attempt-scoped cache and service reference after cleanup."""
+        self._recall_tracker.clear()
         self._cache.clear()
         self._scopes.clear()
         self._turns.clear()
@@ -263,6 +266,7 @@ class QdrantMemoryProvider(MemoryProvider):
             self._accepting = False
             if self._state == "READY":
                 self._state = "STOPPING"
+            self._recall_tracker.clear()
             owned = (self._native_owner, self._resources, self._writer_lease)
             runtime = getattr(self, "runtime", None)
 
@@ -394,6 +398,7 @@ class QdrantMemoryProvider(MemoryProvider):
 
     def _reset_attempt_caches_locked(self):
         """Forget every cache, counter and job that belongs to one attempt."""
+        self._recall_tracker.clear()
         self._jobs.clear()
         self._cache.clear()
         self._scopes.clear()
@@ -781,7 +786,7 @@ class QdrantMemoryProvider(MemoryProvider):
         else:
             records = tuple("- " + h.payload["text"] for h in hits)
             private = (
-                "\n".join(records),
+                RenderedContext("\n".join(records), len(records)),
                 fit_records(records, max_chars=PRIVATE_MIXED_CHARS, separator="\n"),
             )
         with self._condition:
@@ -817,6 +822,7 @@ class QdrantMemoryProvider(MemoryProvider):
             if self._state != "READY" or not self._accepting:
                 return
             session = kwargs.get("session_id") or self.session_id
+            self._recall_tracker.clear()
             self._turns[session] = turn_number
             author = kwargs.get("author_id")
             unattributed = kwargs.get("author_is_bot") or (
@@ -990,32 +996,110 @@ class QdrantMemoryProvider(MemoryProvider):
 
     def prefetch(self, query, *, session_id=""):
         """Return private cached recall and optionally fresh, authorized shared data."""
+        deadline, spill_limit = host_limits(self)
+        with self._condition:
+            attempt = RecallAttempt(
+                session=session_id or getattr(self, "session_id", ""),
+                deadline=deadline,
+                spill_limit=spill_limit,
+            )
+            self._recall_tracker.begin(attempt)
+        try:
+            context, count = self._prefetch_counted(query, session_id, attempt)
+            if not context:
+                self._recall_tracker.fail(attempt)
+                return ""
+            with self._condition:
+                if (
+                    self._state != "READY"
+                    or not self._accepting
+                    or attempt.session != self.session_id
+                    or attempt.session in self._blocked_sessions
+                    or self._scopes.get(attempt.session, self.default_scope) != attempt.scope
+                ):
+                    self._recall_tracker.fail(attempt)
+                else:
+                    if attempt.spill_limit is not None and len(context) > attempt.spill_limit:
+                        # Hermes injects only a preview; the full count would be misleading.
+                        count = 0
+                    self._recall_tracker.finish(attempt, count)
+            return str(context) if isinstance(context, RenderedContext) else context
+        except BaseException:
+            self._recall_tracker.fail(attempt)
+            raise
+
+    def recall_status(self):
+        """Describe only the most recent foreground recall, without memory content."""
+        attempt = self._recall_tracker.current()
+        if attempt is None or self._state != "READY" or not self._accepting:
+            return None
+        try:
+            from agent.memory_caller_scope import bound_scope, caller_scope
+
+            home = getattr(self, "home", None)
+            if home is None or caller_scope(bound_scope(home), "recall_status") is None:
+                return None
+            session = attempt.session
+            if (
+                session != getattr(self, "session_id", None)
+                or session in self._blocked_sessions
+                or self._scopes.get(session, self.default_scope) != attempt.scope
+            ):
+                self._recall_tracker.fail(attempt)
+                return None
+            native = self._native_owner
+            if native is not None and native.owner.blocked:
+                self._recall_tracker.fail(attempt)
+                return None
+            from agent import memory_provider
+
+            status_type = getattr(memory_provider, "RecallStatus", None)
+            if status_type is None or self._recall_tracker.current() is not attempt:
+                return None
+            return status_type(provider_label="Qdrant Memory", count=attempt.count)
+        except Exception:
+            self._recall_tracker.fail(attempt)
+            return None
+
+    def _prefetch_counted(self, query, session_id, attempt):
+        """Run the existing recall path and count the records in its returned context."""
         with self._condition:
             if contains_credential(query):
-                return ""
+                return "", 0
             snapshot = self._prefetch_snapshot(session_id)
             shared_recall = self._shared_recall
         if snapshot is None:
-            return ""
+            return "", 0
         session, native, scope, generation, runtime, revision = snapshot
+        attempt.session = session
+        attempt.scope = scope
         options = current_recall.settings(self)
         if options is not None:
             private, bounded_private = current_recall.deliver(self, snapshot, query, options)
         else:
             private, bounded_private = self._private_prefetch(snapshot)
         if shared_recall is None:
-            return private
+            return private, record_count(private)
         rows = self._read_shared(
             query,
             session,
             budget=shared_recall.settings.get("delivery_timeout_seconds", 0.05),
         )
         if rows:
-            context = bounded_private + shared_recall.render(
+            shared = shared_recall.render(
                 rows, max_chars=MIXED_CONTEXT_CHARS - len(bounded_private)
+            )
+            context = bounded_private + shared
+            private_count = record_count(bounded_private)
+            shared_count = record_count(shared)
+            count = (
+                private_count + shared_count
+                if private_count is not None and shared_count is not None
+                else 0
             )
         else:
             context = private
+            count = record_count(private)
         # Policy I/O and rendering can overlap provider transitions and mutations.
         readable = native is None or native.can_read(scope)
         with self._condition:
@@ -1026,8 +1110,8 @@ class QdrantMemoryProvider(MemoryProvider):
                     session, native, scope, generation, runtime, revision
                 )
             ):
-                return ""
-        return context
+                return "", 0
+        return context, count
 
     def _read_shared(self, query, session, *, budget=None):
         """Do not let profile credentials cross a trusted human/session boundary."""
@@ -1140,6 +1224,7 @@ class QdrantMemoryProvider(MemoryProvider):
         Continuations retain parent denial and quarantine unless explicitly reset.
         """
         with self._condition:
+            self._recall_tracker.clear()
             if self._state != "READY" or not self._accepting:
                 return
             parent = kwargs.get("parent_session_id")
@@ -1233,6 +1318,7 @@ class QdrantMemoryProvider(MemoryProvider):
     def on_session_end(self, messages):
         """Persist supplementary messages only for a proven single-author transcript."""
         with self._condition:
+            self._recall_tracker.clear()
             self._require_ready_locked()
             primary = self._primary
             session = self.session_id
@@ -1578,6 +1664,7 @@ class QdrantMemoryProvider(MemoryProvider):
 
     def _begin_draining_locked(self):
         """Stop admission, drop prefetch jobs and return the drain budget."""
+        self._recall_tracker.clear()
         self._state = "STOPPING"
         self._accepting = False
         self._shutdown_requested = True

@@ -7,6 +7,7 @@ import time
 from threading import Event
 
 from .context_budget import PRIVATE_MIXED_CHARS, fit_records
+from .recall_status import RenderedContext
 from .retry import safe_error
 
 logger = logging.getLogger(__name__)
@@ -94,7 +95,7 @@ def render(hits, options, top_k):
         ]
     records = tuple("- " + hit.payload["text"] for hit in hits[:top_k])
     return (
-        "\n".join(records),
+        RenderedContext("\n".join(records), len(records)),
         fit_records(records, max_chars=PRIVATE_MIXED_CHARS, separator="\n"),
     )
 
