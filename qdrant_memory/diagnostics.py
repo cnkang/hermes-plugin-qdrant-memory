@@ -30,7 +30,7 @@ _ERRORS = (
     OverflowError,
     sqlite3.Error,
 )
-_STATES = ("PENDING", "COMMITTED", "FAILED", "QUARANTINED", "SUPERSEDED", "DISCARDED")
+_STATES = ("PENDING", "COMMITTED", "FAILED", "QUARANTINED", "SUPERSEDED", "DISCARDED", "CANCELLED")
 
 
 def _read(path):
@@ -204,12 +204,13 @@ def _error_type(value):
 def _ledger_report(db, namespace):
     """Aggregate destination-specific metadata without reading memory payloads."""
     result = {"state": "available"}
-    for table in ("events", "operations"):
+    count_queries = {
+        "events": "SELECT status,COUNT(*) FROM events WHERE collection=? GROUP BY status",
+        "operations": "SELECT status,COUNT(*) FROM operations WHERE collection=? GROUP BY status",
+    }
+    for table, query in count_queries.items():
         counts = {}
-        for status, count in db.execute(
-            f"SELECT status,COUNT(*) FROM {table} WHERE collection=? GROUP BY status",
-            (namespace,),
-        ):
+        for status, count in db.execute(query, (namespace,)):
             key = status if status in _STATES else "OTHER"
             counts[key] = counts.get(key, 0) + count
         result[table] = counts
@@ -222,48 +223,60 @@ def _ledger_report(db, namespace):
         (namespace,),
     ).fetchone()[0]
     result["last_committed_write"] = _timestamp(last)
-    result["retrying"] = sum(
-        db.execute(
-            f"SELECT COUNT(*) FROM {table} WHERE collection=? AND status='PENDING' "
-            "AND last_error IS NOT NULL",
-            (namespace,),
-        ).fetchone()[0]
-        for table in ("events", "operations")
-    )
+    result["retrying"] = db.execute(
+        """SELECT
+           (SELECT COUNT(*) FROM events WHERE collection=? AND status='PENDING'
+                AND last_error IS NOT NULL)
+         + (SELECT COUNT(*) FROM operations WHERE collection=? AND status='PENDING'
+                AND last_error IS NOT NULL)""",
+        (namespace, namespace),
+    ).fetchone()[0]
     failures = set()
-    for table in ("events", "operations"):
-        for (value,) in db.execute(
-            f"SELECT DISTINCT last_error FROM {table} WHERE collection=? "
-            "AND status IN ('PENDING','FAILED','QUARANTINED') AND last_error IS NOT NULL "
-            "LIMIT 20",
-            (namespace,),
-        ):
-            failures.add(_error_type(value))
+    for (value,) in db.execute(
+        """SELECT last_error FROM events WHERE collection=?
+                AND status IN ('PENDING','FAILED','QUARANTINED') AND last_error IS NOT NULL
+           UNION
+           SELECT last_error FROM operations WHERE collection=?
+                AND status IN ('PENDING','FAILED','QUARANTINED') AND last_error IS NOT NULL""",
+        (namespace, namespace),
+    ):
+        failures.add(_error_type(value))
     result["outstanding_error_types"] = sorted(failures)
     tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     recovery = []
-    for table, name in (
-        ("qdrant_reset_intents", "reset"),
-        ("qdrant_scope_deletes", "scoped_deletion"),
+    for table, name, query in (
+        (
+            "qdrant_reset_intents",
+            "reset",
+            "SELECT 1 FROM qdrant_reset_intents WHERE collection=? LIMIT 1",
+        ),
+        (
+            "qdrant_scope_deletes",
+            "scoped_deletion",
+            "SELECT 1 FROM qdrant_scope_deletes WHERE collection=? LIMIT 1",
+        ),
     ):
-        if (
-            table in tables
-            and db.execute(
-                f"SELECT 1 FROM {table} WHERE collection=? LIMIT 1", (namespace,)
-            ).fetchone()
-        ):
+        if table in tables and db.execute(query, (namespace,)).fetchone():
             recovery.append(name)
     result["pending_recovery"] = recovery
     from .shared_state import pending_shared
 
     result["pending_shared"] = pending_shared(db, namespace)
-    other = False
-    for table in ("events", "operations"):
-        if db.execute(
-            f"SELECT 1 FROM {table} WHERE collection<>? LIMIT 1", (namespace,)
-        ).fetchone():
-            other = True
-    result["other_destinations_recorded"] = other
+    other_queries = [
+        "SELECT 1 FROM events WHERE collection<>? LIMIT 1",
+        "SELECT 1 FROM operations WHERE collection<>? LIMIT 1",
+    ]
+    if "shared_requests_v1" in tables:
+        other_queries.append(
+            "SELECT 1 FROM shared_requests_v1 WHERE collection<>? AND done=0 LIMIT 1"
+        )
+    if "owner_events_v1" in tables:
+        other_queries.append(
+            "SELECT 1 FROM owner_events_v1 WHERE collection<>? AND event_json!='{}' LIMIT 1"
+        )
+    result["other_destinations_recorded"] = any(
+        db.execute(query, (namespace,)).fetchone() for query in other_queries
+    )
     return result
 
 
