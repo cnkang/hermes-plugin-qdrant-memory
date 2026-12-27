@@ -10,5 +10,13 @@ ends or changes. Empty, denied, failed, and timed-out recalls show no indicator.
 If Hermes stores oversized recall output separately and injects only a preview,
 the indicator reports a generic recall without an exact count.
 
+With `plugins.isolation: host`, the plugin runs in a separate process and does not
+receive the host's timeout or spill limit. In that mode, a late result can retain
+an indicator, and a preview can report an exact count.
+
+Historical Hermes hosts without `agent.memory_caller_scope`, such as the CI fixture
+`4787e4d`, still return recalled context but hide the indicator because the plugin
+cannot verify the caller's profile.
+
 The indicator contains no memory text, queries, user identifiers, or credentials.
 It uses the `RecallStatus` interface available in Hermes v1.0.1 and later.

@@ -1036,6 +1036,8 @@ class QdrantMemoryProvider(MemoryProvider):
                     or attempt.session != self.session_id
                     or attempt.session in self._blocked_sessions
                     or self._scopes.get(attempt.session, self.default_scope) != attempt.scope
+                    or attempt.snapshot is None
+                    or not self._recall_still_valid(*attempt.snapshot)
                 ):
                     self._recall_tracker.fail(attempt)
                 else:
@@ -1043,6 +1045,7 @@ class QdrantMemoryProvider(MemoryProvider):
                         # Hermes injects only a preview; the full count would be misleading.
                         count = 0
                     self._recall_tracker.finish(attempt, count)
+                attempt.snapshot = None
             return str(context) if isinstance(context, RenderedContext) else context
         except BaseException:
             self._recall_tracker.fail(attempt)
@@ -1068,7 +1071,13 @@ class QdrantMemoryProvider(MemoryProvider):
                 self._recall_tracker.fail(attempt)
                 return None
             native = self._native_owner
-            if native is not None and native.owner.blocked:
+            # Authorization may perform I/O; check it outside the provider condition.
+            if native is not attempt.native or (
+                native is not None and (native.owner.blocked or not native.can_read(attempt.scope))
+            ):
+                self._recall_tracker.fail(attempt)
+                return None
+            if self._native_owner is not native:
                 self._recall_tracker.fail(attempt)
                 return None
             from agent import memory_provider
@@ -1093,6 +1102,8 @@ class QdrantMemoryProvider(MemoryProvider):
         session, native, scope, generation, runtime, revision = snapshot
         attempt.session = session
         attempt.scope = scope
+        attempt.snapshot = snapshot
+        attempt.native = native
         options = current_recall.settings(self)
         if options is not None:
             private, bounded_private = current_recall.deliver(self, snapshot, query, options)
