@@ -31,14 +31,15 @@ A control that cannot state all three is treated as a finding.
 | `standalone.yml` | push `main`, PR, dispatch | none | Tier 1 | Job is a required check candidate |
 | `packaging.yml` | push `main`/`codex/**`, PR | none | Tier 1 | Independent |
 | `shared-security.yml` | push `main`/`codex/**`, PR, dispatch | none | Tier 1 | Required by the release gate |
-| `local-embedding.yml` | push `main`, PR, dispatch | none | Tier 2 (CPU model download) | Independent |
+| `local-embedding.yml` | push `main`, PR (contracts); weekly, dispatch (real model) | none | Tier 2 (CPU model download) | Independent |
 | `pi-quality-driver.yml` | push `main` on selected paths | none | Tier 2 | Independent |
 | `publish.yml` | tag `v*`, dispatch | OIDC `id-token`, `attestations` | Tier 4 | `check_release_gate.py` |
 | `cloud-smoke.yml` | push `main`, dispatch | `qdrant-cloud` environment | Tier 3 | Manual |
 | `soak.yml` | dispatch, weekly | `soak-local`, `soak-cloud` | Tier 3 | Internal admission gates |
 | `codex-plugin-cloud.yml` | dispatch | `soak-cloud` | Tier 3 | Manual |
 | `owner-model-quality.yml` | `workflow_call` | `model-quality`/`model-smoke` | Tier 3 | Internal |
-| `owner-model-smoke.yml` | selected paths, dispatch | none | Tier 3 | Independent |
+| `owner-model-smoke.yml` | weekly, dispatch | none | Tier 3 | Independent |
+| `hermes-native-acceptance.yml` | selected paths on `main`/PR, weekly, dispatch | none | Tier 0 | Minimum and latest stable Hermes |
 | `upstream-compat.yml` | weekly, dispatch | none | Tier 3 | Independent |
 | `scheduled-security.yml` | weekly, main dispatch | `SNYK_TOKEN` | Tier 3 | Independent |
 | `scorecard.yml` | push `main`, weekly, dispatch on `main` | OIDC, read-only token | Tier 3 | Never gates |

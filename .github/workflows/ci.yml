@@ -96,9 +96,43 @@ jobs:
       - name: Check formatting
         run: .lint-env/bin/ruff format --check .
 
+  hermes-versions:
+    name: Resolve Hermes compatibility revisions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      stable: ${{ steps.resolve.outputs.stable }}
+      stable-version: ${{ steps.resolve.outputs.stable-version }}
+      main: ${{ steps.resolve.outputs.main }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Resolve verified Hermes revisions
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I scripts/hermes_native_versions.py --gh --hosts-only --output "$RUNNER_TEMP/hermes-versions.json"
+          file="$RUNNER_TEMP/hermes-versions.json"
+          {
+            echo "stable=$(jq -er '.hosts["latest-stable"].sha' "$file")"
+            echo "stable-version=$(jq -er '.hosts["latest-stable"].version' "$file")"
+            echo "main=$(jq -er '.hosts["latest-main"].sha' "$file")"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo '## Resolved Hermes compatibility revisions'
+            echo ''
+            echo '```json'
+            cat "$file"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   tests:
     name: Behavior contracts (${{ matrix.host.name }}, Python ${{ matrix.python }})
+    needs: hermes-versions
     runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.host.name == 'latest-main' }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -106,6 +140,7 @@ jobs:
         python: ['3.11']
         host:
           - name: minimum
+          - name: latest-stable
           - name: latest-main
     services:
       qdrant:
@@ -126,22 +161,49 @@ jobs:
           repository: NousResearch/hermes-agent
           ref: 1432f26bd6df5474ce36fb3c77acf4555de283c7
           path: .host
+      - name: Check out latest stable Hermes host
+        if: matrix.host.name == 'latest-stable'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          repository: NousResearch/hermes-agent
+          ref: ${{ needs.hermes-versions.outputs.stable }}
+          path: .host
       - name: Check out latest Hermes host
         if: matrix.host.name == 'latest-main'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
           repository: NousResearch/hermes-agent
-          ref: main
+          ref: ${{ needs.hermes-versions.outputs.main }}
           path: .host
       - name: Record tested Hermes revision
-        if: matrix.host.name == 'latest-main'
+        env:
+          HOST_NAME: ${{ matrix.host.name }}
+          STABLE_SHA: ${{ needs.hermes-versions.outputs.stable }}
+          STABLE_VERSION: ${{ needs.hermes-versions.outputs.stable-version }}
+          MAIN_SHA: ${{ needs.hermes-versions.outputs.main }}
         run: |
           hermes_sha=$(git -C .host rev-parse HEAD)
+          case "$HOST_NAME" in
+            minimum)
+              hermes_version=v1.0.1
+              test "$hermes_sha" = 1432f26bd6df5474ce36fb3c77acf4555de283c7
+              ;;
+            latest-stable)
+              hermes_version="$STABLE_VERSION"
+              test "$hermes_sha" = "$STABLE_SHA"
+              ;;
+            latest-main)
+              hermes_version=main
+              test "$hermes_sha" = "$MAIN_SHA"
+              ;;
+            *) exit 1 ;;
+          esac
           {
             echo "## Hermes compatibility inputs"
             echo ""
-            echo "- Hermes ref: main"
+            echo "- Hermes version: $hermes_version"
             echo "- Hermes checked-out SHA: $hermes_sha"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Check out fixed dependency manager
@@ -195,7 +257,7 @@ jobs:
             --workdir "$RUNNER_TEMP/qdrant-upgrade" \
             --report "$RUNNER_TEMP/qdrant-upgrade/report.json"
       - name: Build and install wheel through PM
-        if: matrix.host.name != 'latest-main'
+        if: matrix.host.name == 'minimum'
         working-directory: .pm-host
         env:
           HERMES_HOME: ${{ runner.temp }}/wheel-home
@@ -388,7 +450,9 @@ jobs:
 
   host-pins:
     name: Host pin compatibility (${{ matrix.host.name }}, Python ${{ matrix.python }})
+    needs: hermes-versions
     runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.host.name == 'latest-main' }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -396,6 +460,7 @@ jobs:
         python: ['3.11']
         host:
           - name: minimum
+          - name: latest-stable
           - name: latest-main
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -414,13 +479,21 @@ jobs:
           repository: NousResearch/hermes-agent
           ref: 1432f26bd6df5474ce36fb3c77acf4555de283c7
           path: .host
+      - name: Check out latest stable Hermes host
+        if: matrix.host.name == 'latest-stable'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          repository: NousResearch/hermes-agent
+          ref: ${{ needs.hermes-versions.outputs.stable }}
+          path: .host
       - name: Check out latest Hermes host
         if: matrix.host.name == 'latest-main'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
           repository: NousResearch/hermes-agent
-          ref: main
+          ref: ${{ needs.hermes-versions.outputs.main }}
           path: .host
       - name: Check out fixed dependency manager
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -430,8 +503,34 @@ jobs:
           ref: 4787e4d56fc8d9265d4c7d3c0fe5accee86b4078
           path: .pm-host
       - name: Record host revision
+        env:
+          HOST_NAME: ${{ matrix.host.name }}
+          STABLE_SHA: ${{ needs.hermes-versions.outputs.stable }}
+          STABLE_VERSION: ${{ needs.hermes-versions.outputs.stable-version }}
+          MAIN_SHA: ${{ needs.hermes-versions.outputs.main }}
         run: |
-          echo "host-pins ${{ matrix.host.name }}: $(git -C .host rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          hermes_sha=$(git -C .host rev-parse HEAD)
+          case "$HOST_NAME" in
+            minimum)
+              hermes_version=v1.0.1
+              test "$hermes_sha" = 1432f26bd6df5474ce36fb3c77acf4555de283c7
+              ;;
+            latest-stable)
+              hermes_version="$STABLE_VERSION"
+              test "$hermes_sha" = "$STABLE_SHA"
+              ;;
+            latest-main)
+              hermes_version=main
+              test "$hermes_sha" = "$MAIN_SHA"
+              ;;
+            *) exit 1 ;;
+          esac
+          {
+            echo "## Hermes compatibility inputs"
+            echo ""
+            echo "- Hermes version: $hermes_version"
+            echo "- Hermes checked-out SHA: $hermes_sha"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Reconcile host pins and co-resolve shared pins
         working-directory: .pm-host
         env:
@@ -734,7 +833,7 @@ jobs:
 
   scan-gate:
     name: Required security scan gate
-    needs: [lint, tests, python-compat, mcp-coverage, codex-windows, host-pins, dependency-lock, workflow-security, secret-scan, dependency-review, sonarcloud, snyk, snyk-code]
+    needs: [lint, hermes-versions, tests, python-compat, mcp-coverage, codex-windows, host-pins, dependency-lock, workflow-security, secret-scan, dependency-review, sonarcloud, snyk, snyk-code]
     # A skipped required job permits merge, so the gate must run even after a
     # cancellation. `!cancelled()` would create a merge hole; the gate itself
     # fails on cancelled and skipped results.

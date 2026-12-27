@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '47 5 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -84,13 +86,16 @@ jobs:
           tests/test_local_embedding_provider.py
           tests/standalone/test_managed_setup.py --junitxml=local-contracts.xml
       - name: Prepare pinned artifacts without an Ollama service
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         shell: bash
         run: python -m qdrant_memory.standalone prepare-model --cache-dir "$RUNNER_TEMP/local-model-cache"
       - name: Require real offline CPU model and official MCP acceptance
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         env:
           QDRANT_MEMORY_TEST_LOCAL_CACHE: ${{ runner.temp }}/local-model-cache
         run: python -m pytest -q tests/local_model --junitxml=local-model.xml
       - name: Reject skipped or incomplete real-model acceptance
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: >-
           python -c "import xml.etree.ElementTree as E; r=E.parse('local-model.xml');
           s=r.findall('.//testsuite');
@@ -134,13 +139,16 @@ jobs:
           tests/test_local_embedding_provider.py
           tests/standalone/test_managed_setup.py --junitxml=local-contracts.xml
       - name: Prepare pinned artifacts without an Ollama service
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         shell: bash
         run: python -m qdrant_memory.standalone prepare-model --cache-dir "$RUNNER_TEMP/local-model-cache"
       - name: Require real offline CPU model and official MCP acceptance
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         env:
           QDRANT_MEMORY_TEST_LOCAL_CACHE: ${{ runner.temp }}/local-model-cache
         run: python -m pytest -q tests/local_model --junitxml=local-model.xml
       - name: Reject skipped or incomplete real-model acceptance
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: >-
           python -c "import xml.etree.ElementTree as E; r=E.parse('local-model.xml');
           s=r.findall('.//testsuite');
