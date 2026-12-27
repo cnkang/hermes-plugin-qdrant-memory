@@ -1,5 +1,5 @@
-> **版本边界：**本页描述 Runtime 0.7.3，它将升级 plan 绑定到本地 Ledger 写入水位，
-> 并验证恢复检查点。已发布的 Runtime 0.7.1 wheel 不包含这些护栏。使用 0.7.1 时请遵循
+> **版本边界：**本页描述已发布的 Runtime 0.8.1。Runtime 0.7.2 开始将升级 plan 绑定到
+> 本地 Ledger 写入水位；Runtime 0.7.3 及更高版本还会验证恢复检查点。已发布的 Runtime 0.7.1 wheel 不包含这些护栏。使用 0.7.1 时请遵循
 > [已发布 0.7.1 升级指南](upgrade-0.7.1.zh-CN.md)。
 
 # 用 upgrade 命令纳管 Qdrant 策略
@@ -12,6 +12,19 @@ upgrade 命令把过去隐含的三件事分开：
 
 `upgrade plan` 读取 destination 并保存一份 plan，`upgrade apply` 在 writer lease 内
 执行它，`upgrade resume` 续跑中断的 plan，`upgrade status` 只读已保存的 plan。
+
+## 更新已安装的软件包
+
+先停止写入者并进行[一致的备份](operations.md#backup-and-restore)。
+Hermes 用户运行 `hermes plugins check-updates`，再运行
+`hermes plugins update qdrant-memory`，以跟随官方 Catalog 固定的版本。
+Runtime 0.8.1 需要 Hermes 1.0.1 或更高版本。独立使用时，在专用环境中安装
+`hermes-plugin-qdrant-memory[mcp]==0.8.1`。
+通用 MCP 发行包 0.4.0 仍固定使用 Runtime 0.8.0；参见
+[各发行渠道版本](distribution-versions.md)。
+
+更新软件包本身不要求纳管新的存储策略。先检查目的地，仅在现有目的地需要显式纳管策略时
+使用下面的命令。
 
 ## 开始之前
 

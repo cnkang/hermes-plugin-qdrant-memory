@@ -118,6 +118,5 @@ the existing relation adjudication and deduplication, persists the durable
 event/receipt, and performs the existing mutation and recovery flow. Host
 candidates are not trusted write instructions. The four public MCP tool
 schemas are unchanged. A stable event ID is required for retries; an accepted
-receipt is the boundary for reporting a completed capture. This source-preview
-contract is not available in the currently published Runtime until its
-companion release is published.
+receipt is the boundary for reporting a completed capture. This opt-in
+contract is included in published Runtime 0.6.1 and later, including 0.8.1.

@@ -4,7 +4,9 @@ The sample `docs/examples/universal-owner/qdrant-memory-owner.service` runs one 
 The template uses private file permissions at startup.
 It does not create a service, firewall rule, or account.
 macOS launchd, Windows services, and user interfaces require separate tests.
-Published Runtime 0.4.0 does not include these preview features.
+The sample service template is included in published Runtime 0.5.0 and later,
+including [0.8.1](https://github.com/cnkang/hermes-plugin-qdrant-memory/blob/v0.8.1/docs/examples/universal-owner/qdrant-memory-owner.service).
+Runtime 0.4.0 does not include it.
 
 ## Prepare the service
 

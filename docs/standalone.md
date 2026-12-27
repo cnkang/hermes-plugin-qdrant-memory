@@ -5,19 +5,19 @@ plugin. Runtime 0.2.0 published these interfaces. Runtime 0.2.1 fixes explicit
 writes of highly similar texts. Runtime 0.2.2 adds MCP SDK 1.x/2.x
 compatibility. Runtime 0.5.0 adds the opt-in shared owner. The optional offline
 CPU embedding and guided setup commands remain available. The following pinned
-installation uses 0.7.3.
-The distribution name remains `hermes-plugin-qdrant-memory`. Existing Hermes
-plugin discovery and `hermes qdrant-memory` grammar are compatible.
+installation uses 0.8.1.
+The distribution name remains `hermes-plugin-qdrant-memory`. Hermes users install the native plugin from the official Hermes Plugin Catalog
+first; see the [installation guide](../INSTALL.md).
 
-Runtime 0.7.3 is published on
-[PyPI](https://pypi.org/project/hermes-plugin-qdrant-memory/0.7.3/). The
-[published 0.7.2 guide](https://github.com/cnkang/hermes-plugin-qdrant-memory/blob/v0.7.2/docs/standalone.md)
+Runtime 0.8.1 is published on
+[PyPI](https://pypi.org/project/hermes-plugin-qdrant-memory/0.8.1/). The
+[published 0.8.0 guide](https://github.com/cnkang/hermes-plugin-qdrant-memory/blob/v0.8.0/docs/standalone.md)
 documents the previous release. A source checkout is not a PyPI release.
 
 ```bash
 python3 -m venv .venv
 # POSIX; on Windows use .venv\Scripts\python.exe and the Scripts command directory.
-.venv/bin/python -m pip install 'hermes-plugin-qdrant-memory[mcp]==0.7.3'
+.venv/bin/python -m pip install 'hermes-plugin-qdrant-memory[mcp]==0.8.1'
 .venv/bin/qdrant-memory --help
 ```
 
@@ -89,7 +89,7 @@ update/delete expose no identity override flags. Hermes retains its own caller
 scope and automatic extraction/prefetch hooks. Standalone supplies explicit
 operations without automatic lifecycle extraction or a host LLM dependency.
 
-All existing maintenance/migration grammar is available, including `status`,
+All existing maintenance/migration grammar is available, including `health`, `status`,
 `init`, `stats`, `doctor`, `verify`, `retry`, `list`, `export`, `delete-all`,
 `upgrade plan|apply|resume|status` and
 `migrate mem0`. These commands are trusted operator operations and retain their
@@ -159,6 +159,36 @@ embedded destination. Separate homes or machines do not share
 a distributed lock. Reusing a Hermes destination requires explicit matching
 scope/home/ledger and a compatible embedding fingerprint. Do not point unrelated
 profiles at the same remote collection and assume simultaneous writes are safe.
+
+## Command reference
+
+Published Runtime 0.8.1 provides the commands below. Put `--home PATH` before a
+standalone subcommand. The installed Hermes plugin exposes its maintenance
+commands as `hermes qdrant-memory COMMAND` for the active Hermes profile; use
+`--help` on either entry point to see the commands available in your installation.
+Stop the running agent before using maintenance commands on embedded storage.
+
+| Command | Purpose |
+| --- | --- |
+| `health` | Offline JSON report of local setup, available since Runtime 0.8.0. Does not connect to storage or models. |
+| `status` | Show the selected storage, collection, embedding and local policy state. |
+| `doctor` | Check collection, embedding pipeline and index readiness. |
+| `stats` | Show memory counts and ledger state counts. |
+| `verify` | Verify stored payloads, vectors and the latest migration manifest. |
+| `setup` | Create a new private embedded profile with an explicit embedding choice. |
+| `init` | Initialize a collection. `--existing clear` deletes all data in the target and rebuilds it. |
+| `search`, `add`, `update`, `delete` | Perform explicit operations in the standalone profile's fixed scope. |
+| `list`, `export` | List memories or write a portable export. An export is not a complete backup. |
+| `delete-all` | Delete every memory in a selected scope. Preview with `--dry-run`. |
+| `migrate mem0` | Import Mem0 data; see [Mem0 migration](migration-from-mem0.md). |
+| `codex` | Inspect, migrate, export or verify Codex memories, or hand them off; see [Codex memory](codex-memory.md). |
+| `retry` | Retry pending or failed work after correcting the cause; see [operations](operations.md). |
+| `discard-unadmitted-event` | Explicitly discard one never-admitted Native raw event. Requires `--confirm-discard`. |
+| `upgrade plan\|apply\|resume\|status` | Plan, apply, resume or inspect storage policy adoption; see [upgrade](upgrade.md). |
+| `prepare-model` | Explicitly download and verify the optional CPU model; see [local embedding](local-embedding.md). |
+| `mcp` | Serve the four explicit memory tools over stdio. |
+| `shared-serve`, `shared-mcp`, `shared-call`, `shared-doctor`, `shared-device` | Run, connect to, inspect or administer an opt-in [Shared Owner](shared-memory/README.md). |
+| `remote-serve`, `remote-mcp`, `remote-call`, `remote-event` | Run or connect to an opt-in [HTTPS Owner](shared-memory/remote-owner.md). |
 
 ## Validation boundary
 

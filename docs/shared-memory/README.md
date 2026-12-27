@@ -23,14 +23,14 @@ Use Python 3.11+ and an isolated environment. Runtime 0.5.0 includes this
 feature. Install the PyPI release, or use a reviewed checkout at an immutable
 commit for development.
 
-Runtime 0.7.3 is published on
-[PyPI](https://pypi.org/project/hermes-plugin-qdrant-memory/0.7.3/). The
-[published 0.7.2 guide](https://github.com/cnkang/hermes-plugin-qdrant-memory/blob/v0.7.2/docs/shared-memory/README.md)
+Runtime 0.8.1 is published on
+[PyPI](https://pypi.org/project/hermes-plugin-qdrant-memory/0.8.1/). The
+[published 0.8.0 guide](https://github.com/cnkang/hermes-plugin-qdrant-memory/blob/v0.8.0/docs/shared-memory/README.md)
 documents the previous release. A source preview is not a PyPI release.
 
 ```sh
 python3 -m venv /absolute/path/shared-runtime-env
-/absolute/path/shared-runtime-env/bin/pip install 'hermes-plugin-qdrant-memory[mcp]==0.7.3'
+/absolute/path/shared-runtime-env/bin/pip install 'hermes-plugin-qdrant-memory[mcp]==0.8.1'
 /absolute/path/shared-runtime-env/bin/qdrant-memory setup \
   --profile /absolute/path/shared-owner --embedding-provider ollama \
   --model qwen3-embedding:0.6b --dimensions 1024 \
@@ -118,7 +118,7 @@ identity or space. Sharing never imports private conversation history.
 
 ## Connect DSH, WorkBuddy, Codex or Hermes's MCP fallback
 
-Each host launches its own bridge from the preview environment:
+Each host launches its own bridge from the isolated Owner environment:
 
 ```json
 {
@@ -153,13 +153,14 @@ supports only DSH `0.3.0-rc.3`. Earlier prereleases and 0.2.x are unsupported.
 This overlay supplies explicit tools only, not automatic capture or recall. Do not
 enable it and the managed Bundle in the same profile.
 
-The separately published [Bundle `0.2.0-rc.7`](https://github.com/cnkang/qdrant-memory-mcp/releases/tag/dsh-bundle-v0.2.0-rc.7)
-also requires that exact DSH version and defaults to Legacy MCP. Avoid Bundle
+The separately published [Bundle `0.2.0-rc.10`](https://github.com/cnkang/qdrant-memory-mcp/releases/tag/dsh-bundle-v0.2.0-rc.10)
+is a published prerelease for DSH `0.3.0-rc.3` and `0.3.0-rc.4`. It uses Launcher
+`0.1.0-rc.18` with Runtime 0.8.1 and defaults to Legacy MCP. Avoid Bundle
 `0.2.0-rc.6`: it lacks `native/index.js`. Keep working installs and rollbacks
-intact; back up the profile before a separately authorized DSH upgrade. See the
-release for dependency risks and validation limits: the published archive loaded
-in the CLI, but the Desktop GUI and end-to-end calls through the packaged
-launcher were not validated.
+intact; back up the profile before a separately authorized DSH upgrade. The
+release records isolated installation, storage-mode, rollback and removal checks
+on both DSH versions. Protected DSH Cloud and the Desktop GUI are not verified.
+DSH `0.3.0-rc.5` and later are outside this Bundle's declared support range.
 
 The companion MCP distribution contains separate preview configuration examples.
 

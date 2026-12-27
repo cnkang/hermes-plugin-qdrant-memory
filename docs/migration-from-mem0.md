@@ -1,5 +1,11 @@
 # Migrating Mem0
 
+The commands below use the maintenance CLI of the installed Hermes plugin in
+published Runtime 0.8.1. For a standalone profile, use
+`qdrant-memory --home /path/to/profile` as shown in the
+[standalone guide](standalone.md#scoped-explicit-operations). Obtain the user's
+authorization before migrating or switching the active memory provider.
+
 Keep the source collection unchanged. Use a separate target collection.
 Back up the export and configuration. Use the same active Hermes profile for setup,
 migration and verification. Stop all sessions/gateways writing to the target before

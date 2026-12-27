@@ -2,8 +2,8 @@
 
 Runtime 0.5.0 adds opt-in destination protection and `shared-doctor`. Check the
 installed version and command help before using them. Runtime 0.4.0 does not
-provide these additions. Check [PyPI](https://pypi.org/project/hermes-plugin-qdrant-memory/0.6.2/)
-for Runtime 0.6.2 availability before upgrading.
+provide these additions. Published [Runtime 0.8.1](https://pypi.org/project/hermes-plugin-qdrant-memory/0.8.1/)
+includes these additions. Follow the [upgrade guide](../upgrade.md) before upgrading.
 
 The Owner coordinates authorized tools through its Ledger and revision checks.
 **Direct Qdrant writes bypass both. No local policy can prove that another host

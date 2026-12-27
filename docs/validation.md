@@ -22,6 +22,28 @@ readiness. Digests, pack classification, known limitations, and reproduction
 notes are in the
 [December 2026 archive manifest](validation/p0-baseline-archive-manifest-2026-12.json).
 
+## Published Runtime 0.8.1 (2026-12-20)
+
+[Runtime 0.8.1](https://github.com/cnkang/hermes-plugin-qdrant-memory/releases/tag/v0.8.1)
+was published from commit `7d015a3892fa865d9c0e22700c8576e9575681c3`.
+
+- [Native Hermes installation and upgrade](https://github.com/cnkang/hermes-plugin-qdrant-memory/actions/runs/50613426100)
+  passed fresh installation and upgrade from 0.7.3 on Hermes 1.0.1 and Hermes
+  `main` at `686a443`. This workflow uses a loopback embedding fixture; it does
+  not measure live-model extraction quality.
+- [Authenticated Qdrant Cloud](https://github.com/cnkang/hermes-plugin-qdrant-memory/actions/runs/50613419479)
+  passed one integration test. The scoped Cloud Owner devices and recovery job
+  was skipped.
+
+Hermes 1.1.1 became the latest stable host release on 2026-12-24, after Runtime
+0.8.1. The Runtime 0.8.1 release evidence above does not include a separate
+Hermes 1.1.1 acceptance run. See [distribution versions](distribution-versions.md)
+for the channels and versions checked on 2026-12-27.
+
+The dated records below preserve their original results. A section titled
+"candidate checks" describes tests performed before that version was published;
+it does not mean the version is still unpublished.
+
 ## Memory policy evaluation (2026-11-26)
 
 Local measurements on labeled synthetic datasets. The harness now reports

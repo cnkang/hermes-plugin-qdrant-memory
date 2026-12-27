@@ -42,15 +42,15 @@ The older v0.1.0 release and its
 Hermes catalog installation do not supply this new entrypoint. Install the
 versioned Runtime with the optional `mcp` extra:
 
-Runtime 0.7.3 is published on
-[PyPI](https://pypi.org/project/hermes-plugin-qdrant-memory/0.7.3/). The
-[published 0.7.2 guide](https://github.com/cnkang/hermes-plugin-qdrant-memory/blob/v0.7.2/docs/mcp.md)
+Runtime 0.8.1 is published on
+[PyPI](https://pypi.org/project/hermes-plugin-qdrant-memory/0.8.1/). The
+[published 0.8.0 guide](https://github.com/cnkang/hermes-plugin-qdrant-memory/blob/v0.8.0/docs/mcp.md)
 documents the previous release. A source preview is not a PyPI release.
 
 ```bash
 python3 -m venv /private/path/qdrant-env
 /private/path/qdrant-env/bin/python -m pip install \
-  'hermes-plugin-qdrant-memory[mcp]==0.7.3'
+  'hermes-plugin-qdrant-memory[mcp]==0.8.1'
 ```
 
 Use Python 3.11+. On Windows, use the environment's `Scripts` executables.
@@ -104,6 +104,9 @@ coordination. Runtime 0.5.0 provides an optional Native Owner lifecycle path.
 See [Native Owner setup](shared-memory/remote-owner.md#native-hermes-owner).
 
 ## Evidence and limits
+
+The host-specific results below come from the dated 2026-10-12 validation record.
+For current distribution versions, see [distribution versions](distribution-versions.md).
 
 The [validation record](validation.md#source-preview-validation-2026-10-12)
 links the tested source revision. It recorded 27 standalone contracts across

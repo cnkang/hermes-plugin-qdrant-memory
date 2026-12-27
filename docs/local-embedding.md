@@ -35,14 +35,22 @@ python -m pip install '.[mcp,local]'
 
 For a published package, install the same extras with the release version:
 
-Runtime 0.7.3 is published on
-[PyPI](https://pypi.org/project/hermes-plugin-qdrant-memory/0.7.3/). The
-[published 0.7.2 guide](https://github.com/cnkang/hermes-plugin-qdrant-memory/blob/v0.7.2/docs/local-embedding.md)
+Runtime 0.8.1 is published on
+[PyPI](https://pypi.org/project/hermes-plugin-qdrant-memory/0.8.1/). The
+[published 0.8.0 guide](https://github.com/cnkang/hermes-plugin-qdrant-memory/blob/v0.8.0/docs/local-embedding.md)
 documents the previous release. A source preview is not a PyPI release.
 
 ```sh
-python -m pip install 'hermes-plugin-qdrant-memory[mcp,local]==0.7.3'
+python -m pip install 'hermes-plugin-qdrant-memory[mcp,local]==0.8.1'
 ```
+
+Published Runtime 0.8.1 pins FastEmbed 0.9.1. Development `main` after 0.8.1,
+starting with the dependency update in
+[`51fd59d`](https://github.com/cnkang/hermes-plugin-qdrant-memory/commit/51fd59d),
+pins FastEmbed 0.10.0. That unpublished change alters the CPU embedding
+fingerprint. Keep the published environment for an existing CPU collection;
+moving to a different fingerprint requires an authorized export and re-embedding
+into a new profile and collection. See the [changelog](../CHANGELOG.md#unreleased).
 
 Choose **one** setup command and replace the profile path with a new absolute
 private directory. The command writes the configuration and initializes embedded

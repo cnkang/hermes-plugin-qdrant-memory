@@ -5,6 +5,10 @@ first when using embedded Qdrant. Commands report sanitized error types rather
 than remote response bodies, so inspect service health and configuration directly
 without pasting credentials into logs or issues.
 
+Start with `hermes memory status`, `hermes plugins doctor qdrant-memory` and
+`hermes qdrant-memory health` (Runtime 0.8.0 and later). These checks do not prove
+that a memory was stored and recalled. See the [CLI reference](standalone.md#command-reference).
+
 Both the Hermes CLI and the standalone CLI include a stable `code` and recovery
 `message` for known errors. If `doctor`, `stats` or `verify` cannot reach a service,
 the error identifies `embedding` or `qdrant` in `service`, with code
@@ -51,6 +55,8 @@ When an answer does not use an expected memory, check in this order:
 
 | Symptom | Checks and recovery |
 | --- | --- |
+| Catalog installs an older Runtime | Hermes falls back to a cached or bundled Catalog when the live Catalog is unavailable. Hermes 1.0.1 bundles Runtime 0.7.3. Restore network access and check `hermes plugins check-updates`; see [distribution versions](distribution-versions.md). |
+| Hermes rejects the plugin because of its host version | Published Runtime 0.8.1 requires Hermes 1.0.1 or later. Upgrade Hermes before updating the plugin. |
 | Provider not discovered | Confirm the directory is named qdrant-memory under the active profile's plugins directory and contains the root entry point. Confirm a compatible Hermes host and dependencies prepared by Hermes PM. Restart the runtime. |
 | Embedding connection or timeout error | Check the configured base URL and service process. For default Ollama, confirm qwen3-embedding:4b is provisioned. Fix service availability before retrying failed work. |
 | Dimension, distance or fingerprint mismatch | Restore the previous pipeline configuration, or create a separate compatible target collection and migrate explicitly. Do not change the live collection schema or delete its identity point. |

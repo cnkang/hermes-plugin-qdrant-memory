@@ -2,6 +2,9 @@
 
 ## Addendum: protected destination admission (unpublished)
 
+> The heading records the status when this addendum was written. Published
+> [Runtime 0.5.0](../releases/0.5.0.md) includes this opt-in destination protection.
+
 The optional destination binding and account-local claim extend cooperating
 Runtime lease admission across profile homes. They preserve the destination
 namespace, shared protocol, Qdrant payloads and Ledger schema. See the
