@@ -1,6 +1,7 @@
 """Content-free tracking of the memories returned by foreground recall."""
 
 import sys
+import threading
 import time
 from dataclasses import dataclass
 from threading import Lock
@@ -28,6 +29,36 @@ def record_count(text: str) -> int | None:
     return None
 
 
+def _historical_manager(provider) -> Any:
+    """Find the historical manager waiting for the current prefetch thread."""
+    current = threading.current_thread()
+    frames = sys._current_frames()
+    caller = None
+    try:
+        for caller in frames.values():
+            frame = caller
+            try:
+                while frame is not None:
+                    code = frame.f_code
+                    if (
+                        code.co_name == "_prefetch_provider"
+                        and code.co_qualname == "MemoryManager._prefetch_provider"
+                        and frame.f_globals.get("__name__") == "agent.memory_manager"
+                    ):
+                        local = frame.f_locals
+                        if local.get("provider") is provider and local.get("thread") is current:
+                            return local.get("self")
+                    previous = frame.f_back
+                    frame = previous
+            finally:
+                del frame
+    finally:
+        # Release references to other threads' frames.
+        caller = None
+        frames.clear()
+    return None
+
+
 def host_limits(provider) -> tuple[float | None, int | None]:
     """Read the calling Hermes manager's deadline and spill limit when available.
 
@@ -48,6 +79,8 @@ def host_limits(provider) -> tuple[float | None, int | None]:
             ):
                 local = frame.f_locals
                 manager = local.get("self")
+                if manager is None and local.get("provider") is provider:
+                    manager = _historical_manager(provider)
                 if local.get("provider") is not provider or manager is None:
                     return None, None
                 deadline = None
@@ -132,3 +165,31 @@ class RecallTracker:
         with self._lock:
             attempt = self._current
             return attempt if attempt is not None and attempt.completed else None
+
+
+def caller_can_read_status(home) -> bool:
+    """Verify that the current caller belongs to the provider's profile."""
+    if home is None:
+        return False
+    try:
+        from agent.memory_caller_scope import bound_scope, caller_scope
+    except ModuleNotFoundError as exc:
+        if exc.name != "agent.memory_caller_scope":
+            raise
+    else:
+        return caller_scope(bound_scope(home), "recall_status") is not None
+
+    # Historical hosts provide RecallStatus and profile context, but predate
+    # the dedicated caller-scope helper.
+    from agent.secret_scope import current_secret_scope_home, is_multiplex_active
+    from hermes_constants import get_hermes_home, get_hermes_home_override, hermes_home_key
+
+    override = get_hermes_home_override()
+    secret_home = current_secret_scope_home()
+    callers = [value for value in (override, secret_home) if value]
+    if not callers:
+        if is_multiplex_active():
+            return False
+        callers = [get_hermes_home()]
+    expected = hermes_home_key(home)
+    return all(hermes_home_key(value) == expected for value in callers)

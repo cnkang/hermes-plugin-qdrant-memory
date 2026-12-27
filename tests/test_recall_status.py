@@ -1,7 +1,8 @@
 """Recall indicators through the real Hermes MemoryManager and embedded storage."""
 
-import importlib.util
+import inspect
 import json
+import sys
 import threading
 from dataclasses import asdict
 from threading import Event, Thread
@@ -31,14 +32,8 @@ def seed(p, texts, monkeypatch, session="first"):
 
 
 @pytest.fixture
-def host(tmp_path, monkeypatch, request):
+def host(tmp_path, monkeypatch):
     """Initialize the plugin through a real manager in a disposable profile."""
-    historical = importlib.util.find_spec("agent.memory_caller_scope") is None
-    if historical and request.node.originalname not in {
-        "test_missing_host_status_type_is_compatible",
-        "test_historical_host_recalls_without_indicator",
-    }:
-        pytest.skip("This historical Hermes host does not provide memory caller profile checks")
     home = tmp_path / "home"
     home.mkdir(exist_ok=True)
     monkeypatch.setenv("HERMES_HOME", str(home))
@@ -317,13 +312,18 @@ def test_independent_profiles_and_host_display(host, tmp_path, monkeypatch):
         session_id="first",
         _emit_status=emitted.append,
     )
-    result = _memory_turn_start_and_prefetch(agent, "which animals are preferred", None, "")
+    args = (
+        (None, "")
+        if "previous_message" in inspect.signature(_memory_turn_start_and_prefetch).parameters
+        else ()
+    )
+    result = _memory_turn_start_and_prefetch(agent, "which animals are preferred", *args)
     assert "private cats" in result
     assert emitted == ["🧠 Qdrant Memory — recalled 1 memory"]
 
     emitted.clear()
     agent._user_turn_count = 2
-    assert _memory_turn_start_and_prefetch(agent, "hello", None, "") == ""
+    assert _memory_turn_start_and_prefetch(agent, "hello", *args) == ""
     assert emitted == []
     assert p.recall_status() is None
 
@@ -419,12 +419,82 @@ def test_invalidation_before_status_publication_hides_indicator(host, monkeypatc
     assert p.recall_status() is None
 
 
-def test_historical_host_recalls_without_indicator(host, monkeypatch):
-    """Recall still returns context when the host cannot verify the caller's profile."""
-    import sys
+@pytest.mark.parametrize(
+    "context",
+    [
+        "same",
+        "other",
+        "same-override",
+        "other-override",
+        "same-secret",
+        "other-secret",
+        "conflicting",
+        "multiplex-unscoped",
+        "multiplex-scoped",
+    ],
+)
+def test_historical_host_status_respects_profile(host, tmp_path, monkeypatch, context):
+    """Historical hosts show the indicator only to the provider's own profile."""
+    from agent import secret_scope
+    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
 
     p, manager = host
     seed(p, ["private cats"], monkeypatch)
     monkeypatch.setitem(sys.modules, "agent.memory_caller_scope", None)
     assert "private cats" in manager.prefetch_all("which animals are preferred", session_id="first")
+
+    same = str(p.home)
+    other_path = tmp_path / "other-home"
+    other_path.mkdir()
+    other = str(other_path)
+    override = None
+    secrets = None
+    if context == "other":
+        monkeypatch.setenv("HERMES_HOME", other)
+    elif context in {"same-override", "conflicting"}:
+        override = same
+    elif context == "other-override":
+        override = other
+    if context in {"same-secret", "multiplex-scoped"}:
+        secrets = same
+    elif context in {"other-secret", "conflicting"}:
+        secrets = other
+    monkeypatch.setattr(
+        secret_scope, "is_multiplex_active", lambda: context.startswith("multiplex")
+    )
+
+    home_token = set_hermes_home_override(override) if override is not None else None
+    secret_token = secret_scope.set_secret_scope({}, profile_home=secrets) if secrets else None
+    try:
+        status = p.recall_status()
+        if context in {"same", "same-override", "same-secret", "multiplex-scoped"}:
+            assert status is not None
+            assert status.count == 1
+        else:
+            assert status is None
+    finally:
+        if secret_token is not None:
+            secret_scope.reset_secret_scope(secret_token)
+        if home_token is not None:
+            reset_hermes_home_override(home_token)
+
+
+def test_broken_caller_scope_dependency_hides_indicator(host, monkeypatch):
+    """A missing dependency inside the caller-scope module does not enable the fallback."""
+    import builtins
+
+    p, manager = host
+    seed(p, ["private cats"], monkeypatch)
+    assert manager.prefetch_all("which animals are preferred", session_id="first")
+    original = builtins.__import__
+
+    def broken(name, globals=None, locals=None, fromlist=(), level=0):
+        """Simulate a broken internal dependency of the caller-scope module."""
+        if name == "agent.memory_caller_scope":
+            raise ModuleNotFoundError(
+                "No module named 'synthetic_dependency'", name="synthetic_dependency"
+            )
+        return original(name, globals, locals, fromlist, level)
+
+    monkeypatch.setattr(builtins, "__import__", broken)
     assert p.recall_status() is None
