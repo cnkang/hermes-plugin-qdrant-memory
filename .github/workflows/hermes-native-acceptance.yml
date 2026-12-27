@@ -83,6 +83,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          # The container imports a self-contained Git bundle, which needs full history.
+          fetch-depth: 0
           persist-credentials: false
       - name: Download public upstream metadata
         env:
