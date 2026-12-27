@@ -17,6 +17,13 @@ This index preserves decisions at the cited revisions. PR links show subsequent 
 | [current-turn-v1](current-turn-v1/README.md). Bounded recall driven by the current question could improve automatic injection. | Frozen 40 development and 20 holdout cases, embedded Qdrant and deterministic concept embeddings. Candidate D effective recall was 0.750 and 0.778, versus baseline 0.389 and 0.306. | **EXPERIMENTAL**. Implement only as an opt-in mode with an operator-calibrated threshold. Default change is **NO-GO** pending real multilingual model validation. |
 | MQ-04-guarded-v1. Optional deterministic admission checks could reduce unwanted automatic memories without another LLM call. Follows MQ-04. | New 44-case synthetic holdout with 53 fixed candidates, embedded Qdrant, baseline `ac38e4b`. Unwanted persisted candidates: baseline 31/34, guarded 18/34; both retained 19/19 valid candidates. [Protocol and results](mq04-guarded-admission-v1/README.md) | **EXPERIMENTAL**. Keep guarded admission and clarified instructions opt-in. Real-model extraction and Native context delivery remain untested. |
 
+The [natural-conversation baseline v1](natural-conversation-v1/README.md) extends
+these earlier pilots to automatic capture and recall through real Hermes hosts.
+At Runtime main `ac38e4b255ab0bc848ddadb9c34c90b02c5bb91b` and release v0.8.1,
+deterministic fixture lanes stored most durable facts but delivered no memory
+on the first question of a fresh session. **EXPERIMENTAL**; real-model lanes
+were unavailable.
+
 ## Adding or revisiting a decision
 
 Give the record an ID, hypothesis, changed condition and link to the prior decision. Freeze independent fixtures, hashes, scoring rules, safety gates and resource limits before running the candidate. Record the released and development commits, Qdrant version/mode, model digests, settings, hardware, corpus size and distribution, per-case failures, costs, uncertainty and raw evidence. Distinguish calibration from confirmation. Preserve immutable evidence and append a superseding record when conditions change.
