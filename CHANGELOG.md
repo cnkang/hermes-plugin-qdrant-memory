@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add optional bounded current-turn recall (`search.current_turn`), disabled by
+  default, with an operator-calibrated relevance threshold.
 - Pin the optional CPU extra to FastEmbed 0.10.0. Pipeline identity includes
   that backend version, so an existing CPU collection keeps its previous
   fingerprint until it is re-embedded with the new pin.
