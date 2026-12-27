@@ -1,7 +1,11 @@
 """Setup fields and dashboard storage helpers."""
 
 import json
+import os
+import stat
 import sys
+import time
+from contextlib import contextmanager
 from pathlib import Path
 from threading import RLock
 
@@ -114,9 +118,42 @@ def get_config_schema():
     return [field for field in fields if field["key"] not in environment]
 
 
+@contextmanager
+def config_write_lock(hermes_home):
+    """Serialize setup and dashboard read-modify-write operations across processes."""
+    import portalocker
+
+    home = Path(hermes_home).expanduser()
+    with _CONFIG_LOCK:
+        home.mkdir(parents=True, exist_ok=True, mode=0o700)
+        path = home / ".qdrant-memory-config.lock"
+        if path.is_symlink():
+            raise ValueError("Plugin configuration lock must not be a symbolic link")
+        flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
+        descriptor = os.open(path, flags, 0o600)
+        with os.fdopen(descriptor, "r+b") as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                raise ValueError("Plugin configuration lock must be a regular file")
+            deadline = time.monotonic() + 5
+            while True:
+                try:
+                    portalocker.lock(stream, portalocker.LOCK_EX | portalocker.LOCK_NB)
+                    break
+                except portalocker.exceptions.LockException:
+                    if time.monotonic() >= deadline:
+                        raise ValueError(
+                            "Another process is saving plugin configuration; try again"
+                        ) from None
+                    time.sleep(0.05)
+            try:
+                yield
+            finally:
+                portalocker.unlock(stream)
+
+
 def save_config(values, hermes_home):
     """Serialize setup saves and preserve existing configuration when saving fails."""
-    with _CONFIG_LOCK:
+    with config_write_lock(hermes_home):
         _save_config(values, hermes_home)
 
 
@@ -199,6 +236,10 @@ def _dashboard_schema():
         "Changing the embedding pipeline requires a new collection and an explicit migration. "
         "Existing collections retain their embedding fingerprint."
     )
+    fastembed_info = (
+        " FastEmbed requires model sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+        " and 384 dimensions; submit both values in the same save."
+    )
     restart = " Restart Hermes or the Gateway to apply changes to running agents."
     return ProviderConfigSchema(
         name="qdrant-memory",
@@ -243,14 +284,14 @@ def _dashboard_schema():
                 default=DEFAULTS["embedding"]["provider"],
                 options=options("ollama", "openai-compatible", "fastembed"),
                 group="Embeddings",
-                info=fingerprint_info,
+                info=fingerprint_info + fastembed_info,
             ),
             ProviderField(
                 key="embedding_model",
                 label="Embedding model",
                 default=DEFAULTS["embedding"]["model"],
                 group="Embeddings",
-                info=fingerprint_info,
+                info=fingerprint_info + fastembed_info,
             ),
             ProviderField(
                 key="embedding_base_url",
@@ -265,7 +306,7 @@ def _dashboard_schema():
                 kind="number",
                 default=str(DEFAULTS["embedding"]["dimensions"]),
                 group="Embeddings",
-                info=fingerprint_info,
+                info=fingerprint_info + fastembed_info,
             ),
             ProviderField(
                 key="embedding_api_key",
