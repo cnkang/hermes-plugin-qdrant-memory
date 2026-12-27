@@ -99,18 +99,32 @@ def _selection(home, standalone):
     if standalone:
         return "not_applicable"
     try:
+        from agent.memory_provider import is_core_memory_provider
+        from hermes_cli.config_backend import FileBackend, get_config_backend, user_config_ignored
+
+        if not isinstance(get_config_backend(), FileBackend):
+            return "unknown"
         path = home / "config.yaml"
-        try:
-            config = _yaml(path)
-        except FileNotFoundError:
+        if user_config_ignored():
             config = {}
+        else:
+            try:
+                # Hermes supports linking its own configuration to a dotfiles repository.
+                if path.is_symlink():
+                    path = path.resolve(strict=True)
+                config = _yaml(path)
+            except FileNotFoundError:
+                if (home / "config.yaml").is_symlink():
+                    return "unknown"
+                config = {}
         memory = config.get("memory") or {}
         if not isinstance(memory, dict):
             return "unknown"
         provider = memory.get("provider")
         from hermes_cli.managed_scope import load_managed_config
 
-        managed = load_managed_config()
+        # Strict loading raises instead of logging parser errors that contain config text.
+        managed = load_managed_config(strict=True)
         managed_memory = managed.get("memory") if isinstance(managed, dict) else None
         if isinstance(managed_memory, dict) and "provider" in managed_memory:
             provider = managed_memory["provider"]
@@ -118,11 +132,12 @@ def _selection(home, standalone):
             return "unknown"
         if provider == "qdrant-memory":
             return "selected"
-        if provider in (None, "", "default", "builtin", "built-in", "none"):
+        if provider is None or (isinstance(provider, str) and is_core_memory_provider(provider)):
             return "builtin_only"
         return "other_provider"
-    except Exception:
+    except (Exception, SystemExit):
         # Host parser errors vary by version; never echo configuration contents.
+        # An unavailable Hermes configuration backend raises a SystemExit subclass.
         return "unknown"
 
 
@@ -198,8 +213,12 @@ def _ledger_report(db, namespace):
             key = status if status in _STATES else "OTHER"
             counts[key] = counts.get(key, 0) + count
         result[table] = counts
+    # Python omits zero microseconds, so normalize before comparing stored text.
     last = db.execute(
-        "SELECT MAX(committed_at) FROM operations WHERE collection=? AND status='COMMITTED'",
+        """SELECT MAX(CASE WHEN length(committed_at)=20 AND substr(committed_at,20,1)='Z'
+                   THEN substr(committed_at,1,19) || '.000000Z'
+                   ELSE committed_at END)
+           FROM operations WHERE collection=? AND status='COMMITTED'""",
         (namespace,),
     ).fetchone()[0]
     result["last_committed_write"] = _timestamp(last)
@@ -235,6 +254,9 @@ def _ledger_report(db, namespace):
         ):
             recovery.append(name)
     result["pending_recovery"] = recovery
+    from .shared_state import pending_shared
+
+    result["pending_shared"] = pending_shared(db, namespace)
     other = False
     for table in ("events", "operations"):
         if db.execute(
@@ -419,6 +441,15 @@ def _explain(details):
         )
     if state != "available":
         return
+    shared = ledger.get("pending_shared", {})
+    if any(shared.values()):
+        _add(
+            findings,
+            "shared_work_pending",
+            f"{shared.get('shared_requests', 0)} shared request(s) and "
+            f"{shared.get('owner_receipts', 0)} Owner receipt(s) are unresolved. "
+            "Check the Shared Owner; restarting it recovers interrupted shared work.",
+        )
     events, operations = ledger["events"], ledger["operations"]
     pending_events = events.get("PENDING", 0)
     pending_writes = operations.get("PENDING", 0)
@@ -470,7 +501,7 @@ def render(result):
     """Render a detailed offline report as plain text."""
     details = result["details"]
     lines = [
-        f"Qdrant Memory {result['runtime_version']} — offline health: {result['status']}",
+        f"Qdrant Memory {result['runtime_version']} - offline health: {result['status']}",
         f"Profile: {details['profile']}",
         f"Provider selection: {details['provider_selection']}",
     ]
