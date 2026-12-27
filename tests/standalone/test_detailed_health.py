@@ -1,0 +1,185 @@
+"""Verify detailed offline diagnostics preserve profile data and privacy."""
+
+import argparse
+import json
+
+import pytest
+
+from qdrant_memory import cli, standalone
+from qdrant_memory.config import ledger_namespace
+from qdrant_memory.diagnostics import detailed_report
+from qdrant_memory.ledger import Ledger
+
+
+def _profile(tmp_path):
+    """Create a disposable standalone profile with one committed and one pending item."""
+    home = tmp_path / "profiles" / "work"
+    home.mkdir(parents=True)
+    (home / "qdrant-memory.json").write_text(json.dumps({"qdrant": {"mode": "embedded"}}))
+    cfg = standalone.load_standalone_config(home, resolve_secrets=False)
+    return home, cfg, ledger_namespace(cfg)
+
+
+def _seed(home, namespace):
+    """Create synthetic ledger records containing private markers."""
+    ledger = Ledger(home, namespace)
+    ledger.db.execute(
+        "INSERT INTO events(event_id,payload_json,status,collection) VALUES(?,?,?,?)",
+        ("event", "SYNTH_PRIVATE_MEMORY", "PENDING", namespace),
+    )
+    ledger.db.execute(
+        "INSERT INTO operations(idempotency_key,point_id,action,payload_json,status,"
+        "committed_at,collection) VALUES(?,?,?,?,?,?,?)",
+        (
+            "write",
+            "point",
+            "UPSERT",
+            "SYNTH_PRIVATE_MEMORY",
+            "COMMITTED",
+            "2026-12-27T01:00:00+00:00",
+            namespace,
+        ),
+    )
+    ledger.db.execute(
+        "INSERT INTO operations(idempotency_key,point_id,action,payload_json,status,"
+        "last_error,collection) VALUES(?,?,?,?,?,?,?)",
+        (
+            "failed",
+            "other",
+            "UPSERT",
+            "{}",
+            "FAILED",
+            json.dumps({"type": "ReadTimeout", "message": "SYNTH_PRIVATE_ERROR"}),
+            namespace,
+        ),
+    )
+    ledger.db.commit()
+    return ledger
+
+
+def _files(home):
+    """Snapshot file names and database contents for read-only assertions."""
+    return {
+        str(path.relative_to(home)): path.read_bytes()
+        for path in sorted(home.rglob("*"))
+        if path.is_file()
+    }
+
+
+@pytest.mark.parametrize("active", [False, True])
+def test_detailed_health_reads_closed_and_active_ledger(tmp_path, capsys, active):
+    """Include WAL contents and leave the profile unchanged."""
+    home, _, namespace = _profile(tmp_path)
+    ledger = _seed(home, namespace)
+    if not active:
+        ledger.close()
+    try:
+        before = _files(home)
+        assert standalone.main(["--home", str(home), "health", "--details"]) == 0
+        output = capsys.readouterr().out
+        report = json.loads(output)
+        details = report["details"]
+        assert details["profile"] == "work"
+        assert details["ledger"]["events"] == {"PENDING": 1}
+        assert details["ledger"]["operations"] == {"COMMITTED": 1, "FAILED": 1}
+        assert details["ledger"]["last_committed_write"] == "2026-12-27T01:00:00+00:00"
+        assert details["ledger"]["outstanding_error_types"] == ["ReadTimeout"]
+        assert {f["code"] for f in details["findings"]} >= {
+            "extraction_pending",
+            "background_failures",
+        }
+        assert standalone.main(["--home", str(home), "health", "--text"]) == 0
+        text = capsys.readouterr().out
+        assert "Pending: 1 event(s)" in text
+        assert "SYNTH_PRIVATE" not in output + text
+        assert str(home) not in output + text
+        if not active:
+            assert _files(home) == before
+        else:
+            assert set(_files(home)) == set(before)
+    finally:
+        if active:
+            ledger.close()
+
+
+def test_detailed_health_does_not_create_missing_profile(tmp_path):
+    """A missing profile remains absent after a detailed check."""
+    home = tmp_path / "absent"
+    report = detailed_report(home, config_loader=standalone.load_standalone_config)
+    assert not home.exists()
+    assert report["details"]["ledger"]["state"] == "missing"
+
+
+def test_detailed_health_detects_destination_and_recovery(tmp_path):
+    """Report another destination's history and block on interrupted recovery."""
+    home, _, namespace = _profile(tmp_path)
+    ledger = _seed(home, "previous-destination")
+    ledger.db.execute("CREATE TABLE qdrant_reset_intents(collection TEXT PRIMARY KEY)")
+    ledger.db.execute("INSERT INTO qdrant_reset_intents VALUES(?)", (namespace,))
+    ledger.db.commit()
+    ledger.close()
+    report = detailed_report(home, config_loader=standalone.load_standalone_config)
+    assert report["ok"] is False
+    assert report["details"]["ledger"]["other_destinations_recorded"] is True
+    assert report["details"]["ledger"]["pending_recovery"] == ["reset"]
+    assert report["details"]["ledger"]["events"] == {}
+
+
+def test_detailed_health_embedded_collection_metadata(tmp_path):
+    """Detect incompatible embedded dimensions without opening Qdrant."""
+    home, cfg, _ = _profile(tmp_path)
+    from pathlib import Path
+
+    storage = Path(cfg["qdrant"]["path"])
+    storage.mkdir(parents=True)
+    (storage / "meta.json").write_text(
+        json.dumps(
+            {
+                "collections": {
+                    cfg["qdrant"]["collection"]: {
+                        "vectors": {"dense": {"size": 3, "distance": "Cosine"}}
+                    }
+                }
+            }
+        )
+    )
+    report = detailed_report(home, config_loader=standalone.load_standalone_config)
+    assert report["details"]["collection"] == {
+        "state": "incompatible",
+        "fingerprint": "not_checked",
+    }
+    assert report["ok"] is False
+
+
+def test_detailed_health_rejects_symlink_ledger(tmp_path):
+    """Do not inspect a ledger reached through a substituted symbolic link."""
+    home, _, namespace = _profile(tmp_path)
+    other = tmp_path / "other"
+    Ledger(other, namespace).close()
+    (home / "qdrant-memory").mkdir()
+    try:
+        (home / "qdrant-memory" / "state.db").symlink_to(other / "qdrant-memory" / "state.db")
+    except OSError:
+        pytest.skip("Symbolic links are unavailable")
+    report = detailed_report(home, config_loader=standalone.load_standalone_config)
+    assert report["details"]["ledger"]["state"] == "unavailable"
+    assert report["ok"] is False
+
+
+def test_detailed_health_invalid_and_unresolved_settings(tmp_path, capsys, monkeypatch):
+    """Keep invalid settings and unresolved remote credentials private."""
+    home, _, _ = _profile(tmp_path)
+    settings = home / "qdrant-memory.json"
+    settings.write_text('{"qdrant":{"mode":"cloud"}}')
+    monkeypatch.setenv("QDRANT_URL", "https://SYNTH_PRIVATE.example")
+    report = detailed_report(home, config_loader=standalone.load_standalone_config)
+    assert report["details"]["ledger"]["state"] == "destination_unresolved"
+    settings.write_text('{"SYNTH_PRIVATE":')
+    parser = argparse.ArgumentParser()
+    cli.register_cli(parser)
+    monkeypatch.setattr(cli, "active_home", lambda: home)
+    args = parser.parse_args(["health", "--text"])
+    assert args.func(args) == 1
+    output = capsys.readouterr().out
+    assert "blocked" in output
+    assert "SYNTH_PRIVATE" not in output

@@ -119,7 +119,7 @@ def _validate_snapshot(home, config_loader, reader):
     return validated_settings(reader(None))
 
 
-def offline_report(home, *, config_loader=None):
+def offline_report(home, *, config_loader=None, _capture=None):
     """Report only observed local evidence, never echo configuration or exceptions."""
     result = {
         "schema_version": 1,
@@ -197,6 +197,8 @@ def offline_report(home, *, config_loader=None):
             next_step="Check the selected profile and repair its settings; do not reset storage.",
         )
         return result
+    if _capture is not None:
+        _capture["cfg"] = cfg
     if not explicit or deferred_reason:
         result.update(
             status="degraded",
