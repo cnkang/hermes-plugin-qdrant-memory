@@ -1,8 +1,44 @@
 """Setup fields and dashboard storage helpers."""
 
+import json
+import sys
 from pathlib import Path
+from threading import RLock
 
-from .config import DEFAULTS, NATIVE_LLM_SECRET, merge, validate, validate_url
+if __package__ and __package__ in sys.modules:
+    from .config import DEFAULTS, NATIVE_LLM_SECRET, merge, validate, validate_url
+else:
+    # Hermes discovers dashboard schemas by loading this file outside its package.
+    import importlib.util
+
+    _spec = importlib.util.spec_from_file_location(
+        "_qdrant_memory_dashboard_defaults", Path(__file__).with_name("config.py")
+    )
+    _config = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(_config)
+    DEFAULTS = _config.DEFAULTS
+    NATIVE_LLM_SECRET = _config.NATIVE_LLM_SECRET
+    merge, validate, validate_url = _config.merge, _config.validate, _config.validate_url
+
+_CONFIG_LOCK = RLock()
+
+
+def read_stored_config(home):
+    """Read existing settings strictly so a save cannot replace an unreadable file."""
+    path = Path(home) / "qdrant-memory.json"
+    try:
+        data = path.read_text(encoding="utf-8-sig")
+    except FileNotFoundError:
+        return {}
+    except (OSError, UnicodeError):
+        raise ValueError("Cannot read existing plugin configuration") from None
+    try:
+        value = json.loads(data)
+    except ValueError:
+        raise ValueError("Existing plugin configuration is not valid JSON") from None
+    if not isinstance(value, dict):
+        raise ValueError("Plugin configuration must be an object")
+    return value
 
 
 def environment_qdrant_settings():
@@ -79,11 +115,17 @@ def get_config_schema():
 
 
 def save_config(values, hermes_home):
+    """Serialize setup saves and preserve existing configuration when saving fails."""
+    with _CONFIG_LOCK:
+        _save_config(values, hermes_home)
+
+
+def _save_config(values, hermes_home):
     """Atomically save behavior settings with mode 0600 and strip embedded secrets."""
-    from utils import atomic_json_write, read_json_or_empty
+    from utils import atomic_json_write
 
     path = Path(hermes_home) / "qdrant-memory.json"
-    existing = read_json_or_empty(path) if path.exists() else {}
+    existing = read_stored_config(hermes_home)
     cfg = merge(DEFAULTS, existing)
     environment = environment_qdrant_settings()
     _apply_qdrant_values(cfg, values, environment)
@@ -124,9 +166,9 @@ def _apply_embedding_values(cfg, values):
 
 def _strip_embedded_secrets(cfg):
     """Remove secrets that belong to Hermes's .env wizard, including legacy keys."""
-    cfg["qdrant"].pop("api_key", None)
-    cfg["embedding"].pop("api_key", None)
-    if "inherit_fallback" in cfg["embedding"]:
+    cfg.get("qdrant", {}).pop("api_key", None)
+    cfg.get("embedding", {}).pop("api_key", None)
+    if "inherit_fallback" in cfg.get("embedding", {}):
         cfg["embedding"]["inherit_fallback"].pop("api_key", None)
 
 
@@ -135,3 +177,112 @@ def _report_environment_references(environment):
     for key in environment:
         name = "QDRANT_URL" if key == "url" else "QDRANT_API_KEY"
         print(f"  Using existing {name} from the active profile environment (value hidden).")
+
+
+def _dashboard_schema():
+    """Declare the provider-owned dashboard panel without reading profile data."""
+    try:
+        from plugins.memory.config_schema import (
+            STORAGE_PROVIDER,
+            ProviderConfigSchema,
+            ProviderField,
+            ProviderFieldOption,
+        )
+    except ImportError:
+        return None
+
+    def options(*values):
+        """Build select options from supported configuration values."""
+        return tuple(ProviderFieldOption(value=value, label=value) for value in values)
+
+    fingerprint_info = (
+        "Changing the embedding pipeline requires a new collection and an explicit migration. "
+        "Existing collections retain their embedding fingerprint."
+    )
+    restart = " Restart Hermes or the Gateway to apply changes to running agents."
+    return ProviderConfigSchema(
+        name="qdrant-memory",
+        label="Qdrant Memory",
+        storage=STORAGE_PROVIDER,
+        fields=(
+            ProviderField(
+                key="mode",
+                label="Qdrant deployment",
+                kind="select",
+                default="embedded",
+                options=options("embedded", "server", "cloud"),
+                inline=True,
+                group="Storage",
+                description="Changing storage does not move existing memories." + restart,
+            ),
+            ProviderField(
+                key="url",
+                label="Qdrant server/Cloud endpoint",
+                inline=True,
+                group="Storage",
+                description="Clear to use the endpoint from this profile's environment.",
+            ),
+            ProviderField(
+                key="collection",
+                label="Collection",
+                default=DEFAULTS["qdrant"]["collection"],
+                group="Storage",
+                description="Selects a collection without copying or deleting existing memories.",
+            ),
+            ProviderField(
+                key="api_key",
+                label="Qdrant Database API key",
+                kind="secret",
+                env_key="QDRANT_API_KEY",
+                group="Storage",
+            ),
+            ProviderField(
+                key="embedding_provider",
+                label="Embedding provider",
+                kind="select",
+                default=DEFAULTS["embedding"]["provider"],
+                options=options("ollama", "openai-compatible", "fastembed"),
+                group="Embeddings",
+                info=fingerprint_info,
+            ),
+            ProviderField(
+                key="embedding_model",
+                label="Embedding model",
+                default=DEFAULTS["embedding"]["model"],
+                group="Embeddings",
+                info=fingerprint_info,
+            ),
+            ProviderField(
+                key="embedding_base_url",
+                label="Embedding endpoint",
+                default=DEFAULTS["embedding"]["base_url"],
+                group="Embeddings",
+                info=fingerprint_info,
+            ),
+            ProviderField(
+                key="embedding_dimensions",
+                label="Embedding dimensions",
+                kind="number",
+                default=str(DEFAULTS["embedding"]["dimensions"]),
+                group="Embeddings",
+                info=fingerprint_info,
+            ),
+            ProviderField(
+                key="embedding_api_key",
+                label="Embedding API key",
+                kind="secret",
+                env_key="EMBEDDING_API_KEY",
+                group="Embeddings",
+            ),
+            ProviderField(
+                key="native_llm_api_key",
+                label="Dedicated local extraction API key",
+                kind="secret",
+                env_key=NATIVE_LLM_SECRET,
+                group="Extraction",
+            ),
+        ),
+    )
+
+
+CONFIG_SCHEMA = _dashboard_schema()
