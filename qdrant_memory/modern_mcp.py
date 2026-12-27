@@ -46,7 +46,7 @@ def main(argv=None):
             raise ModernMCPEnvironmentError(
                 "run with the dedicated virtual environment's Python and -I"
             )
-        _require_version("httpx2", (2, 18, 1))
+        _require_version("httpx2", (2, 18, 2))
         _require_version("mcp", (2, 3, 0))
         transport = _load_transport()
     except ModernMCPEnvironmentError as exc:

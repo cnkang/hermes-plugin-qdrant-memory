@@ -57,7 +57,7 @@ entry point is explicitly selected by a harness in a dedicated virtual
 environment. Do not add its newer dependency floors to the Hermes plugin extra.
 
 Build and install the candidate Runtime wheel in a clean virtual environment,
-then install the qualified `httpx2==2.18.1` and `mcp==2.3.0`. Initialize a
+then install the qualified `httpx2==2.18.2` and `mcp==2.3.0`. Initialize a
 disposable standalone profile with the existing CLI before starting the server.
 The launcher uses the environment's absolute interpreter path, for example:
 
