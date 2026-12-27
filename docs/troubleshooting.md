@@ -16,8 +16,10 @@ qdrant-memory --home "/path/to/profile" health --text
 These options extend the existing `health` command. They read local settings,
 the Hermes provider selection, embedded collection metadata and existing ledger
 counts, including while an embedded Hermes session holds its storage lock.
-They do not resolve secrets, contact services, initialize storage or repair data.
-The report omits memory contents, queries and credentials.
+They do not contact services, initialize storage or repair data. The report omits memory contents, queries and
+credentials. When Hermes is running, SQLite may update its shared-memory
+coordination file; if the writer closes during the check, SQLite can leave empty
+coordination files behind. Stored ledger data remains unchanged.
 
 Use the findings to distinguish pending extraction, failed background work,
 interrupted recovery, incompatible embedded dimensions and work recorded for

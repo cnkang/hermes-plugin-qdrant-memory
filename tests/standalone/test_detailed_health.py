@@ -183,3 +183,34 @@ def test_detailed_health_invalid_and_unresolved_settings(tmp_path, capsys, monke
     output = capsys.readouterr().out
     assert "blocked" in output
     assert "SYNTH_PRIVATE" not in output
+
+
+def test_detailed_health_reports_shared_work_and_latest_write(tmp_path):
+    """Include unresolved shared receipts and compare fractional timestamps correctly."""
+    home, _, namespace = _profile(tmp_path)
+    ledger = _seed(home, namespace)
+    ledger.db.execute(
+        "INSERT INTO operations(idempotency_key,point_id,action,payload_json,status,"
+        "committed_at,collection) VALUES(?,?,?,?,?,?,?)",
+        (
+            "later",
+            "later-point",
+            "UPSERT",
+            "{}",
+            "COMMITTED",
+            "2026-12-27T01:00:00.500000Z",
+            namespace,
+        ),
+    )
+    ledger.db.execute(
+        "UPDATE operations SET committed_at='2026-12-27T01:00:00Z' WHERE idempotency_key='write'"
+    )
+    ledger.db.execute("CREATE TABLE shared_requests_v1(collection TEXT, done INTEGER)")
+    ledger.db.execute("INSERT INTO shared_requests_v1 VALUES(?,0)", (namespace,))
+    ledger.db.commit()
+    ledger.close()
+    report = detailed_report(home, config_loader=standalone.load_standalone_config)
+    details = report["details"]
+    assert details["ledger"]["last_committed_write"] == "2026-12-27T01:00:00.500000+00:00"
+    assert details["ledger"]["pending_shared"]["shared_requests"] == 1
+    assert "shared_work_pending" in {f["code"] for f in details["findings"]}
