@@ -122,6 +122,12 @@ Session and author changes invalidate that generation so late results cannot
 repopulate stale recall. Session switch and reset still clear every in-process
 cache. That barrier is session identity, not a scope-local edit.
 
+Before searching, and again after acquiring the Runtime lock, the worker skips
+a queued recall whose generation, scope or provider attempt is no longer current,
+or whose session is blocked or provider is stopping. Durable events and recovery
+remain in their original queue order. A data change alone does not discard a
+current queued search, which reads the latest stored data.
+
 The worker reads hits and the recall fence under the Runtime lock, then
 publishes only while the provider attempt, authorization, scope, generation
 and fence still match. Foreground delivery repeats that check without the

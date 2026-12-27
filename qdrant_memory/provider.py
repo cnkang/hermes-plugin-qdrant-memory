@@ -767,12 +767,32 @@ class QdrantMemoryProvider(MemoryProvider):
             return  # The raw event is already durable; operator recovery owns replay.
         self.runtime.process_event(value)
 
+    def _recall_obsolete(self, session, scope, generation, runtime, native):
+        """Check whether a queued recall can no longer publish to this provider."""
+        with self._condition:
+            return (
+                self._state != "READY"
+                or not self._accepting
+                or self.runtime is not runtime
+                or self._native_owner is not native
+                or session in self._blocked_sessions
+                or self._scopes.get(session, self.default_scope) != scope
+                or self._generations.get(session, 0) != generation
+            )
+
     def _run_recall(self, value):
         """Refresh one session cache from a search that stayed generation-current."""
         session, query, scope, generation = value
         start = time.monotonic()
         runtime, native = self.runtime, self._native_owner
+        if self._recall_obsolete(session, scope, generation, runtime, native):
+            return
         with runtime.lock:
+            # The job may have become obsolete while waiting for the writer.
+            # Data revisions do not make a queued search obsolete: it must still
+            # read the current data after preceding durable writes.
+            if self._recall_obsolete(session, scope, generation, runtime, native):
+                return
             hits = runtime.store.search(query, scope)
             revision = runtime.recall_fence(scope)
         options = current_recall.settings(self)
