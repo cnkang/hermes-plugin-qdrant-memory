@@ -5,6 +5,9 @@
 - Add optional bounded current-turn recall (`search.current_turn`), disabled by
   default, with an operator-calibrated relevance threshold.
 - Require HTTPX2 2.18.2 or later for the isolated modern MCP launcher.
+- Share sanitized error codes and recovery messages between the Hermes and
+  standalone CLIs, identify unavailable embedding or Qdrant services in diagnostic
+  checks, and add help descriptions to maintenance commands.
 - Add `health --details` and `health --text` for read-only offline diagnostics
   covering provider selection, collection metadata and pending or failed writes.
 

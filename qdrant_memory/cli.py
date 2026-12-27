@@ -64,7 +64,7 @@ from .reset import (
     scope_delete_intent,
     scope_delete_key,
 )
-from .retry import safe_error
+from .retry import retryable, safe_error
 from .runtime import Runtime
 from .upgrade import (
     UpgradeBlockedError,
@@ -127,9 +127,17 @@ def register_cli(subparser):
         help="Print a readable detailed offline health report",
     )
     health.set_defaults(func=main)
-    for name in ("status", "init", "stats", "doctor", "verify", "retry"):
-        parser = commands.add_parser(name)
-        parser.add_argument("--collection")
+    descriptions = {
+        "status": "Show local configuration and ledger presence without connecting to services",
+        "init": "Initialize the memory collection or explicitly reuse an existing collection",
+        "stats": "Show memory counts, ledger statistics and recorded metrics",
+        "doctor": "Check embedding and storage readiness without changing stored memories",
+        "verify": "Verify stored memory payloads, vectors and migration records",
+        "retry": "Retry failed durable memory writes",
+    }
+    for name, description in descriptions.items():
+        parser = commands.add_parser(name, help=description, description=description)
+        parser.add_argument("--collection", help="Collection to use instead of the configured one")
         if name == "retry":
             parser.add_argument(
                 "--policy",
@@ -150,7 +158,11 @@ def register_cli(subparser):
     parser.add_argument("--event-id", required=True)
     parser.add_argument("--confirm-discard", action="store_true", required=True)
     parser.set_defaults(func=main)
-    parser = commands.add_parser("migrate")
+    parser = commands.add_parser(
+        "migrate",
+        help="Migrate Mem0 memories into a target collection",
+        description="Migrate Mem0 memories into a target collection",
+    )
     parser.add_argument("source", choices=["mem0"])
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--source-json", type=Path)
@@ -1051,7 +1063,7 @@ def main(args):
         return 0 if result.get("ok", True) else 1
     except Exception as exc:
         error = safe_error(exc)
-        error.update(_error_detail(exc))
+        error.update(_error_detail(exc, args.qdrant_command))
         print_json({"error": error})
         return 1
 
@@ -1152,12 +1164,44 @@ _ERROR_DETAILS = (
 )
 
 
-def _error_detail(exc):
+def _error_detail(exc, command=None):
     """Return the stable error code and operator message for a known failure."""
     for error_type, code, message in _ERROR_DETAILS:
         if isinstance(exc, error_type):
             text = str(exc) if message is _EXCEPTION_TEXT else message
             return {"code": code, "message": text}
+    if command in {"doctor", "stats", "verify"} and retryable(exc):
+        # Use only code locations to identify the service. Exception messages,
+        # request objects and local variables can contain private data.
+        traceback = exc.__traceback__
+        service = None
+        while traceback is not None:
+            module = traceback.tb_frame.f_globals.get("__name__", "")
+            if module in {f"{__package__}.embedding", f"{__package__}.local_embedding"}:
+                service = "embedding"
+            elif module == "qdrant_client" or module.startswith("qdrant_client."):
+                service = "qdrant"
+            traceback = traceback.tb_next
+        if service == "embedding":
+            return {
+                "code": "embedding_unavailable",
+                "service": "embedding",
+                "message": (
+                    "The embedding service is unreachable or unavailable. "
+                    "Check that the configured embedding service is running and reachable, "
+                    f"then rerun {command}."
+                ),
+            }
+        if service == "qdrant":
+            return {
+                "code": "qdrant_unavailable",
+                "service": "qdrant",
+                "message": (
+                    "Qdrant is unreachable or unavailable. "
+                    "Check that the configured Qdrant service is running and reachable, "
+                    f"then rerun {command}."
+                ),
+            }
     return {}
 
 

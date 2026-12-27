@@ -5,6 +5,13 @@ first when using embedded Qdrant. Commands report sanitized error types rather
 than remote response bodies, so inspect service health and configuration directly
 without pasting credentials into logs or issues.
 
+Both the Hermes CLI and the standalone CLI include a stable `code` and recovery
+`message` for known errors. If `doctor`, `stats` or `verify` cannot reach a service,
+the error identifies `embedding` or `qdrant` in `service`, with code
+`embedding_unavailable` or `qdrant_unavailable`. Check that service and rerun the
+command. These errors do not include endpoints, credentials, stored memories or
+queries. MCP commands continue to send startup errors only to stderr.
+
 ## Readable offline diagnosis
 
 ```bash
