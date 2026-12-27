@@ -1,0 +1,46 @@
+{
+  "checked": "2026-12-27",
+  "runtime": {
+    "version": "0.8.1",
+    "commit": "7d015a3892fa865d9c0e22700c8576e9575681c3",
+    "requires_hermes": "1.0.1"
+  },
+  "hermes": {
+    "latest_stable": "1.1.1"
+  },
+  "hermes_catalog": {
+    "version": "0.8.1",
+    "commit": "7d015a3892fa865d9c0e22700c8576e9575681c3"
+  },
+  "mcp": {
+    "version": "0.4.0",
+    "runtime": "0.8.0"
+  },
+  "launchers": {
+    "0.1.0-rc.16": "0.8.0",
+    "0.1.0-rc.18": "0.8.1"
+  },
+  "launcher": "0.1.0-rc.18",
+  "dsh_bundle": {
+    "version": "0.2.0-rc.10",
+    "launcher": "0.1.0-rc.18",
+    "runtime": "0.8.1"
+  },
+  "codex_plugin": {
+    "version": "0.1.5",
+    "runtime": "0.8.0",
+    "skill": "0.4.10"
+  },
+  "workbuddy": {
+    "version": "0.2.7",
+    "launcher": "0.1.0-rc.16",
+    "runtime": "0.8.0",
+    "skill": "0.4.10",
+    "draft": "0.2.8"
+  },
+  "skills": {
+    "snapshot": "skills-20261220.1",
+    "version": "0.4.11",
+    "runtime": "0.8.1"
+  }
+}

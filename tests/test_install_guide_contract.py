@@ -1,13 +1,15 @@
 """Guard the documented installation paths and their cross-repository pins."""
 
+import json
 import re
 import shlex
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE_URL = "https://github.com/cnkang/hermes-plugin-qdrant-memory/blob/main/INSTALL.md"
-RUNTIME_SHA = "62cf418f3de3ab59dd93989eb5f5c40131317605"
-CATALOG_SHA = "62cf418f3de3ab59dd93989eb5f5c40131317605"
+DISTRIBUTIONS = json.loads((ROOT / "docs/distribution-versions.json").read_text(encoding="utf-8"))
+RUNTIME_SHA = DISTRIBUTIONS["runtime"]["commit"]
+CATALOG_SHA = DISTRIBUTIONS["hermes_catalog"]["commit"]
 MCP_QUICKSTART = "https://github.com/cnkang/qdrant-memory-mcp/blob/main/docs/quickstart.md"
 
 
@@ -31,9 +33,9 @@ def test_hermes_route_uses_catalog_by_default_and_a_verified_optional_sha():
     english = guide.split("## 中文", 1)[0]
     normalized = " ".join(english.split())
     assert "hermes plugins install qdrant-memory" in guide
-    assert "Catalog installs Runtime 0.7.3" in guide
+    assert f"Catalog installs Runtime {DISTRIBUTIONS['hermes_catalog']['version']}" in guide
     assert CATALOG_SHA in guide
-    assert "latest published Runtime is 0.7.3" in guide
+    assert f"latest published Runtime is {DISTRIBUTIONS['runtime']['version']}" in guide
     assert RUNTIME_SHA in guide
 
     commands = [
@@ -77,21 +79,25 @@ def test_non_hermes_route_points_to_fixed_stdio_mcp_and_states_manual_boundary()
     """Route non-Hermes users to the fixed MCP release and state its limits."""
     guide = (ROOT / "INSTALL.md").read_text(encoding="utf-8")
     assert MCP_QUICKSTART in guide
-    assert "qdrant-memory-mcp==0.3.7" in guide
+    assert f"qdrant-memory-mcp=={DISTRIBUTIONS['mcp']['version']}" in guide
     assert "four `qdrant_memory_*` tools" in guide
     assert "does not automatically\nextract memories" in guide
     assert "does not prove automatic\nextraction or prefetch" in guide
 
 
+def test_homepages_link_to_dsh_setup():
+    """Keep both homepages concise while linking to the detailed DSH guidance."""
+    assert "docs/shared-memory/README.md#connect-dsh-workbuddy-codex-or-hermess-mcp-fallback" in (
+        ROOT / "README.md"
+    ).read_text(encoding="utf-8")
+    assert "docs/shared-memory/README.zh-CN.md" in (ROOT / "README.zh-CN.md").read_text(
+        encoding="utf-8"
+    )
+
+
 def test_dsh_guides_block_the_incomplete_bundle_and_keep_the_overlay_tools_only():
     """Never route Runtime readers to npm Bundle 0.2.0-rc.6, which cannot load."""
     for filename, overlay_anchor, no_auto in (
-        (
-            "README.md",
-            "dsh-integration.md#alternative-pythonuvx-overlay",
-            "No automatic capture or recall",
-        ),
-        ("README.zh-CN.md", "dsh-integration.zh-CN.md#备选pythonuvx-overlay", "不自动捕获或召回"),
         (
             "docs/shared-memory/README.md",
             "dsh-integration.md#alternative-pythonuvx-overlay",
@@ -113,7 +119,7 @@ def test_dsh_guides_block_the_incomplete_bundle_and_keep_the_overlay_tools_only(
         assert "MCP Bundle or Python overlay" not in text, filename
         # The supported host comes from the published bundle, not npm dist-tags.
         assert "DSH `0.3.0-rc.3`" in text, filename
-        assert "dsh-bundle-v0.2.0-rc.7" in text, filename
+        assert f"dsh-bundle-v{DISTRIBUTIONS['dsh_bundle']['version']}" in text, filename
         assert "Only DSH `0.3.0-rc.2`" not in text, filename
         assert "仅支持 DSH `0.3.0-rc.2`" not in text, filename
         assert "0.2.x" in text, filename

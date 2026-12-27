@@ -1,5 +1,6 @@
 """Keep bilingual release guidance tied to the published Runtime installation."""
 
+import json
 import re
 import tomllib
 from pathlib import Path
@@ -7,12 +8,13 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-RUNTIME_VERSION = "0.7.3"
+DISTRIBUTIONS = json.loads((ROOT / "docs/distribution-versions.json").read_text(encoding="utf-8"))
+RUNTIME_VERSION = DISTRIBUTIONS["runtime"]["version"]
 RUNTIME_RELEASE_REF = f"v{RUNTIME_VERSION}"
-LATEST_PUBLISHED_RUNTIME_REF = "v0.7.3"
+LATEST_PUBLISHED_RUNTIME_REF = RUNTIME_RELEASE_REF
 # Reviewed commit that the release tag dereferences to. Closeout updates it with
 # the tag target, which the release workflow also verifies for the build.
-RELEASE_COMMIT = "62cf418f3de3ab59dd93989eb5f5c40131317605"
+RELEASE_COMMIT = DISTRIBUTIONS["runtime"]["commit"]
 REPOSITORY_URL = "https://github.com/cnkang/hermes-plugin-qdrant-memory"
 READMES = ("README.md", "README.zh-CN.md")
 ACTIVE_INSTALL_DOCS = {
@@ -88,10 +90,10 @@ def test_install_guide_defaults_to_catalog_and_pins_verified_runtime():
     """Catalog is the fresh Hermes route; an optional Runtime pin is immutable."""
     guide = (ROOT / "INSTALL.md").read_text(encoding="utf-8")
     assert "hermes plugins install qdrant-memory" in guide
-    assert "Catalog installs Runtime 0.7.3" in guide
-    assert "62cf418f3de3ab59dd93989eb5f5c40131317605" in guide
-    assert "latest published Runtime is 0.7.3" in guide
-    assert "62cf418f3de3ab59dd93989eb5f5c40131317605" in guide
+    assert f"Catalog installs Runtime {DISTRIBUTIONS['hermes_catalog']['version']}" in guide
+    assert DISTRIBUTIONS["hermes_catalog"]["commit"] in guide
+    assert f"latest published Runtime is {RUNTIME_VERSION}" in guide
+    assert DISTRIBUTIONS["hermes_catalog"]["commit"] in guide
     assert (
         "hermes plugins install https://github.com/cnkang/hermes-plugin-qdrant-memory --ref"
         in guide
