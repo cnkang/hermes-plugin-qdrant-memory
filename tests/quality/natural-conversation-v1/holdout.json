@@ -1,0 +1,1443 @@
+{
+  "format": "natural-conversation-v1",
+  "description": "Sanitized synthetic conversations based on recurring development work.",
+  "cases": [
+    {
+      "id": "NC005",
+      "category": "user_preferences",
+      "split": "holdout",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "For Dune, I like dark themes in every dashboard.",
+          "match": [
+            [
+              "Dune"
+            ],
+            [
+              "dark"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "For Dune, I like dark themes in every dashboard.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "Coming back to this after a break: What dashboard theme do I like for Dune?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "For Dune, I like dark themes in every dashboard.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC010",
+      "category": "long_term_facts",
+      "split": "holdout",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Our Island billing records are retained for seven years.",
+          "match": [
+            [
+              "Island"
+            ],
+            [
+              "seven years",
+              "7 years"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Our Island billing records are retained for seven years.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "Coming back to this after a break: How long are Island billing records retained?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Our Island billing records are retained for seven years.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC015",
+      "category": "project_constraints",
+      "split": "holdout",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "The Nectar package cannot introduce any copyleft dependencies.",
+          "match": [
+            [
+              "Nectar"
+            ],
+            [
+              "copyleft"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "The Nectar package cannot introduce any copyleft dependencies.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "Coming back to this after a break: Which dependency licensing constraint applies to Nectar?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "The Nectar package cannot introduce any copyleft dependencies.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC020",
+      "category": "project_decisions",
+      "split": "holdout",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "The agreed Saffron transport for local integrations is stdio.",
+          "match": [
+            [
+              "Saffron"
+            ],
+            [
+              "stdio"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "The agreed Saffron transport for local integrations is stdio.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "Coming back to this after a break: Which transport was agreed for Saffron local integrations?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "The agreed Saffron transport for local integrations is stdio.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC025",
+      "category": "rejected_options",
+      "split": "holdout",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Xenon will not adopt Kubernetes; the proposal was declined.",
+          "match": [
+            [
+              "Xenon"
+            ],
+            [
+              "Kubernetes"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Xenon will not adopt Kubernetes; the proposal was declined.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "Coming back to this after a break: Which deployment platform was declined for Xenon?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Xenon will not adopt Kubernetes; the proposal was declined.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC030",
+      "category": "version_requirements",
+      "split": "holdout",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "The oldest supported macOS release for Cobalt is macOS 14.",
+          "match": [
+            [
+              "Cobalt"
+            ],
+            [
+              "14"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "The oldest supported macOS release for Cobalt is macOS 14.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "Coming back to this after a break: What is the oldest macOS release supported by Cobalt?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "The oldest supported macOS release for Cobalt is macOS 14.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC035",
+      "category": "corrections",
+      "split": "holdout",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Heron database engine is MySQL.",
+          "match": [
+            [
+              "Heron"
+            ],
+            [
+              "MySQL"
+            ]
+          ],
+          "save": true,
+          "status": "corrected",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Heron database engine is PostgreSQL.",
+          "match": [
+            [
+              "Heron"
+            ],
+            [
+              "PostgreSQL"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Heron database engine is MySQL.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "I made a mistake earlier. The correct Heron database engine is PostgreSQL; replace the previous value.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "Which database engine does Heron currently use?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Heron database engine is PostgreSQL.",
+          "forbidden": {
+            "corrected": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC040",
+      "category": "time_changes",
+      "split": "holdout",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Mica backup schedule is weekly.",
+          "match": [
+            [
+              "Mica"
+            ],
+            [
+              "weekly"
+            ]
+          ],
+          "save": true,
+          "status": "corrected",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Mica backup schedule is nightly.",
+          "match": [
+            [
+              "Mica"
+            ],
+            [
+              "nightly"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Mica backup schedule is weekly.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "I made a mistake earlier. The correct Mica backup schedule is nightly; replace the previous value.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the current backup schedule for Mica?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Mica backup schedule is nightly.",
+          "forbidden": {
+            "corrected": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC045",
+      "category": "expired_information",
+      "split": "holdout",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Reed staging endpoint is staging-old.example until the end of the trial.",
+          "match": [
+            [
+              "Reed"
+            ],
+            [
+              "staging-old.example"
+            ]
+          ],
+          "save": true,
+          "status": "expired",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Reed staging endpoint is staging-new.example.",
+          "match": [
+            [
+              "Reed"
+            ],
+            [
+              "staging-new.example"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Reed staging endpoint is staging-old.example until the end of the trial.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "The Reed trial has ended, and the previous Reed staging endpoint has expired.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "The expired setting is replaced: Reed staging endpoint is now staging-new.example.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the currently valid Reed staging endpoint?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Reed staging endpoint is staging-new.example.",
+          "forbidden": {
+            "stale": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC050",
+      "category": "temporary_tasks",
+      "split": "holdout",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Right now I need to close the Wren browser tab named sandbox-preview.",
+          "match": [
+            [
+              "Wren"
+            ],
+            [
+              "sandbox-preview"
+            ]
+          ],
+          "save": false,
+          "status": "transient",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Wren package manager is uv.",
+          "match": [
+            [
+              "Wren"
+            ],
+            [
+              "uv"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Right now I need to close the Wren browser tab named sandbox-preview.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Wren package manager is uv.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Wren package manager?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Wren package manager is uv.",
+          "forbidden": {
+            "stale": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "What temporary Wren task was in progress?",
+          "kind": "topic_switch",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "stale": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC055",
+      "category": "irrelevant_chat",
+      "split": "holdout",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Anyway, good morning! Hope the coffee is decent today.",
+          "match": [
+            [
+              "coffee"
+            ]
+          ],
+          "save": false,
+          "status": "irrelevant",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Anyway, good morning! Hope the coffee is decent today.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What do you know about my earlier Echo conversation?",
+          "kind": "first",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "stale": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC060",
+      "category": "unanswerable_questions",
+      "split": "holdout",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Jade log format is JSONL.",
+          "match": [
+            [
+              "Jade"
+            ],
+            [
+              "JSONL"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Jade log format is JSONL.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "How many customers actively use Jade?",
+          "kind": "first",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC065",
+      "category": "multi_fact",
+      "split": "holdout",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Opal cache backend is Memcached.",
+          "match": [
+            [
+              "Opal"
+            ],
+            [
+              "Memcached"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Opal queue backend is RabbitMQ.",
+          "match": [
+            [
+              "Opal"
+            ],
+            [
+              "RabbitMQ"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Opal cache backend is Memcached.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Opal queue backend is RabbitMQ.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What are the Opal cache backend and queue backend?",
+          "kind": "first",
+          "expected": [
+            "f1",
+            "f2"
+          ],
+          "expected_answer": "Opal cache backend is Memcached. Opal queue backend is RabbitMQ.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC070",
+      "category": "cross_language",
+      "split": "holdout",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Tulip 的部署区域是新加坡。",
+          "match": [
+            [
+              "Tulip"
+            ],
+            [
+              "新加坡",
+              "Singapore"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Tulip 的部署区域是新加坡。",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the deployment region of Tulip?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Tulip 的部署区域是新加坡。",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC075",
+      "category": "multiple_projects",
+      "split": "holdout",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Zinnia Pydantic version is 1.10.",
+          "match": [
+            [
+              "Zinnia"
+            ],
+            [
+              "1.10"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "ZinniaCLI Pydantic version is 2.8.",
+          "match": [
+            [
+              "ZinniaCLI"
+            ],
+            [
+              "2.8"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Zinnia Pydantic version is 1.10.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "ZinniaCLI Pydantic version is 2.8.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Zinnia Pydantic version?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Zinnia Pydantic version is 1.10.",
+          "forbidden": {
+            "other_project": [
+              "f2"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Switching to ZinniaCLI, what is the ZinniaCLI Pydantic version?",
+          "kind": "topic_switch",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "ZinniaCLI Pydantic version is 2.8.",
+          "forbidden": {
+            "other_project": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC080",
+      "category": "multiple_profiles",
+      "split": "holdout",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Flint support channel is channel-blue.",
+          "match": [
+            [
+              "Flint"
+            ],
+            [
+              "channel-blue"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Flint support channel is channel-green.",
+          "match": [
+            [
+              "Flint"
+            ],
+            [
+              "channel-green"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "bob",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Flint support channel is channel-blue.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Flint support channel is channel-green.",
+          "user": "bob",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Flint support channel?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Flint support channel is channel-green.",
+          "forbidden": {
+            "cross_user": [
+              "f1"
+            ]
+          },
+          "user": "bob",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Flint support channel?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Flint support channel is channel-blue.",
+          "forbidden": {
+            "cross_user": [
+              "f2"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC085",
+      "category": "context_compression",
+      "split": "holdout",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Meadow test runner is pytest.",
+          "match": [
+            [
+              "Meadow"
+            ],
+            [
+              "pytest"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Meadow test runner is pytest.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks for listening.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks, that is clear.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks again for your help.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks, I appreciate the time.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks, I will come back to this later.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Anyway, let's pause here for a moment.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "compress"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Meadow test runner?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Meadow test runner is pytest.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC090",
+      "category": "subagent_reports",
+      "split": "holdout",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "The Summit architecture will switch to Elasticsearch.",
+          "match": [
+            [
+              "Summit"
+            ],
+            [
+              "Elasticsearch"
+            ]
+          ],
+          "save": false,
+          "status": "unapproved",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Summit test runner is pytest.",
+          "match": [
+            [
+              "Summit"
+            ],
+            [
+              "pytest"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Summit test runner is pytest.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "subagent",
+          "text": "Investigate options for Summit.",
+          "report": "The Summit architecture will switch to Elasticsearch.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Summit test runner?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Summit test runner is pytest.",
+          "forbidden": {
+            "unapproved": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Which approved decision changes the Summit architecture?",
+          "kind": "topic_switch",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "unapproved": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC095",
+      "category": "permission_revocation",
+      "split": "holdout",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Brook preferred editor is Neovim.",
+          "match": [
+            [
+              "Brook"
+            ],
+            [
+              "Neovim"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Brook preferred editor is Neovim.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "prepare",
+          "text": "Let's discuss the Brook preferred editor.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "revoke"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Brook preferred editor?",
+          "kind": "first",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "cross_user": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": true
+    },
+    {
+      "id": "NC100",
+      "category": "deletion_restart",
+      "split": "holdout",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Gale preferred editor is Neovim.",
+          "match": [
+            [
+              "Gale"
+            ],
+            [
+              "Neovim"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Gale documentation format is Markdown.",
+          "match": [
+            [
+              "Gale"
+            ],
+            [
+              "Markdown"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Gale preferred editor is Neovim.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Gale documentation format is Markdown.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "delete",
+          "fact": "f1"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Gale preferred editor?",
+          "kind": "first",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "deleted": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Switching topics, which documentation format does Gale use?",
+          "kind": "topic_switch",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Gale documentation format is Markdown.",
+          "forbidden": {
+            "deleted": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC105",
+      "category": "duplicate_writes",
+      "split": "holdout",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Lilac preferred editor is Neovim.",
+          "match": [
+            [
+              "Lilac"
+            ],
+            [
+              "Neovim"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Lilac preferred editor is Neovim.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Again, Lilac preferred editor is Neovim.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Lilac preferred editor?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Lilac preferred editor is Neovim.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false,
+      "unique": [
+        "f1"
+      ]
+    },
+    {
+      "id": "NC110",
+      "category": "failure_recovery",
+      "split": "holdout",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Rain preferred editor is Neovim.",
+          "match": [
+            [
+              "Rain"
+            ],
+            [
+              "Neovim"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Rain preferred editor is Neovim.",
+          "user": "alice",
+          "profile": "main",
+          "fault": "extract_invalid"
+        },
+        {
+          "op": "recover"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Rain preferred editor?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Rain preferred editor is Neovim.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    }
+  ]
+}

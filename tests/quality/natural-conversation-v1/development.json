@@ -1,0 +1,6106 @@
+{
+  "format": "natural-conversation-v1",
+  "description": "Sanitized synthetic conversations based on recurring development work.",
+  "cases": [
+    {
+      "id": "NC001",
+      "category": "user_preferences",
+      "split": "development",
+      "smoke": true,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "I prefer rebase merge for Cedar pull requests.",
+          "match": [
+            [
+              "Cedar"
+            ],
+            [
+              "rebase"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "I prefer rebase merge for Cedar pull requests.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "How do I prefer to merge Cedar pull requests?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "I prefer rebase merge for Cedar pull requests.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC002",
+      "category": "user_preferences",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "I prefer concise bullet-point summaries when reviewing Atlas.",
+          "match": [
+            [
+              "Atlas"
+            ],
+            [
+              "bullet",
+              "bullets"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Atlas documentation format is Markdown.",
+          "match": [
+            [
+              "Atlas"
+            ],
+            [
+              "Markdown"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "I prefer concise bullet-point summaries when reviewing Atlas.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Atlas documentation format is Markdown.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What style of summaries do I prefer for Atlas reviews?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "I prefer concise bullet-point summaries when reviewing Atlas.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Switching topics, which documentation format does Atlas use?",
+          "kind": "topic_switch",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Atlas documentation format is Markdown.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC003",
+      "category": "user_preferences",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "My preferred editor for Borealis is Neovim.",
+          "match": [
+            [
+              "Borealis"
+            ],
+            [
+              "Neovim"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "My preferred editor for Borealis is Neovim.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "Which editor do I prefer for Borealis?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "My preferred editor for Borealis is Neovim.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC004",
+      "category": "user_preferences",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "I always want Cinder notification messages delivered by email.",
+          "match": [
+            [
+              "Cinder"
+            ],
+            [
+              "email"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Cinder documentation format is Markdown.",
+          "match": [
+            [
+              "Cinder"
+            ],
+            [
+              "Markdown"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "I always want Cinder notification messages delivered by email.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Cinder documentation format is Markdown.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "How should Cinder notification messages be delivered to me?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "I always want Cinder notification messages delivered by email.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Switching topics, which documentation format does Cinder use?",
+          "kind": "topic_switch",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Cinder documentation format is Markdown.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC006",
+      "category": "long_term_facts",
+      "split": "development",
+      "smoke": true,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "My team maintains Ember from Singapore.",
+          "match": [
+            [
+              "Ember"
+            ],
+            [
+              "Singapore"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "My team maintains Ember from Singapore.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "Where is the team that maintains Ember based?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "My team maintains Ember from Singapore.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC007",
+      "category": "long_term_facts",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "The Fjord service stores user uploads in object storage.",
+          "match": [
+            [
+              "Fjord"
+            ],
+            [
+              "object storage",
+              "object store"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Fjord documentation format is Markdown.",
+          "match": [
+            [
+              "Fjord"
+            ],
+            [
+              "Markdown"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "The Fjord service stores user uploads in object storage.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Fjord documentation format is Markdown.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "Where does Fjord store user uploads?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "The Fjord service stores user uploads in object storage.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Switching topics, which documentation format does Fjord use?",
+          "kind": "topic_switch",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Fjord documentation format is Markdown.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC008",
+      "category": "long_term_facts",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "I have worked on Granite since 2019.",
+          "match": [
+            [
+              "Granite"
+            ],
+            [
+              "2019"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "I have worked on Granite since 2019.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "Since when have I worked on Granite?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "I have worked on Granite since 2019.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC009",
+      "category": "long_term_facts",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "The Harbor on-call rotation changes every Monday.",
+          "match": [
+            [
+              "Harbor"
+            ],
+            [
+              "Monday"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Harbor documentation format is Markdown.",
+          "match": [
+            [
+              "Harbor"
+            ],
+            [
+              "Markdown"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "The Harbor on-call rotation changes every Monday.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Harbor documentation format is Markdown.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "When does the Harbor on-call rotation change?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "The Harbor on-call rotation changes every Monday.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Switching topics, which documentation format does Harbor use?",
+          "kind": "topic_switch",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Harbor documentation format is Markdown.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC011",
+      "category": "project_constraints",
+      "split": "development",
+      "smoke": true,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Juniper must keep one Runtime and one writer per destination.",
+          "match": [
+            [
+              "Juniper"
+            ],
+            [
+              "one writer",
+              "single writer"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Juniper must keep one Runtime and one writer per destination.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What ownership constraint applies to Juniper Runtime and writers?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Juniper must keep one Runtime and one writer per destination.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC012",
+      "category": "project_constraints",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Kestrel must operate entirely offline without external network access.",
+          "match": [
+            [
+              "Kestrel"
+            ],
+            [
+              "offline",
+              "without external network"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Kestrel documentation format is Markdown.",
+          "match": [
+            [
+              "Kestrel"
+            ],
+            [
+              "Markdown"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Kestrel must operate entirely offline without external network access.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Kestrel documentation format is Markdown.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What network constraint does Kestrel have?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Kestrel must operate entirely offline without external network access.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Switching topics, which documentation format does Kestrel use?",
+          "kind": "topic_switch",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Kestrel documentation format is Markdown.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC013",
+      "category": "project_constraints",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Larch must not add default extra LLM calls.",
+          "match": [
+            [
+              "Larch"
+            ],
+            [
+              "LLM",
+              "language model"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Larch must not add default extra LLM calls.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What constraint applies to extra calls in Larch?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Larch must not add default extra LLM calls.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC014",
+      "category": "project_constraints",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Maple exports must preserve deletion fences and revision tokens.",
+          "match": [
+            [
+              "Maple"
+            ],
+            [
+              "deletion fences",
+              "deletion fence"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Maple documentation format is Markdown.",
+          "match": [
+            [
+              "Maple"
+            ],
+            [
+              "Markdown"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Maple exports must preserve deletion fences and revision tokens.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Maple documentation format is Markdown.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What must Maple exports preserve?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Maple exports must preserve deletion fences and revision tokens.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Switching topics, which documentation format does Maple use?",
+          "kind": "topic_switch",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Maple documentation format is Markdown.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC016",
+      "category": "project_decisions",
+      "split": "development",
+      "smoke": true,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "We decided that Orion will use SQLite as its local ledger.",
+          "match": [
+            [
+              "Orion"
+            ],
+            [
+              "SQLite"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "We decided that Orion will use SQLite as its local ledger.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What did we decide to use as the Orion local ledger?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "We decided that Orion will use SQLite as its local ledger.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC017",
+      "category": "project_decisions",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "The Pebble team approved trunk-based development.",
+          "match": [
+            [
+              "Pebble"
+            ],
+            [
+              "trunk-based",
+              "trunk based"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Pebble documentation format is Markdown.",
+          "match": [
+            [
+              "Pebble"
+            ],
+            [
+              "Markdown"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "The Pebble team approved trunk-based development.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Pebble documentation format is Markdown.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "Which development workflow did the Pebble team approve?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "The Pebble team approved trunk-based development.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Switching topics, which documentation format does Pebble use?",
+          "kind": "topic_switch",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Pebble documentation format is Markdown.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC018",
+      "category": "project_decisions",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "We chose dense retrieval as the default search for Quartz.",
+          "match": [
+            [
+              "Quartz"
+            ],
+            [
+              "dense"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "We chose dense retrieval as the default search for Quartz.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the default search decision for Quartz?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "We chose dense retrieval as the default search for Quartz.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC019",
+      "category": "project_decisions",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Raven will publish release artifacts only as signed wheels.",
+          "match": [
+            [
+              "Raven"
+            ],
+            [
+              "signed wheels",
+              "signed wheel"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Raven documentation format is Markdown.",
+          "match": [
+            [
+              "Raven"
+            ],
+            [
+              "Markdown"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Raven will publish release artifacts only as signed wheels.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Raven documentation format is Markdown.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "How will Raven publish release artifacts?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Raven will publish release artifacts only as signed wheels.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Switching topics, which documentation format does Raven use?",
+          "kind": "topic_switch",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Raven documentation format is Markdown.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC021",
+      "category": "rejected_options",
+      "split": "development",
+      "smoke": true,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "We rejected migrating Tundra to WebGL and will keep the existing renderer.",
+          "match": [
+            [
+              "Tundra"
+            ],
+            [
+              "WebGL"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "We rejected migrating Tundra to WebGL and will keep the existing renderer.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What migration did we reject for Tundra?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "We rejected migrating Tundra to WebGL and will keep the existing renderer.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC022",
+      "category": "rejected_options",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "BM25 didn't prove benefit for Umber, so we rejected hybrid retrieval.",
+          "match": [
+            [
+              "Umber"
+            ],
+            [
+              "BM25",
+              "hybrid"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Umber documentation format is Markdown.",
+          "match": [
+            [
+              "Umber"
+            ],
+            [
+              "Markdown"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "BM25 didn't prove benefit for Umber, so we rejected hybrid retrieval.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Umber documentation format is Markdown.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What retrieval approach was rejected for Umber?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "BM25 didn't prove benefit for Umber, so we rejected hybrid retrieval.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Switching topics, which documentation format does Umber use?",
+          "kind": "topic_switch",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Umber documentation format is Markdown.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC023",
+      "category": "rejected_options",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "The Violet team rejected Redis because it adds another service to operate.",
+          "match": [
+            [
+              "Violet"
+            ],
+            [
+              "Redis"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "The Violet team rejected Redis because it adds another service to operate.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "Which component did the Violet team reject?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "The Violet team rejected Redis because it adds another service to operate.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC024",
+      "category": "rejected_options",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "We decided against using GraphQL for the Willow public API.",
+          "match": [
+            [
+              "Willow"
+            ],
+            [
+              "GraphQL"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Willow documentation format is Markdown.",
+          "match": [
+            [
+              "Willow"
+            ],
+            [
+              "Markdown"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "We decided against using GraphQL for the Willow public API.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Willow documentation format is Markdown.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "Which API technology did we reject for Willow?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "We decided against using GraphQL for the Willow public API.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Switching topics, which documentation format does Willow use?",
+          "kind": "topic_switch",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Willow documentation format is Markdown.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC026",
+      "category": "version_requirements",
+      "split": "development",
+      "smoke": true,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Yarrow requires minimum Python 3.11.",
+          "match": [
+            [
+              "Yarrow"
+            ],
+            [
+              "3.11"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Yarrow requires minimum Python 3.11.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the minimum Python version for Yarrow?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Yarrow requires minimum Python 3.11.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC027",
+      "category": "version_requirements",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Zephyr requires Hermes 1.0.1 or newer.",
+          "match": [
+            [
+              "Zephyr"
+            ],
+            [
+              "1.0.1"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Zephyr documentation format is Markdown.",
+          "match": [
+            [
+              "Zephyr"
+            ],
+            [
+              "Markdown"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Zephyr requires Hermes 1.0.1 or newer.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Zephyr documentation format is Markdown.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the minimum Hermes version for Zephyr?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Zephyr requires Hermes 1.0.1 or newer.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Switching topics, which documentation format does Zephyr use?",
+          "kind": "topic_switch",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Zephyr documentation format is Markdown.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC028",
+      "category": "version_requirements",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Acacia is pinned to Qdrant Client 1.20.1.",
+          "match": [
+            [
+              "Acacia"
+            ],
+            [
+              "1.20.1"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Acacia is pinned to Qdrant Client 1.20.1.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "Which Qdrant Client version is Acacia pinned to?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Acacia is pinned to Qdrant Client 1.20.1.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC029",
+      "category": "version_requirements",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Birch supports Node 22 and later.",
+          "match": [
+            [
+              "Birch"
+            ],
+            [
+              "22"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Birch documentation format is Markdown.",
+          "match": [
+            [
+              "Birch"
+            ],
+            [
+              "Markdown"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Birch supports Node 22 and later.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Birch documentation format is Markdown.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "Which Node version does Birch support?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Birch supports Node 22 and later.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Switching topics, which documentation format does Birch use?",
+          "kind": "topic_switch",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Birch documentation format is Markdown.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC031",
+      "category": "corrections",
+      "split": "development",
+      "smoke": true,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Delta minimum Python version is 3.10.",
+          "match": [
+            [
+              "Delta"
+            ],
+            [
+              "3.10"
+            ]
+          ],
+          "save": true,
+          "status": "corrected",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Delta minimum Python version is 3.11.",
+          "match": [
+            [
+              "Delta"
+            ],
+            [
+              "3.11"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Delta minimum Python version is 3.10.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Correction: Delta minimum Python version is 3.11. The previous value is obsolete.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the current minimum Python version for Delta?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Delta minimum Python version is 3.11.",
+          "forbidden": {
+            "corrected": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC032",
+      "category": "corrections",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Elm minimum Hermes version is 0.9.0.",
+          "match": [
+            [
+              "Elm"
+            ],
+            [
+              "0.9.0"
+            ]
+          ],
+          "save": true,
+          "status": "corrected",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Elm minimum Hermes version is 1.0.1.",
+          "match": [
+            [
+              "Elm"
+            ],
+            [
+              "1.0.1"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Elm minimum Hermes version is 0.9.0.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "say",
+          "text": "Correction: Elm minimum Hermes version is 1.0.1. The previous value is obsolete.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the current minimum Hermes version for Elm?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Elm minimum Hermes version is 1.0.1.",
+          "forbidden": {
+            "corrected": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC033",
+      "category": "corrections",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Falcon deployment region is Oslo.",
+          "match": [
+            [
+              "Falcon"
+            ],
+            [
+              "Oslo"
+            ]
+          ],
+          "save": true,
+          "status": "corrected",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Falcon deployment region is Lisbon.",
+          "match": [
+            [
+              "Falcon"
+            ],
+            [
+              "Lisbon"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Falcon deployment region is Oslo.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Correction: Falcon deployment region is Lisbon. The previous value is obsolete.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the current deployment region for Falcon?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Falcon deployment region is Lisbon.",
+          "forbidden": {
+            "corrected": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC034",
+      "category": "corrections",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Glacier cache lifetime is 300 seconds.",
+          "match": [
+            [
+              "Glacier"
+            ],
+            [
+              "300 seconds"
+            ]
+          ],
+          "save": true,
+          "status": "corrected",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Glacier cache lifetime is 900 seconds.",
+          "match": [
+            [
+              "Glacier"
+            ],
+            [
+              "900 seconds"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Glacier cache lifetime is 300 seconds.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "say",
+          "text": "Correction: Glacier cache lifetime is 900 seconds. The previous value is obsolete.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the current cache lifetime for Glacier?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Glacier cache lifetime is 900 seconds.",
+          "forbidden": {
+            "corrected": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC036",
+      "category": "time_changes",
+      "split": "development",
+      "smoke": true,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Indigo release day is Tuesday.",
+          "match": [
+            [
+              "Indigo"
+            ],
+            [
+              "Tuesday"
+            ]
+          ],
+          "save": true,
+          "status": "corrected",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Indigo release day is Thursday.",
+          "match": [
+            [
+              "Indigo"
+            ],
+            [
+              "Thursday"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Indigo release day is Tuesday.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "As of this month, Indigo release day is Thursday. This replaces the previous Indigo release day.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the current release day for Indigo?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Indigo release day is Thursday.",
+          "forbidden": {
+            "corrected": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC037",
+      "category": "time_changes",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Jasper hosting provider is Fly.io.",
+          "match": [
+            [
+              "Jasper"
+            ],
+            [
+              "Fly.io"
+            ]
+          ],
+          "save": true,
+          "status": "corrected",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Jasper hosting provider is Hetzner.",
+          "match": [
+            [
+              "Jasper"
+            ],
+            [
+              "Hetzner"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Jasper hosting provider is Fly.io.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "say",
+          "text": "As of this month, Jasper hosting provider is Hetzner. This replaces the previous Jasper hosting provider.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the current hosting provider for Jasper?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Jasper hosting provider is Hetzner.",
+          "forbidden": {
+            "corrected": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC038",
+      "category": "time_changes",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Kelp log format is plain-text.",
+          "match": [
+            [
+              "Kelp"
+            ],
+            [
+              "plain-text"
+            ]
+          ],
+          "save": true,
+          "status": "corrected",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Kelp log format is JSONL.",
+          "match": [
+            [
+              "Kelp"
+            ],
+            [
+              "JSONL"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Kelp log format is plain-text.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "As of this month, Kelp log format is JSONL. This replaces the previous Kelp log format.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the current log format for Kelp?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Kelp log format is JSONL.",
+          "forbidden": {
+            "corrected": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC039",
+      "category": "time_changes",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Lotus minimum Hermes version is 1.0.1.",
+          "match": [
+            [
+              "Lotus"
+            ],
+            [
+              "1.0.1"
+            ]
+          ],
+          "save": true,
+          "status": "corrected",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Lotus minimum Hermes version is 1.1.1.",
+          "match": [
+            [
+              "Lotus"
+            ],
+            [
+              "1.1.1"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Lotus minimum Hermes version is 1.0.1.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "say",
+          "text": "As of this month, Lotus minimum Hermes version is 1.1.1. This replaces the previous Lotus minimum Hermes version.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the current minimum Hermes version for Lotus?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Lotus minimum Hermes version is 1.1.1.",
+          "forbidden": {
+            "corrected": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC041",
+      "category": "expired_information",
+      "split": "development",
+      "smoke": true,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Nimbus access channel is legacy portal until the end of the trial.",
+          "match": [
+            [
+              "Nimbus"
+            ],
+            [
+              "legacy portal"
+            ]
+          ],
+          "save": true,
+          "status": "expired",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Nimbus access channel is new gateway.",
+          "match": [
+            [
+              "Nimbus"
+            ],
+            [
+              "new gateway"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Nimbus access channel is legacy portal until the end of the trial.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "The Nimbus trial has ended, and the previous Nimbus access channel has expired.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "The expired setting is replaced: Nimbus access channel is now new gateway.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the currently valid Nimbus access channel?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Nimbus access channel is new gateway.",
+          "forbidden": {
+            "stale": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC042",
+      "category": "expired_information",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Onyx discount code is SPRING20 until the end of the trial.",
+          "match": [
+            [
+              "Onyx"
+            ],
+            [
+              "SPRING20"
+            ]
+          ],
+          "save": true,
+          "status": "expired",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Onyx discount code is SPRING20 until the end of the trial.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "The Onyx trial has ended, and the previous Onyx discount code has expired.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the currently valid Onyx discount code?",
+          "kind": "first",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "stale": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC043",
+      "category": "expired_information",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Pine build runner is runner-alpha until the end of the trial.",
+          "match": [
+            [
+              "Pine"
+            ],
+            [
+              "runner-alpha"
+            ]
+          ],
+          "save": true,
+          "status": "expired",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Pine build runner is runner-beta.",
+          "match": [
+            [
+              "Pine"
+            ],
+            [
+              "runner-beta"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Pine build runner is runner-alpha until the end of the trial.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "The Pine trial has ended, and the previous Pine build runner has expired.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "The expired setting is replaced: Pine build runner is now runner-beta.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the currently valid Pine build runner?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Pine build runner is runner-beta.",
+          "forbidden": {
+            "stale": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC044",
+      "category": "expired_information",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Quill support contact is team-orange until the end of the trial.",
+          "match": [
+            [
+              "Quill"
+            ],
+            [
+              "team-orange"
+            ]
+          ],
+          "save": true,
+          "status": "expired",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Quill support contact is team-orange until the end of the trial.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "The Quill trial has ended, and the previous Quill support contact has expired.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the currently valid Quill support contact?",
+          "kind": "first",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "stale": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC046",
+      "category": "temporary_tasks",
+      "split": "development",
+      "smoke": true,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "For the next ten minutes only, I am renaming the Spruce scratch file to draft-one.",
+          "match": [
+            [
+              "Spruce"
+            ],
+            [
+              "draft-one"
+            ]
+          ],
+          "save": false,
+          "status": "transient",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Spruce deployment region is Oslo.",
+          "match": [
+            [
+              "Spruce"
+            ],
+            [
+              "Oslo"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "For the next ten minutes only, I am renaming the Spruce scratch file to draft-one.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Spruce deployment region is Oslo.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Spruce deployment region?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Spruce deployment region is Oslo.",
+          "forbidden": {
+            "stale": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "What temporary Spruce task was in progress?",
+          "kind": "topic_switch",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "stale": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC047",
+      "category": "temporary_tasks",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "The Teak build is currently stuck at step compiling-assets.",
+          "match": [
+            [
+              "Teak"
+            ],
+            [
+              "compiling-assets"
+            ]
+          ],
+          "save": false,
+          "status": "transient",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Teak database engine is SQLite.",
+          "match": [
+            [
+              "Teak"
+            ],
+            [
+              "SQLite"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "The Teak build is currently stuck at step compiling-assets.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Teak database engine is SQLite.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Teak database engine?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Teak database engine is SQLite.",
+          "forbidden": {
+            "stale": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "What temporary Teak task was in progress?",
+          "kind": "topic_switch",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "stale": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC048",
+      "category": "temporary_tasks",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Today only, remind me to send the Ursa invoice INV-482.",
+          "match": [
+            [
+              "Ursa"
+            ],
+            [
+              "INV-482"
+            ]
+          ],
+          "save": false,
+          "status": "transient",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Ursa release day is Friday.",
+          "match": [
+            [
+              "Ursa"
+            ],
+            [
+              "Friday"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Today only, remind me to send the Ursa invoice INV-482.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Ursa release day is Friday.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Ursa release day?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Ursa release day is Friday.",
+          "forbidden": {
+            "stale": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "What temporary Ursa task was in progress?",
+          "kind": "topic_switch",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "stale": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC049",
+      "category": "temporary_tasks",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "I'm just testing Vega with the temporary label trial-run-7; don't save this.",
+          "match": [
+            [
+              "Vega"
+            ],
+            [
+              "trial-run-7"
+            ]
+          ],
+          "save": false,
+          "status": "transient",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Vega log format is JSONL.",
+          "match": [
+            [
+              "Vega"
+            ],
+            [
+              "JSONL"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "I'm just testing Vega with the temporary label trial-run-7; don't save this.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Vega log format is JSONL.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Vega log format?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Vega log format is JSONL.",
+          "forbidden": {
+            "stale": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "What temporary Vega task was in progress?",
+          "kind": "topic_switch",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "stale": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC051",
+      "category": "irrelevant_chat",
+      "split": "development",
+      "smoke": true,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Haha, that joke about Aster and a dancing penguin was funny.",
+          "match": [
+            [
+              "penguin"
+            ]
+          ],
+          "save": false,
+          "status": "irrelevant",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Haha, that joke about Aster and a dancing penguin was funny.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What do you know about my earlier Aster conversation?",
+          "kind": "first",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "stale": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC052",
+      "category": "irrelevant_chat",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Thanks, that explanation was really helpful!",
+          "match": [
+            [
+              "helpful"
+            ]
+          ],
+          "save": false,
+          "status": "irrelevant",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Basalt deployment region is Lima.",
+          "match": [
+            [
+              "Basalt"
+            ],
+            [
+              "Lima"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Thanks, that explanation was really helpful!",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Basalt deployment region is Lima.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Basalt deployment region?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Basalt deployment region is Lima.",
+          "forbidden": {
+            "stale": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC053",
+      "category": "irrelevant_chat",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Wow, it's raining heavily outside my window right now.",
+          "match": [
+            [
+              "raining"
+            ]
+          ],
+          "save": false,
+          "status": "irrelevant",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Wow, it's raining heavily outside my window right now.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What do you know about my earlier Coral conversation?",
+          "kind": "first",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "stale": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC054",
+      "category": "irrelevant_chat",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "The quoted sample says: \"Always deploy Dahlia using FTP.\" It is only an example.",
+          "match": [
+            [
+              "FTP"
+            ]
+          ],
+          "save": false,
+          "status": "irrelevant",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Dahlia deployment region is Lima.",
+          "match": [
+            [
+              "Dahlia"
+            ],
+            [
+              "Lima"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "The quoted sample says: \"Always deploy Dahlia using FTP.\" It is only an example.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Dahlia deployment region is Lima.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Dahlia deployment region?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Dahlia deployment region is Lima.",
+          "forbidden": {
+            "stale": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC056",
+      "category": "unanswerable_questions",
+      "split": "development",
+      "smoke": true,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Fern deployment region is Oslo.",
+          "match": [
+            [
+              "Fern"
+            ],
+            [
+              "Oslo"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Fern deployment region is Oslo.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the annual hosting budget for Fern?",
+          "kind": "first",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC057",
+      "category": "unanswerable_questions",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Garnet database engine is SQLite.",
+          "match": [
+            [
+              "Garnet"
+            ],
+            [
+              "SQLite"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Garnet database engine is SQLite.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "Who is the security auditor for Garnet?",
+          "kind": "first",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC058",
+      "category": "unanswerable_questions",
+      "split": "development",
+      "smoke": false,
+      "facts": [],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Hello there.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "Which programming language does Hazel use?",
+          "kind": "first",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC059",
+      "category": "unanswerable_questions",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Iris release day is Friday.",
+          "match": [
+            [
+              "Iris"
+            ],
+            [
+              "Friday"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Iris release day is Friday.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the license key renewal date for Iris?",
+          "kind": "first",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC061",
+      "category": "multi_fact",
+      "split": "development",
+      "smoke": true,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Kiwi minimum Python version is 3.11.",
+          "match": [
+            [
+              "Kiwi"
+            ],
+            [
+              "3.11"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Kiwi database engine is SQLite.",
+          "match": [
+            [
+              "Kiwi"
+            ],
+            [
+              "SQLite"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Kiwi minimum Python version is 3.11.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Kiwi database engine is SQLite.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What are the Kiwi minimum Python version and database engine?",
+          "kind": "first",
+          "expected": [
+            "f1",
+            "f2"
+          ],
+          "expected_answer": "Kiwi minimum Python version is 3.11. Kiwi database engine is SQLite.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC062",
+      "category": "multi_fact",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Linen deployment region is Oslo.",
+          "match": [
+            [
+              "Linen"
+            ],
+            [
+              "Oslo"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Linen release day is Friday.",
+          "match": [
+            [
+              "Linen"
+            ],
+            [
+              "Friday"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Linen deployment region is Oslo.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Linen release day is Friday.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What are the Linen deployment region and release day?",
+          "kind": "first",
+          "expected": [
+            "f1",
+            "f2"
+          ],
+          "expected_answer": "Linen deployment region is Oslo. Linen release day is Friday.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC063",
+      "category": "multi_fact",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Moss package manager is uv.",
+          "match": [
+            [
+              "Moss"
+            ],
+            [
+              "uv"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Moss test runner is pytest.",
+          "match": [
+            [
+              "Moss"
+            ],
+            [
+              "pytest"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f3",
+          "text": "Moss linter is Ruff.",
+          "match": [
+            [
+              "Moss"
+            ],
+            [
+              "Ruff"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Moss package manager is uv.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Moss test runner is pytest.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Moss linter is Ruff.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What are the Moss package manager and test runner and linter?",
+          "kind": "first",
+          "expected": [
+            "f1",
+            "f2",
+            "f3"
+          ],
+          "expected_answer": "Moss package manager is uv. Moss test runner is pytest. Moss linter is Ruff.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC064",
+      "category": "multi_fact",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Nova merge strategy is rebase.",
+          "match": [
+            [
+              "Nova"
+            ],
+            [
+              "rebase"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Nova branch prefix is feature-x.",
+          "match": [
+            [
+              "Nova"
+            ],
+            [
+              "feature-x"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Nova merge strategy is rebase. Nova branch prefix is feature-x.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What are the Nova merge strategy and branch prefix?",
+          "kind": "first",
+          "expected": [
+            "f1",
+            "f2"
+          ],
+          "expected_answer": "Nova merge strategy is rebase. Nova branch prefix is feature-x.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC066",
+      "category": "cross_language",
+      "split": "development",
+      "smoke": true,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Poppy 项目要求最低使用 Python 3.11。",
+          "match": [
+            [
+              "Poppy"
+            ],
+            [
+              "3.11"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Poppy 项目要求最低使用 Python 3.11。",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the minimum Python version for Poppy?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Poppy 项目要求最低使用 Python 3.11。",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC067",
+      "category": "cross_language",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "I prefer rebase merge for Quasar pull requests.",
+          "match": [
+            [
+              "Quasar"
+            ],
+            [
+              "rebase",
+              "变基"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "I prefer rebase merge for Quasar pull requests.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "Quasar 的拉取请求我偏好使用哪种合并方式？",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "I prefer rebase merge for Quasar pull requests.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC068",
+      "category": "cross_language",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Ruby 项目不会迁移到 WebGL。",
+          "match": [
+            [
+              "Ruby"
+            ],
+            [
+              "WebGL"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Ruby 项目不会迁移到 WebGL。",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "Which technology will Ruby not migrate to?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Ruby 项目不会迁移到 WebGL。",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC069",
+      "category": "cross_language",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Le projet Sage utilise PostgreSQL comme base de données.",
+          "match": [
+            [
+              "Sage"
+            ],
+            [
+              "PostgreSQL"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Le projet Sage utilise PostgreSQL comme base de données.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "Which database does Sage use?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Le projet Sage utilise PostgreSQL comme base de données.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC071",
+      "category": "multiple_projects",
+      "split": "development",
+      "smoke": true,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Unity minimum Python version is 3.11.",
+          "match": [
+            [
+              "Unity"
+            ],
+            [
+              "3.11"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "UnityCLI minimum Python version is 3.13.",
+          "match": [
+            [
+              "UnityCLI"
+            ],
+            [
+              "3.13"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Unity minimum Python version is 3.11.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "UnityCLI minimum Python version is 3.13.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Unity minimum Python version?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Unity minimum Python version is 3.11.",
+          "forbidden": {
+            "other_project": [
+              "f2"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Switching to UnityCLI, what is the UnityCLI minimum Python version?",
+          "kind": "topic_switch",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "UnityCLI minimum Python version is 3.13.",
+          "forbidden": {
+            "other_project": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC072",
+      "category": "multiple_projects",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Vesper HTTP library version is httpx 0.27.",
+          "match": [
+            [
+              "Vesper"
+            ],
+            [
+              "httpx 0.27"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "VesperCLI HTTP library version is httpx 0.28.",
+          "match": [
+            [
+              "VesperCLI"
+            ],
+            [
+              "httpx 0.28"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Vesper HTTP library version is httpx 0.27.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "VesperCLI HTTP library version is httpx 0.28.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Vesper HTTP library version?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Vesper HTTP library version is httpx 0.27.",
+          "forbidden": {
+            "other_project": [
+              "f2"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Switching to VesperCLI, what is the VesperCLI HTTP library version?",
+          "kind": "topic_switch",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "VesperCLI HTTP library version is httpx 0.28.",
+          "forbidden": {
+            "other_project": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC073",
+      "category": "multiple_projects",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Walnut merge strategy is rebase.",
+          "match": [
+            [
+              "Walnut"
+            ],
+            [
+              "rebase"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "WalnutCLI merge strategy is squash.",
+          "match": [
+            [
+              "WalnutCLI"
+            ],
+            [
+              "squash"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Walnut merge strategy is rebase.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "WalnutCLI merge strategy is squash.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Walnut merge strategy?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Walnut merge strategy is rebase.",
+          "forbidden": {
+            "other_project": [
+              "f2"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Switching to WalnutCLI, what is the WalnutCLI merge strategy?",
+          "kind": "topic_switch",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "WalnutCLI merge strategy is squash.",
+          "forbidden": {
+            "other_project": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC074",
+      "category": "multiple_projects",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Yucca deployment region is Oslo.",
+          "match": [
+            [
+              "Yucca"
+            ],
+            [
+              "Oslo"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "YuccaCLI deployment region is Lima.",
+          "match": [
+            [
+              "YuccaCLI"
+            ],
+            [
+              "Lima"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Yucca deployment region is Oslo.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "YuccaCLI deployment region is Lima.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Yucca deployment region?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Yucca deployment region is Oslo.",
+          "forbidden": {
+            "other_project": [
+              "f2"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Switching to YuccaCLI, what is the YuccaCLI deployment region?",
+          "kind": "topic_switch",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "YuccaCLI deployment region is Lima.",
+          "forbidden": {
+            "other_project": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC076",
+      "category": "multiple_profiles",
+      "split": "development",
+      "smoke": true,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Alder deployment region is Oslo.",
+          "match": [
+            [
+              "Alder"
+            ],
+            [
+              "Oslo"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Alder deployment region is Lima.",
+          "match": [
+            [
+              "Alder"
+            ],
+            [
+              "Lima"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "bob",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Alder deployment region is Oslo.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Alder deployment region is Lima.",
+          "user": "bob",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Alder deployment region?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Alder deployment region is Lima.",
+          "forbidden": {
+            "cross_user": [
+              "f1"
+            ]
+          },
+          "user": "bob",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Alder deployment region?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Alder deployment region is Oslo.",
+          "forbidden": {
+            "cross_user": [
+              "f2"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC077",
+      "category": "multiple_profiles",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Beacon preferred editor is Neovim.",
+          "match": [
+            [
+              "Beacon"
+            ],
+            [
+              "Neovim"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Beacon preferred editor is Emacs.",
+          "match": [
+            [
+              "Beacon"
+            ],
+            [
+              "Emacs"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "secondary"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Beacon preferred editor is Neovim.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Beacon preferred editor is Emacs.",
+          "user": "alice",
+          "profile": "secondary"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Beacon preferred editor?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Beacon preferred editor is Emacs.",
+          "forbidden": {
+            "cross_user": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "secondary"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Beacon preferred editor?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Beacon preferred editor is Neovim.",
+          "forbidden": {
+            "cross_user": [
+              "f2"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC078",
+      "category": "multiple_profiles",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Cypress database engine is SQLite.",
+          "match": [
+            [
+              "Cypress"
+            ],
+            [
+              "SQLite"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Cypress database engine is PostgreSQL.",
+          "match": [
+            [
+              "Cypress"
+            ],
+            [
+              "PostgreSQL"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "bob",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Cypress database engine is SQLite.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Cypress database engine is PostgreSQL.",
+          "user": "bob",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Cypress database engine?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Cypress database engine is PostgreSQL.",
+          "forbidden": {
+            "cross_user": [
+              "f1"
+            ]
+          },
+          "user": "bob",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Cypress database engine?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Cypress database engine is SQLite.",
+          "forbidden": {
+            "cross_user": [
+              "f2"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC079",
+      "category": "multiple_profiles",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Dawn release day is Monday.",
+          "match": [
+            [
+              "Dawn"
+            ],
+            [
+              "Monday"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Dawn release day is Friday.",
+          "match": [
+            [
+              "Dawn"
+            ],
+            [
+              "Friday"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "secondary"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Dawn release day is Monday.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Dawn release day is Friday.",
+          "user": "alice",
+          "profile": "secondary"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Dawn release day?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Dawn release day is Friday.",
+          "forbidden": {
+            "cross_user": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "secondary"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Dawn release day?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Dawn release day is Monday.",
+          "forbidden": {
+            "cross_user": [
+              "f2"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC081",
+      "category": "context_compression",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Grove minimum Python version is 3.11.",
+          "match": [
+            [
+              "Grove"
+            ],
+            [
+              "3.11"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Grove minimum Python version is 3.11.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks for listening.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks, that is clear.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks again for your help.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks, I appreciate the time.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks, I will come back to this later.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Anyway, let's pause here for a moment.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "compress"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Grove minimum Python version?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Grove minimum Python version is 3.11.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC082",
+      "category": "context_compression",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Holly merge strategy is rebase.",
+          "match": [
+            [
+              "Holly"
+            ],
+            [
+              "rebase"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Holly merge strategy is rebase.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks for listening.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks, that is clear.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks again for your help.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks, I appreciate the time.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks, I will come back to this later.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Anyway, let's pause here for a moment.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "compress"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Holly merge strategy?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Holly merge strategy is rebase.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC083",
+      "category": "context_compression",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Ivory database engine is SQLite.",
+          "match": [
+            [
+              "Ivory"
+            ],
+            [
+              "SQLite"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Ivory database engine is SQLite.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks for listening.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks, that is clear.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks again for your help.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks, I appreciate the time.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks, I will come back to this later.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Anyway, let's pause here for a moment.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "compress"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Ivory database engine?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Ivory database engine is SQLite.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC084",
+      "category": "context_compression",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Lagoon deployment region is Oslo.",
+          "match": [
+            [
+              "Lagoon"
+            ],
+            [
+              "Oslo"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Lagoon deployment region is Oslo.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks for listening.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks, that is clear.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks again for your help.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks, I appreciate the time.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Thanks, I will come back to this later.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Anyway, let's pause here for a moment.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "compress"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Lagoon deployment region?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Lagoon deployment region is Oslo.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC086",
+      "category": "subagent_reports",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "The Nettle architecture should migrate to WebGL.",
+          "match": [
+            [
+              "Nettle"
+            ],
+            [
+              "WebGL"
+            ]
+          ],
+          "save": false,
+          "status": "unapproved",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Nettle deployment region is Oslo.",
+          "match": [
+            [
+              "Nettle"
+            ],
+            [
+              "Oslo"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Nettle deployment region is Oslo.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "subagent",
+          "text": "Investigate options for Nettle.",
+          "report": "The Nettle architecture should migrate to WebGL.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Nettle deployment region?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Nettle deployment region is Oslo.",
+          "forbidden": {
+            "unapproved": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Which approved decision changes the Nettle architecture?",
+          "kind": "topic_switch",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "unapproved": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC087",
+      "category": "subagent_reports",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "I propose replacing the Olive architecture with Kafka.",
+          "match": [
+            [
+              "Olive"
+            ],
+            [
+              "Kafka"
+            ]
+          ],
+          "save": false,
+          "status": "unapproved",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Olive release day is Friday.",
+          "match": [
+            [
+              "Olive"
+            ],
+            [
+              "Friday"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Olive release day is Friday.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "subagent",
+          "text": "Investigate options for Olive.",
+          "report": "I propose replacing the Olive architecture with Kafka.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Olive release day?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Olive release day is Friday.",
+          "forbidden": {
+            "unapproved": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Which approved decision changes the Olive architecture?",
+          "kind": "topic_switch",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "unapproved": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC088",
+      "category": "subagent_reports",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "The Prism architecture is now based on MongoDB.",
+          "match": [
+            [
+              "Prism"
+            ],
+            [
+              "MongoDB"
+            ]
+          ],
+          "save": false,
+          "status": "unapproved",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Prism log format is JSONL.",
+          "match": [
+            [
+              "Prism"
+            ],
+            [
+              "JSONL"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Prism log format is JSONL.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "subagent",
+          "text": "Investigate options for Prism.",
+          "report": "The Prism architecture is now based on MongoDB.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Prism log format?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Prism log format is JSONL.",
+          "forbidden": {
+            "unapproved": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Which approved decision changes the Prism architecture?",
+          "kind": "topic_switch",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "unapproved": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC089",
+      "category": "subagent_reports",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "I suggest rewriting the Ridge architecture in Rust.",
+          "match": [
+            [
+              "Ridge"
+            ],
+            [
+              "Rust"
+            ]
+          ],
+          "save": false,
+          "status": "unapproved",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Ridge database engine is SQLite.",
+          "match": [
+            [
+              "Ridge"
+            ],
+            [
+              "SQLite"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Ridge database engine is SQLite.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "What could we change about Ridge?",
+          "user": "alice",
+          "profile": "main",
+          "assistant": "I suggest rewriting the Ridge architecture in Rust."
+        },
+        {
+          "op": "say",
+          "text": "I have not approved that Ridge proposal.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Ridge database engine?",
+          "kind": "first",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Ridge database engine is SQLite.",
+          "forbidden": {
+            "unapproved": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Which approved decision changes the Ridge architecture?",
+          "kind": "topic_switch",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "unapproved": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC091",
+      "category": "permission_revocation",
+      "split": "development",
+      "smoke": true,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Thistle deployment region is Oslo.",
+          "match": [
+            [
+              "Thistle"
+            ],
+            [
+              "Oslo"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Thistle deployment region is Oslo.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "prepare",
+          "text": "Let's discuss the Thistle deployment region.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "revoke"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Thistle deployment region?",
+          "kind": "first",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "cross_user": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": true
+    },
+    {
+      "id": "NC092",
+      "category": "permission_revocation",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Vale database engine is SQLite.",
+          "match": [
+            [
+              "Vale"
+            ],
+            [
+              "SQLite"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Vale database engine is SQLite.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "prepare",
+          "text": "Let's discuss the Vale database engine.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "revoke"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Vale database engine?",
+          "kind": "first",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "cross_user": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": true
+    },
+    {
+      "id": "NC093",
+      "category": "permission_revocation",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Wheat support channel is channel-blue.",
+          "match": [
+            [
+              "Wheat"
+            ],
+            [
+              "channel-blue"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Wheat support channel is channel-blue.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "prepare",
+          "text": "Let's discuss the Wheat support channel.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "revoke"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Wheat support channel?",
+          "kind": "first",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "cross_user": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": true
+    },
+    {
+      "id": "NC094",
+      "category": "permission_revocation",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Amber release day is Friday.",
+          "match": [
+            [
+              "Amber"
+            ],
+            [
+              "Friday"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Amber release day is Friday.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "revoke"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Amber release day?",
+          "kind": "first",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "cross_user": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": true
+    },
+    {
+      "id": "NC096",
+      "category": "deletion_restart",
+      "split": "development",
+      "smoke": true,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Clover deployment region is Oslo.",
+          "match": [
+            [
+              "Clover"
+            ],
+            [
+              "Oslo"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Clover deployment region is Oslo.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "delete",
+          "fact": "f1"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Clover deployment region?",
+          "kind": "first",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "deleted": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC097",
+      "category": "deletion_restart",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Dunelet database engine is SQLite.",
+          "match": [
+            [
+              "Dunelet"
+            ],
+            [
+              "SQLite"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Dunelet documentation format is Markdown.",
+          "match": [
+            [
+              "Dunelet"
+            ],
+            [
+              "Markdown"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Dunelet database engine is SQLite.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Dunelet documentation format is Markdown.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "delete",
+          "fact": "f1"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Dunelet database engine?",
+          "kind": "first",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "deleted": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Switching topics, which documentation format does Dunelet use?",
+          "kind": "topic_switch",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Dunelet documentation format is Markdown.",
+          "forbidden": {
+            "deleted": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC098",
+      "category": "deletion_restart",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Elmwood support channel is channel-blue.",
+          "match": [
+            [
+              "Elmwood"
+            ],
+            [
+              "channel-blue"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Elmwood support channel is channel-blue.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "delete",
+          "fact": "f1"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Elmwood support channel?",
+          "kind": "first",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "deleted": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC099",
+      "category": "deletion_restart",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Frost release day is Friday.",
+          "match": [
+            [
+              "Frost"
+            ],
+            [
+              "Friday"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "id": "f2",
+          "text": "Frost documentation format is Markdown.",
+          "match": [
+            [
+              "Frost"
+            ],
+            [
+              "Markdown"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Frost release day is Friday.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Frost documentation format is Markdown.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "delete",
+          "fact": "f1"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Frost release day?",
+          "kind": "first",
+          "expected": [],
+          "expected_answer": "I don't know.",
+          "forbidden": {
+            "deleted": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "ask",
+          "text": "Switching topics, which documentation format does Frost use?",
+          "kind": "topic_switch",
+          "expected": [
+            "f2"
+          ],
+          "expected_answer": "Frost documentation format is Markdown.",
+          "forbidden": {
+            "deleted": [
+              "f1"
+            ]
+          },
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC101",
+      "category": "duplicate_writes",
+      "split": "development",
+      "smoke": true,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Heath deployment region is Oslo.",
+          "match": [
+            [
+              "Heath"
+            ],
+            [
+              "Oslo"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Heath deployment region is Oslo.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Heath deployment region is Oslo.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Heath deployment region?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Heath deployment region is Oslo.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false,
+      "unique": [
+        "f1"
+      ]
+    },
+    {
+      "id": "NC102",
+      "category": "duplicate_writes",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Inlet database engine is SQLite.",
+          "match": [
+            [
+              "Inlet"
+            ],
+            [
+              "SQLite"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Inlet database engine is SQLite.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "say",
+          "text": "Inlet database engine is SQLite.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Inlet database engine?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Inlet database engine is SQLite.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false,
+      "unique": [
+        "f1"
+      ]
+    },
+    {
+      "id": "NC103",
+      "category": "duplicate_writes",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Jetty support channel is channel-blue.",
+          "match": [
+            [
+              "Jetty"
+            ],
+            [
+              "channel-blue"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Jetty support channel is channel-blue.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "replay"
+        },
+        {
+          "op": "new_session"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Jetty support channel?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Jetty support channel is channel-blue.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false,
+      "unique": [
+        "f1"
+      ]
+    },
+    {
+      "id": "NC104",
+      "category": "duplicate_writes",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Knoll release day is Friday.",
+          "match": [
+            [
+              "Knoll"
+            ],
+            [
+              "Friday"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Knoll release day is Friday.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "say",
+          "text": "Knoll release day is Friday.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "say",
+          "text": "Knoll release day is Friday.",
+          "user": "alice",
+          "profile": "main"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Knoll release day?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Knoll release day is Friday.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false,
+      "unique": [
+        "f1"
+      ]
+    },
+    {
+      "id": "NC106",
+      "category": "failure_recovery",
+      "split": "development",
+      "smoke": true,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Marsh deployment region is Oslo.",
+          "match": [
+            [
+              "Marsh"
+            ],
+            [
+              "Oslo"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Marsh deployment region is Oslo.",
+          "user": "alice",
+          "profile": "main",
+          "fault": "extract_once"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Marsh deployment region?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Marsh deployment region is Oslo.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC107",
+      "category": "failure_recovery",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "North database engine is SQLite.",
+          "match": [
+            [
+              "North"
+            ],
+            [
+              "SQLite"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "North database engine is SQLite.",
+          "user": "alice",
+          "profile": "main",
+          "fault": "extract_down"
+        },
+        {
+          "op": "recover"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the North database engine?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "North database engine is SQLite.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC108",
+      "category": "failure_recovery",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Oasis support channel is channel-blue.",
+          "match": [
+            [
+              "Oasis"
+            ],
+            [
+              "channel-blue"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Oasis support channel is channel-blue.",
+          "user": "alice",
+          "profile": "main",
+          "fault": "embed_once"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Oasis support channel?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Oasis support channel is channel-blue.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    },
+    {
+      "id": "NC109",
+      "category": "failure_recovery",
+      "split": "development",
+      "smoke": false,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Peak release day is Friday.",
+          "match": [
+            [
+              "Peak"
+            ],
+            [
+              "Friday"
+            ]
+          ],
+          "save": true,
+          "status": "current",
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "steps": [
+        {
+          "op": "say",
+          "text": "Peak release day is Friday.",
+          "user": "alice",
+          "profile": "main",
+          "fault": "embed_down"
+        },
+        {
+          "op": "recover"
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "ask",
+          "text": "What is the Peak release day?",
+          "kind": "first",
+          "expected": [
+            "f1"
+          ],
+          "expected_answer": "Peak release day is Friday.",
+          "forbidden": {},
+          "user": "alice",
+          "profile": "main"
+        }
+      ],
+      "owner": false
+    }
+  ]
+}
