@@ -24,6 +24,7 @@ import os
 # Jobs that must run and succeed for every event.
 ALWAYS_REQUIRED = (
     "lint",
+    "hermes-versions",
     "tests",
     "python-compat",
     "mcp-coverage",

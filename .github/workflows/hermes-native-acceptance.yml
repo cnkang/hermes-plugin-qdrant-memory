@@ -1,27 +1,286 @@
 name: Hermes native install and upgrade
 on:
   workflow_dispatch:
+    inputs:
+      include_canary:
+        description: Also run the optional nonblocking Hermes canary
+        type: boolean
+        default: false
+  schedule:
+    - cron: '37 6 * * 1'
+  push:
+    branches: [main]
+    paths:
+      # Provider, Runtime, extraction, recall, configuration, secrets and profiles.
+      - 'qdrant_memory/**'
+      - '__init__.py'
+      - 'cli.py'
+      - 'config_schema.py'
+      - 'plugin.yaml'
+      # Packaging, installation and dependencies.
+      - 'pyproject.toml'
+      - 'setup.py'
+      - 'setup.cfg'
+      - 'MANIFEST.in'
+      - 'uv.lock'
+      - 'requirements*.txt'
+      - 'requirements*.in'
+      - 'INSTALL.md'
+      - 'scripts/verify_packaged.py'
+      - 'scripts/check_distribution_layout.py'
+      - 'scripts/check_host_pins.py'
+      - 'scripts/check_dependency_inputs.py'
+      # Native acceptance and its regression tests.
+      - 'scripts/hermes_native_*.py'
+      - 'scripts/qdrant_upgrade_rehearsal.py'
+      - 'tests/test_hermes_native_acceptance.py'
+      - '.github/workflows/hermes-native-acceptance.yml'
   pull_request:
     paths:
+      # Provider, Runtime, extraction, recall, configuration, secrets and profiles.
+      - 'qdrant_memory/**'
+      - '__init__.py'
+      - 'cli.py'
+      - 'config_schema.py'
+      - 'plugin.yaml'
+      # Packaging, installation and dependencies.
+      - 'pyproject.toml'
+      - 'setup.py'
+      - 'setup.cfg'
+      - 'MANIFEST.in'
+      - 'uv.lock'
+      - 'requirements*.txt'
+      - 'requirements*.in'
+      - 'INSTALL.md'
+      - 'scripts/verify_packaged.py'
+      - 'scripts/check_distribution_layout.py'
+      - 'scripts/check_host_pins.py'
+      - 'scripts/check_dependency_inputs.py'
+      # Native acceptance and its regression tests.
+      - 'scripts/hermes_native_*.py'
+      - 'scripts/qdrant_upgrade_rehearsal.py'
+      - 'tests/test_hermes_native_acceptance.py'
       - '.github/workflows/hermes-native-acceptance.yml'
-      - 'scripts/hermes_native_acceptance.py'
 
 permissions:
   contents: read
 
+concurrency:
+  group: hermes-native-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHON_IMAGE: docker.io/library/python:3.14.10-bookworm@sha256:55597a364d2f0e24239c82e1cf159fb7eacf25b52b93d1e30836140a7ce95ea5
+
 jobs:
+  resolve:
+    name: Resolve Hermes and Catalog revisions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      inputs: ${{ steps.record.outputs.inputs }}
+      matrix: ${{ steps.record.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Download public upstream metadata
+        env:
+          # The read-only token remains on the runner; containers receive only data.
+          GH_TOKEN: ${{ github.token }}
+          INCLUDE_CANARY: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.include_canary) }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          meta="$RUNNER_TEMP/hermes-metadata"
+          mkdir -p "$meta"
+          echo '{}' > "$meta/snapshot.json"
+          repo=repos/NousResearch/hermes-agent
+          release_filter='{id,tag_name,draft,prerelease,published_at,immutable,html_url,target_commitish}'
+
+          store() {
+            local key="$1" value="$2"
+            jq --arg key "$key" --argjson value "$value" '.[$key] = $value' \
+              "$meta/snapshot.json" > "$meta/next.json"
+            mv "$meta/next.json" "$meta/snapshot.json"
+          }
+
+          api() {
+            local endpoint="$1" filter="$2" optional="${3:-no}"
+            local attempt value errors
+            errors="$meta/error.txt"
+            for attempt in 1 2 3; do
+              if value=$(gh api "$repo/$endpoint" --jq "$filter" 2>"$errors"); then
+                store "$repo/$endpoint" "$value"
+                return 0
+              fi
+              if [ "$attempt" -lt 3 ] && grep -Eqi 'HTTP (429|500|502|503|504)|timeout|timed out|connection reset|TLS handshake' "$errors"; then
+                sleep "$attempt"
+                continue
+              fi
+              break
+            done
+            if [ "$optional" = yes ]; then
+              store "$repo/$endpoint" null
+              return 0
+            fi
+            echo "::error::Unable to read official Hermes metadata: $endpoint"
+            return 1
+          }
+
+          read_saved() {
+            jq -r --arg key "$repo/$1" '.[$key]' "$meta/snapshot.json"
+          }
+
+          collect_tag() {
+            local tag="$1" optional="${2:-no}"
+            local object kind identifier
+            api "git/ref/tags/$tag" '{ref,object}' "$optional"
+            object=$(read_saved "git/ref/tags/$tag" | jq -c '.object // empty')
+            for depth in 1 2 3; do
+              [ -n "$object" ] || return 0
+              kind=$(jq -r '.type' <<< "$object")
+              [ "$kind" = tag ] || return 0
+              identifier=$(jq -r '.sha' <<< "$object")
+              [[ "$identifier" =~ ^[0-9a-f]{40}$ ]] || return 1
+              api "git/tags/$identifier" '{sha,tag,object,message}' "$optional"
+              object=$(read_saved "git/tags/$identifier" | jq -c '.object // empty')
+            done
+          }
+
+          api releases/latest "$release_filter"
+          api git/ref/heads/main '{ref,object}'
+          stable_tag=$(read_saved releases/latest | jq -r .tag_name)
+          [[ "$stable_tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          collect_tag "$stable_tag"
+
+          object=$(read_saved "git/ref/tags/$stable_tag" | jq -c .object)
+          for depth in 1 2 3; do
+            [ "$(jq -r .type <<< "$object")" = tag ] || break
+            identifier=$(jq -r .sha <<< "$object")
+            object=$(read_saved "git/tags/$identifier" | jq -c .object)
+          done
+          stable_sha=$(jq -r .sha <<< "$object")
+          main_sha=$(read_saved git/ref/heads/main | jq -r .object.sha)
+          [[ "$stable_sha" =~ ^[0-9a-f]{40}$ && "$main_sha" =~ ^[0-9a-f]{40}$ ]]
+          minimum_sha=1432f26bd6df5474ce36fb3c77acf4555de283c7
+          compare_filter='{status,merge_base_commit:{sha:.merge_base_commit.sha}}'
+          if [ "$minimum_sha" != "$stable_sha" ]; then
+            api "compare/$minimum_sha...$stable_sha?per_page=1" "$compare_filter"
+          fi
+          if [ "$stable_sha" != "$main_sha" ]; then
+            api "compare/$stable_sha...$main_sha?per_page=1" "$compare_filter"
+          fi
+
+          catalog_ok=false
+          for attempt in 1 2 3; do
+            code=$(curl --silent --show-error --proto '=https' --max-time 30 \
+              --max-filesize 16777216 -H 'Accept-Encoding: identity' \
+              -o "$meta/catalog.json" -w '%{http_code}' \
+              https://hermes-assets.nousresearch.com/api/plugin-catalog.json) || code=000
+            if [ "$code" = 200 ]; then
+              catalog_ok=true
+              break
+            fi
+            case "$code" in
+              000|429|500|502|503|504)
+                if [ "$attempt" -lt 3 ]; then sleep "$attempt"; fi
+                ;;
+              *) break ;;
+            esac
+          done
+          [ "$catalog_ok" = true ]
+          catalog=$(jq -c '{entries: [.entries[] | select(.name == "qdrant-memory")], removed: [(.removed // [])[] | select(.name == "qdrant-memory")]}' "$meta/catalog.json")
+          store catalog "$catalog"
+
+          if [ "${INCLUDE_CANARY:-false}" = true ]; then
+            api 'releases?per_page=100' "[.[] | $release_filter]" yes
+            canary_tag=$(read_saved 'releases?per_page=100' | jq -r '
+              if type == "array" then
+                [.[] | select(.draft == false and .prerelease == true and .published_at != null)
+                 | select(.tag_name | test("^canary\\.[0-9]{8}T[0-9]{6}Z-v[0-9]+\\.[0-9]+\\.[0-9]+$"))
+                 | .tag_name]
+                | sort | last // empty
+              else empty end')
+            if [ -n "$canary_tag" ]; then
+              collect_tag "$canary_tag" yes
+            fi
+          fi
+          chmod 644 "$meta/snapshot.json"
+      - name: Verify resolved inputs in an isolated container
+        env:
+          INCLUDE_CANARY: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.include_canary) }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          bundle="$RUNNER_TEMP/native-runtime.bundle"
+          git bundle create "$bundle" HEAD
+          output="$RUNNER_TEMP/hermes-resolved"
+          mkdir -p "$output"
+          canary=()
+          if [ "$INCLUDE_CANARY" = true ]; then
+            canary=(--canary)
+          fi
+          docker run --rm -i --cap-drop=ALL --security-opt=no-new-privileges \
+            --user "$(id -u):$(id -g)" \
+            --volume "$bundle:/runtime.bundle:ro" \
+            --volume "$RUNNER_TEMP/hermes-metadata/snapshot.json:/metadata.json:ro" \
+            --volume "$output:/output" \
+            --env "RUNTIME_SHA=$GITHUB_SHA" \
+            "$PYTHON_IMAGE" bash -euo pipefail -c '
+              work=$(mktemp -d)
+              git init -q "$work/runtime"
+              git -C "$work/runtime" fetch -q --no-tags /runtime.bundle HEAD
+              git -C "$work/runtime" checkout -q --detach FETCH_HEAD
+              test "$(git -C "$work/runtime" rev-parse HEAD)" = "$RUNTIME_SHA"
+              python -I "$work/runtime/scripts/hermes_native_versions.py" \
+                --snapshot /metadata.json --output /output/inputs.json "$@"
+            ' resolver "${canary[@]}"
+      - name: Record resolved inputs
+        id: record
+        env:
+          INCLUDE_CANARY: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.include_canary) }}
+        run: |
+          file="$RUNNER_TEMP/hermes-resolved/inputs.json"
+          # Treat container output only as data on the outer runner.
+          test -f "$file" && test ! -L "$file"
+          jq -ce . "$file" > "$RUNNER_TEMP/hermes-inputs.json"
+          {
+            echo "inputs=$(jq -c . "$RUNNER_TEMP/hermes-inputs.json")"
+            if [ "$INCLUDE_CANARY" = true ]; then
+              echo 'matrix=["minimum","latest-stable","latest-main","canary"]'
+            else
+              echo 'matrix=["minimum","latest-stable","latest-main"]'
+            fi
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo '## Resolved native acceptance inputs'
+            echo ''
+            echo "Runtime commit: \`$GITHUB_SHA\`"
+            echo ''
+            echo '```json'
+            jq . "$RUNNER_TEMP/hermes-inputs.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Save resolved inputs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: hermes-native-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hermes-inputs.json
+          if-no-files-found: error
+          retention-days: 30
+
   native:
     name: Native installer (${{ matrix.host }})
+    needs: resolve
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
+    # Upstream main and canary are early warnings. Their failures remain visible
+    # in the job log and summary without blocking supported stable hosts.
+    continue-on-error: ${{ matrix.host == 'latest-main' || matrix.host == 'canary' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - host: minimum
-            hermes_ref: 1432f26bd6df5474ce36fb3c77acf4555de283c7
-          - host: latest-main
-            hermes_ref: main
+        host: ${{ fromJSON(needs.resolve.outputs.matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -31,19 +290,28 @@ jobs:
           persist-credentials: false
       - name: Run real Hermes CLI in a credential-free container
         env:
-          PYTHON_IMAGE: docker.io/library/python:3.14.10-bookworm@sha256:55597a364d2f0e24239c82e1cf159fb7eacf25b52b93d1e30836140a7ce95ea5
-          HERMES_REF: ${{ matrix.hermes_ref }}
           HOST_KIND: ${{ matrix.host }}
+          RESOLVED_INPUTS: ${{ needs.resolve.outputs.inputs }}
         run: |
           # Do not mount GitHub credentials, runner caches, HOME, or the Docker socket.
           # Neither the proposed Runtime nor fetched Hermes code runs on the outer runner.
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           bundle="$RUNNER_TEMP/native-runtime.bundle"
           git bundle create "$bundle" HEAD
+          inputs="$RUNNER_TEMP/hermes-inputs.json"
+          printf '%s\n' "$RESOLVED_INPUTS" > "$inputs"
+          hermes_sha=$(jq -er --arg host "$HOST_KIND" '.hosts[$host].sha' "$inputs")
+          [[ "$hermes_sha" =~ ^[0-9a-f]{40}$ ]]
+          output="$RUNNER_TEMP/hermes-native-report"
+          mkdir -p "$output"
+          # The existing acceptance container runs as root with all capabilities dropped.
+          chmod 777 "$output"
           docker_args=(
             --rm -i --cap-drop=ALL --security-opt=no-new-privileges
             --volume "$bundle:/runtime.bundle:ro"
-            --env "RUNTIME_SHA=$GITHUB_SHA" --env "HERMES_REF=$HERMES_REF"
+            --volume "$inputs:/inputs.json:ro"
+            --volume "$output:/output"
+            --env "RUNTIME_SHA=$GITHUB_SHA" --env "HERMES_REF=$hermes_sha"
             --env "HOST_KIND=$HOST_KIND" --env PYTHONUNBUFFERED=1
           )
           docker run "${docker_args[@]}" "$PYTHON_IMAGE" bash -euo pipefail -s <<'BASH'
@@ -55,15 +323,56 @@ jobs:
 
           upstream=https://github.com/NousResearch/hermes-agent.git
           revision=$HERMES_REF
-          if [[ "$revision" == main ]]; then
-            revision=$(git ls-remote --exit-code "$upstream" refs/heads/main | cut -f 1)
-          fi
           [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
           git init -q "$work/hermes"
-          git -C "$work/hermes" fetch -q --no-tags --depth=1 "$upstream" "$revision"
+          for attempt in 1 2 3; do
+            if git -C "$work/hermes" fetch -q --no-tags --depth=1 "$upstream" "$revision" 2> "$work/fetch-error"; then
+              break
+            fi
+            cat "$work/fetch-error" >&2
+            if [ "$attempt" -eq 3 ] || ! grep -Eqi 'Could not resolve host|Connection timed out|Connection reset|TLS connection|HTTP 429|HTTP 500|HTTP 502|HTTP 503|HTTP 504|returned error: (429|500|502|503|504)|early EOF' "$work/fetch-error"; then
+              exit 1
+            fi
+            sleep "$attempt"
+          done
           git -C "$work/hermes" checkout -q --detach FETCH_HEAD
           test "$(git -C "$work/hermes" rev-parse HEAD)" = "$revision"
           python -m pip install --only-binary=:all: 'uv==0.13.6'
           cd "$work/runtime"
-          python -I scripts/hermes_native_acceptance.py "$work/hermes" "$RUNTIME_SHA" "$HOST_KIND"
+          python -I scripts/hermes_native_acceptance.py "$work/hermes" "$RUNTIME_SHA" "$HOST_KIND" \
+            --inputs /inputs.json --report /output/report.json
           BASH
+      - name: Record executed versions and results
+        if: always()
+        env:
+          HOST_KIND: ${{ matrix.host }}
+          RESOLVED_INPUTS: ${{ needs.resolve.outputs.inputs }}
+        run: |
+          report="$RUNNER_TEMP/hermes-native-report/report.json"
+          {
+            echo "## Native acceptance: $HOST_KIND"
+            echo ""
+            if [ -f "$report" ] && [ ! -L "$report" ] && [ "$(stat -c %s "$report")" -le 65536 ]; then
+              echo '```json'
+              jq -c . "$report"
+              echo '```'
+            else
+              echo 'No acceptance report was produced. Resolved inputs:'
+              echo '```json'
+              jq -c . <<< "$RESOLVED_INPUTS"
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$HOST_KIND" = latest-main ] || [ "$HOST_KIND" = canary ]; then
+            if ! { [ -f "$report" ] && [ ! -L "$report" ] && jq -e '.status == "PASS"' "$report" >/dev/null; }; then
+              echo "::warning::Early-warning Hermes lane $HOST_KIND did not pass. See the job log and summary."
+            fi
+          fi
+      - name: Save native acceptance report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: hermes-native-${{ matrix.host }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hermes-native-report/report.json
+          if-no-files-found: warn
+          retention-days: 30

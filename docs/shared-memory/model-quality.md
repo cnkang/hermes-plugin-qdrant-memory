@@ -115,7 +115,7 @@ Its result needs a completed CI run.
 
 ## Small-model smoke workflow
 
-`owner-model-smoke.yml` runs on relevant pull requests and main changes. It also accepts a manual request.
+`owner-model-smoke.yml` runs weekly on the default branch. It also accepts a manual request.
 The default smoke profile selects `qwen3.5:0.8b`, with thinking disabled, and `all-minilm:22m` with 384 embedding dimensions.
 Both model manifests are fixed in the profile. CI requires five independent lifecycle runs before acceptance.
 The smaller `qwen3:0.6b` package is about 523 MB. It failed both initial smoke attempts with empty extraction.

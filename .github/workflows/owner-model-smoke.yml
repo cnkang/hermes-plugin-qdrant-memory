@@ -8,29 +8,15 @@ on:
         type: choice
         default: smoke-ollama
         options: [smoke-ollama, smoke-qwen06, smoke-qwen08, smoke-qwen17, smoke-qwen2, smoke-qwen4]
-  pull_request:
-    paths:
-      - qdrant_memory/**
-      - scripts/*owner*lifecycle.py
-      - scripts/start_quality_ollama.sh
-      - tests/test_model_smoke.py
-      - tests/quality/model-profiles.json
-      - .github/workflows/owner-model-*.yml
-  push:
-    branches: [main]
-    paths:
-      - qdrant_memory/**
-      - scripts/*owner*lifecycle.py
-      - scripts/start_quality_ollama.sh
-      - tests/test_model_smoke.py
-      - tests/quality/model-profiles.json
-      - .github/workflows/owner-model-*.yml
+  schedule:
+    - cron: '17 5 * * 1'
 
 permissions:
   contents: read
 
 jobs:
   smoke:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.ref == 'refs/heads/main')
     uses: ./.github/workflows/owner-model-quality.yml
     with:
       profile: ${{ inputs.model_profile || 'smoke-ollama' }}

@@ -42,8 +42,9 @@ python3 scripts/check_http_response_policy.py
 - Ruff lint and formatting.
 - The HTTP response policy check, which keeps identity encoding and body-size
   limits in `qdrant_memory.http_response`.
-- The canonical Hermes test runner on Python 3.11 host contracts (CI runs the minimum
-  supported release and the latest Hermes `main`. Locally one host is enough).
+- The canonical Hermes test runner on Python 3.11 host contracts (CI requires the minimum
+  supported release and the latest stable release, and reports the latest Hermes
+  `main` as an early warning. Locally one host is enough).
 - Pull requests require SonarCloud, Snyk Code and the required security-scan
   gate. The credential-free dependency-lock policy also runs on each PR. The
   Snyk dependency scan runs only on trusted `main`, so its organization token

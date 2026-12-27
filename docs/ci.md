@@ -82,26 +82,50 @@ still reject a failed dependency job. A dispatch cannot replace a successful
 
 ## Native Hermes installer acceptance
 
-**Hermes native install and upgrade** is a separate GitHub-hosted check. From
-Actions, choose the workflow and select the candidate branch containing it.
-It records the exact Runtime checkout and both Hermes revisions: minimum
-1.0.1 (the minimum for the next Native release) and the fetched upstream `main`.
-Pull requests that change the workflow
-or its test driver also run it on the PR merge preview. A dispatch tests the
-selected ref's exact commit. The host code runs in a pinned official Python
-container that imports a read-only Git bundle. The container does not receive GitHub
-tokens, caches, the runner's home or its Docker socket. It resolves Hermes
-`main` to a full SHA and then fetches and verifies that exact revision.
+**Hermes native install and upgrade** is a separate GitHub-hosted check on Linux.
+It runs for relevant pull requests, pushes to `main`, a weekly schedule and manual
+dispatch. The path filters cover the provider, Runtime, extraction, recall,
+configuration, credentials, profiles, packaging, installation, dependencies and
+native acceptance scripts.
+
+| Lane | Host selection | Result |
+| --- | --- | --- |
+| `minimum` | Hermes 1.0.1 at `1432f26bd6df5474ce36fb3c77acf4555de283c7` | Blocking |
+| `latest-stable` | Latest published stable release from `NousResearch/hermes-agent` | Blocking |
+| `latest-main` | Upstream `main`, resolved once per run | Early warning, nonblocking |
+| `canary` | Newest published Hermes canary, on the weekly schedule or when requested by manual dispatch | Optional, nonblocking |
+
+`scripts/hermes_native_versions.py` resolves the stable release automatically.
+It accepts only published immutable releases with a stable semantic-version tag,
+rejects versions older than the reviewed floor 1.1.1, and verifies the tag,
+release metadata and ancestry from the minimum host through upstream `main`.
+Hermes release tags are currently unsigned; this check relies on the official
+repository's immutable GitHub releases and does not claim a cryptographic
+signature by a Hermes maintainer. Resolution fails if metadata is missing or
+inconsistent; it does not silently substitute an older version. These are CI
+test inputs only and do not change published Catalog or package pins.
+
+The resolver job uses its read-only GitHub token only to download public
+metadata on the runner. Validation and all Hermes execution take place in a
+pinned official Python container, which receives no GitHub token, cache,
+runner home or Docker socket. The run summary and retained artifacts record
+the Runtime commit, Hermes version and commit, Catalog version and commit, and
+each acceptance result. A rerun of failed jobs reuses the successful resolver
+job's inputs; rerunning all jobs resolves them again.
 
 Unlike the behavior-contract and wheel-install jobs, this runs the real
 `hermes plugins install`, `plugins update`, `plugins doctor` and
-`memory status` commands. Fresh installs use the exact commit; upgrades
-start on the public 0.7.3 commit and advance a private Git mirror by one
-fast-forward before running the normal updater. The original synthetic
-profile survives the upgrade, including the retained record ID, a deletion,
-and the SQLite Ledger. Independent Hermes provider processes check native
-prefetch, using a loopback embedding fixture. This checks registration,
-storage and prefetch, not LLM extraction quality or Qdrant Cloud.
+`memory status` commands. Fresh installs use the exact candidate commit.
+One upgrade starts from the revision currently published in the live Hermes
+Plugin Catalog. Two retained upgrades start from Runtime 0.8.0 and 0.7.3.
+If the Catalog already names one of those retained revisions, that revision is
+tested once. Each case uses a separate disposable profile and advances a private
+Git mirror to the candidate before running the normal updater. The original
+synthetic profile survives the upgrade, including the retained record ID, a
+deletion, and the SQLite Ledger. Independent Hermes provider processes check
+the four tools registered with Hermes `MemoryManager`, native prefetch, and a
+new write after upgrading. Embeddings come from a loopback fixture. This checks
+registration, storage and prefetch, not LLM extraction quality or Qdrant Cloud.
 
 These are custom source installs, not Catalog approvals. If Hermes requires
 interactive trust review, the run shows `BLOCKED` and does not pass this
@@ -218,8 +242,8 @@ Configure the `qdrant-cloud` environment with approved-ref restrictions and
 appropriate approval requirements. Manual dispatch can select another ref.
 Workflow triggers alone do not protect credentials. Keep credential access
 restricted when testing a release.
-The compatibility matrix combines an immutable minimum reference with the moving
-latest `main`. The weekly tracker adds the host sync-boundary checks.
+The compatibility matrix combines an immutable minimum reference, the verified
+latest stable release and the moving latest `main`. The weekly tracker adds the host sync-boundary checks.
 Merged main `112e403c` passed CI, the platform matrix and executed authenticated
 Cloud integration after the finalization PR #18 merged. The earlier `ff5712d`,
 `f6a2e97` and `32bd4e7`
@@ -227,19 +251,17 @@ snapshots remain in the validation record.
 See [validation evidence](validation.md) for exact-SHA run links and the
 [release notes](releases/v0.1.0.md) for the published release's support limits.
 
-Ruff lint/format, the Python 3.11 behavior-contract jobs (minimum and latest
-Hermes host), and the separate Snyk dependency and code jobs run independently
-in parallel. The host contract lanes run files serially because remote tests
+Ruff lint/format, the Python 3.11 behavior-contract jobs (minimum, latest stable
+and latest Hermes `main`), and the separate Snyk dependency and code jobs run
+with the host jobs waiting only for Hermes revision resolution. The host contract lanes run files serially because remote tests
 restart their disposable server. The minimum Hermes host lane collects
 coverage; SonarCloud waits for the test matrix and consumes that artifact, then
 waits for its quality gate. The Snyk jobs in `ci.yml` run on pushes to `main` and manual dispatches
-targeting `main`; their `monitor` steps run only on pushes. The required test
-matrix validates the support range endpoints. It covers the minimum supported release
-v1.0.1 (`1432f26`) for Runtime 0.8.1 Native and the latest Hermes `main`. The `main` ref
-moves, and each run records its checked-out SHA in the run summary. The latest-main lane
-intentionally tracks the moving upstream ref inside the required matrix. An
-upstream regression can fail the gate until it is fixed upstream, and a rerun of
-the same commit can differ. A separately pinned PM prepares dependency
+targeting `main`; their `monitor` steps run only on pushes. The minimum supported release
+v1.0.1 (`1432f26`) and the verified latest stable release are blocking.
+The `main` ref moves, and each run records its checked-out SHA in the run summary.
+The latest-main behavior and host-pin lanes are nonblocking early warnings.
+A separately pinned PM prepares dependency
 environments independently of the host revision under test. Each lane runs a
 digest-pinned Qdrant v1.15.5 service and requires REST/gRPC integration,
 including restart persistence. The platform contract jobs use the historical
@@ -327,8 +349,18 @@ runner clears unlisted environment variables, so this required contract runs
 outside that runner. The dependency builder remains pinned to the known PM commit
 while the tested host source follows `main`. This workflow has read-only repository
 permissions, uses no credentials, and adds the `MemoryManager.sync_all()` boundary
-checks on top of the required latest-main lane. A green historical run applies only
+checks on top of the latest-main early-warning lane. A green historical run applies only
 to the exact Hermes SHA printed in that run summary.
+
+## Separate real-model and Cloud workflows
+
+**Small-model Owner lifecycle smoke** runs weekly and through manual dispatch.
+**Optional local embedding** keeps its credential-free provider and setup
+contract tests on pull requests and pushes to `main`; its real CPU model
+inference steps run only weekly or through manual dispatch. Qdrant Cloud
+workflows remain separate and use protected environments restricted by job
+conditions to this repository's `main` branch. The native acceptance workflow
+uses only synthetic data and a loopback embedding fixture.
 
 ## Host pin compatibility
 

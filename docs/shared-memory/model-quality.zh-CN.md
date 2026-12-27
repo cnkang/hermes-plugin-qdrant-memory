@@ -112,7 +112,7 @@ Precision、positive-case recall、Recall@5 和 MRR@5 均为 1.0。全部十一�
 
 ## 小模型冒烟工作流
 
-`owner-model-smoke.yml` 在相关 pull request 和 main 变更时运行，也可手动触发。
+`owner-model-smoke.yml` 每周在默认分支运行，也可手动触发。
 默认冒烟配置选择关闭思考后的 `qwen3.5:0.8b`，以及 384 维的 `all-minilm:22m` 嵌入模型。
 两个模型清单均固定在配置中。CI 要求五次独立生命周期运行全部通过后才能验收。
 较小的 `qwen3:0.6b` 安装包约 523 MB，但它在前两次冒烟尝试中均返回空提取而失败。
