@@ -11,11 +11,15 @@ record. Equal timestamps retain the existing behavior. A later direct user
 correction and an explicit exact-ID edit can still intentionally revert a fact.
 
 Session-end and pre-compression extraction revisit earlier transcript content.
-These supplementary events use the earliest retained event time of the session
-when checking deletion fences. If the session has no earlier retained event,
-they cannot restore previously deleted matching content. They also preserve
-existing related records that changed after the session began. A new direct
-turn or an explicit add can recreate a deleted memory.
+These supplementary events use the earliest retained event time across the
+session and its recorded continuation ancestors when checking deletion fences.
+The resolved boundary is saved with the prepared event for recovery. If the
+session has no earlier retained event, supplementary extraction cannot restore
+previously deleted matching content. Sessions that existed before continuation
+links were recorded have unknown lineage and receive the same conservative
+treatment until an explicit session reset. Supplementary extraction also
+preserves existing related records that changed after the session began. A new
+direct turn or an explicit add can recreate a deleted memory.
 
 Deleting a corrected record fences earlier committed content of that same
 record as well as its final content. The fence uses retained content hashes;
@@ -33,6 +37,16 @@ preparing writes and before committing them. Revoked, expired or changed
 capture authority cancels unapplied capture. A write already applied before a
 lost acknowledgement is acknowledged during recovery. Credential rotation for
 the same active authority does not revoke capture.
+
+Each event-generated operation records its originating event in the same SQLite
+transaction. Opening an existing ledger links its pending operations to their
+events in an additive upgrade. If an Owner capture operation cannot be linked to
+an authorizing event, it remains failed for operator reconciliation unless the
+write was already applied. If revocation occurs after a builtin replacement
+deleted the previous mirror, the replacement and its event remain failed with
+reason `capture_reconciliation_required`. An operator can restore authorization
+and explicitly retry, or reconcile the missing memory through an authorized
+explicit write.
 
 ## Optional metadata
 
