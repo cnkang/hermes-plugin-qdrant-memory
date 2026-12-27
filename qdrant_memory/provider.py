@@ -25,7 +25,14 @@ from .ledger import Ledger, OwnerBacklogFull
 from .models import Scope
 from .ownership import WriterBusyError, WriterLease
 from .qdrant_store import QdrantStore, build_client
-from .recall_status import RecallAttempt, RecallTracker, RenderedContext, host_limits, record_count
+from .recall_status import (
+    RecallAttempt,
+    RecallTracker,
+    RenderedContext,
+    caller_can_read_status,
+    host_limits,
+    record_count,
+)
 from .reset import (
     ScopeDeleteLegacyIntentError,
     ScopeDeleteRecoveryRequiredError,
@@ -1037,10 +1044,7 @@ class QdrantMemoryProvider(MemoryProvider):
         if attempt is None or self._state != "READY" or not self._accepting:
             return None
         try:
-            from agent.memory_caller_scope import bound_scope, caller_scope
-
-            home = getattr(self, "home", None)
-            if home is None or caller_scope(bound_scope(home), "recall_status") is None:
+            if not caller_can_read_status(getattr(self, "home", None)):
                 return None
             session = attempt.session
             if (

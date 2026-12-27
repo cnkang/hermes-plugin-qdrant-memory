@@ -15,8 +15,9 @@ receive the host's timeout or spill limit. In that mode, a late result can retai
 an indicator, and a preview can report an exact count.
 
 Historical Hermes hosts without `agent.memory_caller_scope`, such as the CI fixture
-`4787e4d`, still return recalled context but hide the indicator because the plugin
-cannot verify the caller's profile.
+`4787e4d`, use the host's profile context to verify the caller. The indicator is
+hidden from other profiles and from multiplexed callers that do not identify a
+profile.
 
 The indicator contains no memory text, queries, user identifiers, or credentials.
 It uses the `RecallStatus` interface available in Hermes v1.0.1 and later.
