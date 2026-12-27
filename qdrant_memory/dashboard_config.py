@@ -16,7 +16,7 @@ from .config import (
     validate,
     validate_url,
 )
-from .config_schema import _CONFIG_LOCK, _strip_embedded_secrets, read_stored_config
+from .config_schema import _strip_embedded_secrets, config_write_lock, read_stored_config
 
 _FIELDS = {
     "mode": ("qdrant", "mode"),
@@ -42,6 +42,10 @@ def _home(hermes_home):
     return home
 
 
+class _FastEmbedError(Exception):
+    """Identify an incomplete FastEmbed selection without exposing configuration."""
+
+
 def _effective(stored):
     """Validate stored or candidate settings and hide internal validation details."""
     try:
@@ -49,6 +53,21 @@ def _effective(stored):
         validate(cfg)
         return cfg
     except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
+        try:
+            from .local_model import DIMENSIONS, MODEL_NAME
+
+            emb = embedding_config(merge(DEFAULTS, stored))
+            if emb.get("provider") == "fastembed" and (
+                emb.get("model") != MODEL_NAME or emb.get("dimensions") != DIMENSIONS
+            ):
+                raise _FastEmbedError()
+        except _FastEmbedError:
+            raise ValueError(
+                f"FastEmbed requires embedding model {MODEL_NAME} and {DIMENSIONS} dimensions; "
+                "submit those values together with the FastEmbed provider"
+            ) from None
+        except (ValueError, TypeError, KeyError, AttributeError):
+            pass
         raise ValueError("Invalid Qdrant Memory configuration") from None
 
 
@@ -88,6 +107,25 @@ def read_config_fields(hermes_home):
         default = DEFAULTS[group][name]
         if default is not None:
             placeholders.setdefault(key, str(default))
+
+    if cfg["embedding"]["mode"] == "inherit":
+        effective = embedding_config(cfg)
+        for key, (group, name) in _FIELDS.items():
+            if group != "embedding":
+                continue
+            # Hermes displays declared defaults for absent values, so return the
+            # effective inherited value that the Runtime actually uses.
+            values.pop(key, None)
+            value = effective.get(name)
+            if key == "embedding_base_url" and not _safe_url(value):
+                placeholders[key] = "Stored endpoint is hidden because it is invalid"
+            elif value is not None:
+                values[key] = deepcopy(value)
+            placeholders[key] = (
+                placeholders[key] + " Inherited; edit in qdrant-memory.json."
+                if key == "embedding_base_url" and not _safe_url(value)
+                else "Inherited embedding setting; edit it in qdrant-memory.json."
+            )
 
     url_env = cfg["qdrant"].get("url_env") or "QDRANT_URL"
     environment_url = secret(url_env)
@@ -192,73 +230,166 @@ def _validate_credentials(before, after, values):
         key = values.get("embedding_api_key") or emb.get("api_key")
         if not key:
             key = secret(emb.get("api_key_env") or "EMBEDDING_API_KEY")
+        previous_emb = embedding_config(before)
+        changed = previous_emb["provider"] == "fastembed" or (
+            str(previous_emb.get("base_url") or "").rstrip("/")
+            != str(emb.get("base_url") or "").rstrip("/")
+        )
+        if changed and key and not values.get("embedding_api_key"):
+            if _credential_name(after, "embedding_api_key") != "EMBEDDING_API_KEY":
+                raise ValueError(
+                    "Changing this embedding endpoint uses a custom credential variable; "
+                    "edit the profile configuration and its credential together"
+                )
+            raise ValueError(
+                "Changing the embedding endpoint requires submitting its API key again"
+            )
         try:
             validate_url(emb["base_url"], api_key=key, require_tls=True)
         except (ValueError, TypeError):
             raise ValueError("Invalid embedding endpoint") from None
 
 
+def _legacy_sections(candidate):
+    """Yield stored sections that may contain legacy inline credentials."""
+    for group in ("qdrant", "embedding"):
+        section = candidate.get(group, {})
+        sections = [section]
+        if group == "embedding" and isinstance(section, dict):
+            fallback = section.get("inherit_fallback")
+            if isinstance(fallback, dict):
+                sections.append(fallback)
+        for item in sections:
+            if isinstance(item, dict) and item.get("api_key"):
+                yield group, item
+
+
 def write_config_fields(values, hermes_home):
     """Validate and atomically persist a partial dashboard update without secrets."""
-    from utils import atomic_json_write
-
     if not isinstance(values, dict):
         raise ValueError("Dashboard configuration update must be an object")
     home = _home(hermes_home)
-    path = home / "qdrant-memory.json"
-    with _CONFIG_LOCK:
-        stored = read_stored_config(home)
-        before = _effective(stored)
-        try:
-            candidate = _apply(stored, values)
-        except (OverflowError, TypeError):
-            raise ValueError("Invalid dashboard configuration value") from None
-        after = _effective(candidate)
+    with config_write_lock(home):
+        _write_config_fields(values, home)
 
-        old_embedding = fingerprint(embedding_config(before))
-        new_embedding = fingerprint(embedding_config(after))
-        if before["embedding"]["mode"] == "inherit":
-            for key, (group, name) in _FIELDS.items():
-                if group == "embedding" and before[group].get(name) != after[group].get(name):
-                    raise ValueError(
-                        "Edit inherited embedding settings through the profile configuration"
-                    )
-        if (
-            old_embedding != new_embedding
-            and _destination(before) == _destination(after)
-            and (home / "qdrant-memory" / "state.db").exists()
-        ):
+
+def _write_config_fields(values, home):
+    """Apply one dashboard update while holding the profile's configuration lock."""
+    from utils import atomic_json_write
+
+    path = home / "qdrant-memory.json"
+    stored = read_stored_config(home)
+    before = _effective(stored)
+    if before["embedding"]["mode"] == "inherit":
+        # A full-form save may resend the inherited values displayed by the panel.
+        effective = embedding_config(before)
+        values = {
+            key: value
+            for key, value in values.items()
+            if not (
+                key in _FIELDS
+                and _FIELDS[key][0] == "embedding"
+                and value is not None
+                and type(value) is type(effective.get(_FIELDS[key][1]))
+                and value == effective.get(_FIELDS[key][1])
+            )
+        }
+    try:
+        candidate = _apply(stored, values)
+    except (OverflowError, TypeError):
+        raise ValueError("Invalid dashboard configuration value") from None
+    after = _effective(candidate)
+
+    old_embedding = fingerprint(embedding_config(before))
+    new_embedding = fingerprint(embedding_config(after))
+    if before["embedding"]["mode"] == "inherit":
+        for key, (group, name) in _FIELDS.items():
+            if group == "embedding" and before[group].get(name) != after[group].get(name):
+                raise ValueError(
+                    "Edit inherited embedding settings through the profile configuration"
+                )
+    if (
+        old_embedding != new_embedding
+        and _destination(before) == _destination(after)
+        and (home / "qdrant-memory" / "state.db").exists()
+    ):
+        raise ValueError(
+            "Changing embeddings for existing memory requires a new collection; "
+            "migrate existing memories explicitly"
+        )
+
+    _validate_credentials(before, after, values)
+
+    # Hermes v1.0.1 checks some credential locks only after the provider returns.
+    submitted = [key for key in _SECRETS if values.get(key)]
+    if submitted:
+        from hermes_cli.config import require_env_writable
+
+        for key in submitted:
+            require_env_writable(_SECRETS[key][1], "set")
+
+    legacy = list(_legacy_sections(candidate))
+    replacements = {}
+    for group, section in legacy:
+        dashboard_key = "api_key" if group == "qdrant" else "embedding_api_key"
+        env_name = section.get("api_key_env") or _SECRETS[dashboard_key][1]
+        replacement = values.get(dashboard_key) if env_name == _SECRETS[dashboard_key][1] else None
+        if replacement:
+            replacements[env_name] = replacement
+            continue
+        environment = secret(env_name)
+        if not environment:
+            raise ValueError("Move the stored credential to the profile environment before saving")
+        if environment != section["api_key"]:
             raise ValueError(
-                "Changing embeddings for existing memory requires a new collection; "
-                "migrate existing memories explicitly"
+                "The stored credential differs from the profile environment credential; "
+                "submit the credential to keep or resolve the conflict in the profile configuration"
             )
 
-        _validate_credentials(before, after, values)
-        if not any(key in _FIELDS for key in values):
-            return
+    if not any(key in _FIELDS for key in values) and not replacements:
+        return
 
-        # Preserve legacy inline credentials only by refusing a write that would lose
-        # the sole credential. The operator must first move it to the profile's .env.
-        for group in ("qdrant", "embedding"):
-            sections = [candidate.get(group, {})]
-            if group == "embedding" and isinstance(candidate.get(group), dict):
-                fallback = candidate[group].get("inherit_fallback")
-                if isinstance(fallback, dict):
-                    sections.append(fallback)
-            for section in sections:
-                if isinstance(section, dict) and section.get("api_key"):
-                    dashboard_key = "api_key" if group == "qdrant" else "embedding_api_key"
-                    env_name = section.get("api_key_env") or _SECRETS[dashboard_key][1]
-                    replacement = (
-                        values.get(dashboard_key)
-                        if env_name == _SECRETS[dashboard_key][1]
-                        else None
-                    )
-                    if not replacement and not secret(env_name):
-                        raise ValueError(
-                            "Move the stored credential to the profile environment before saving"
-                        )
-        _strip_embedded_secrets(candidate)
-        home.mkdir(parents=True, exist_ok=True)
-        atomic_json_write(path, candidate, mode=0o600, fsync_dir=True)
-        path.chmod(0o600)
+    _strip_embedded_secrets(candidate)
+    fallback = candidate.get("embedding", {}).get("inherit_fallback")
+    if (
+        candidate.get("embedding", {}).get("mode") == "inherit"
+        and isinstance(fallback, dict)
+        and not fallback
+    ):
+        # Keep an explicit fallback when its only stored field was a credential.
+        fallback["provider"] = embedding_config(after)["provider"]
+    _effective(candidate)
+
+    if replacements:
+        old_q, new_q = before["qdrant"], after["qdrant"]
+        old_emb, new_emb = embedding_config(before), embedding_config(after)
+        qdrant_changed = "QDRANT_API_KEY" in replacements and (
+            old_q["mode"] != new_q["mode"] or old_q.get("url") != new_q.get("url")
+        )
+        embedding_changed = "EMBEDDING_API_KEY" in replacements and (
+            old_emb.get("provider") != new_emb.get("provider")
+            or old_emb.get("base_url") != new_emb.get("base_url")
+        )
+        if qdrant_changed or embedding_changed:
+            raise ValueError(
+                "Replace the legacy stored credential in a separate save before changing its endpoint"
+            )
+        # Persist replacements before removing the only legacy copy. Hermes saves
+        # the same submitted credentials again after this provider call returns.
+        from hermes_cli.config import save_env_value
+
+        for env_name, replacement in replacements.items():
+            try:
+                save_env_value(env_name, replacement)
+                persisted = secret(env_name) == replacement
+            except Exception:
+                persisted = False
+            if not persisted:
+                raise ValueError(
+                    "Could not save the replacement credential; "
+                    "the plugin configuration was not changed"
+                ) from None
+
+    home.mkdir(parents=True, exist_ok=True)
+    atomic_json_write(path, candidate, mode=0o600, fsync_dir=True)
+    path.chmod(0o600)
