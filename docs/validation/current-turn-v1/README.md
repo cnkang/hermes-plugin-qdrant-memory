@@ -72,6 +72,20 @@ one additional embedding because the second session also performs current-turn r
 | G | **NO-GO** for additional complexity: same holdout quality as D, while the host calls `on_turn_start` immediately before `prefetch`. |
 | H | **NO-GO**: no upstream change is required. Starting before `on_turn_start` used the previous identity in the identity-change cases and discarded that result. |
 
+## Native host results
+
+Each of the three Hermes versions completed 41 baseline turns and 41 opt-in turns
+across the `cli`, `telegram`, `tui` and `desktop` agent platforms. With the
+experiment's 150 ms budget, some opt-in turns returned no automatic memory because
+the search exceeded that budget: 3 turns on minimum, 2 on stable and 5 on main.
+A supplemental stable run with the implementation's default 500 ms budget delivered
+the expected result on all 21 CLI and Telegram turns. Explicit search returned the
+requested record in the full baseline and 150 ms opt-in runs.
+
+The native trace reuses one embedding fixture across a provider restart and wraps
+it again, so some post-restart embedding trace events appear twice. These duplicate
+trace entries are instrumentation artifacts.
+
 ## Limitations and recorded deviations
 
 - Both datasets were authored for this task. The holdout has a separate corpus and

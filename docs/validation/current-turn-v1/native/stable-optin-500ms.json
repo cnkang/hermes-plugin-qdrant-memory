@@ -1,0 +1,4323 @@
+{
+  "host_commit": "4f19896848cf7d09d934ec99c12f1c2e6c7de6ec",
+  "host_path": "/tmp/mission/hermes-stable",
+  "plugin_path": "/tmp/mission/wt/retrieval/qdrant_memory/__init__.py",
+  "current_turn": true,
+  "current_turn_timeout_seconds": 0.5,
+  "evidence": "Real Hermes AIAgent.run_conversation and MemoryManager, real provider and embedded Qdrant; deterministic embedding and localhost model fixture. Platform labels select the agent platform; interactive CLI, messaging transport and Desktop UI are not driven.",
+  "results": [
+    {
+      "platform": "cli",
+      "turn": "first",
+      "query": "What is the Atlas database setup?",
+      "session": "native-cli",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "cli:first",
+          "path": "/v1/chat/completions",
+          "current_user": "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+          "user_messages": [
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-cli": "- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required."
+      }
+    },
+    {
+      "platform": "cli",
+      "turn": "repeat",
+      "query": "What is the Atlas database setup?",
+      "session": "native-cli",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "cli:repeat",
+          "path": "/v1/chat/completions",
+          "current_user": "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+          "user_messages": [
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-cli": "- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required."
+      }
+    },
+    {
+      "platform": "cli",
+      "turn": "switch-topic",
+      "query": "What is the Borealis cache setup?",
+      "session": "native-cli",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "cli:switch-topic",
+          "path": "/v1/chat/completions",
+          "current_user": "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+          "user_messages": [
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-cli": "- Borealis cache is an in-process LRU."
+      }
+    },
+    {
+      "platform": "cli",
+      "turn": "followup",
+      "query": "为什么当时没有采用它？",
+      "session": "native-cli",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "cli:followup",
+          "path": "/v1/chat/completions",
+          "current_user": "为什么当时没有采用它？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+          "user_messages": [
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+            "为什么当时没有采用它？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-cli": ""
+      }
+    },
+    {
+      "platform": "cli",
+      "turn": "cross-language",
+      "query": "Atlas 的数据库是什么？",
+      "session": "native-cli",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "cli:cross-language",
+          "path": "/v1/chat/completions",
+          "current_user": "Atlas 的数据库是什么？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+          "user_messages": [
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+            "为什么当时没有采用它？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+            "Atlas 的数据库是什么？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-cli": "- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required."
+      }
+    },
+    {
+      "platform": "cli",
+      "turn": "trivial",
+      "query": "thanks",
+      "session": "native-cli",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "cli:trivial",
+          "path": "/v1/chat/completions",
+          "current_user": "thanks",
+          "user_messages": [
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+            "为什么当时没有采用它？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+            "Atlas 的数据库是什么？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "thanks"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-cli": "- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required."
+      }
+    },
+    {
+      "platform": "cli",
+      "turn": "after-correction",
+      "query": "What is the Atlas database setup?",
+      "session": "native-cli",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "cli:after-correction",
+          "path": "/v1/chat/completions",
+          "current_user": "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database now uses MariaDB.\n</memory-context>",
+          "user_messages": [
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+            "为什么当时没有采用它？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+            "Atlas 的数据库是什么？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "thanks",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database now uses MariaDB.\n</memory-context>"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-cli": "- Atlas database now uses MariaDB."
+      }
+    },
+    {
+      "platform": "cli",
+      "turn": "after-delete",
+      "query": "What is the Atlas database setup?",
+      "session": "native-cli",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "cli:after-delete",
+          "path": "/v1/chat/completions",
+          "current_user": "What is the Atlas database setup?",
+          "user_messages": [
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+            "为什么当时没有采用它？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+            "Atlas 的数据库是什么？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "thanks",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database now uses MariaDB.\n</memory-context>",
+            "What is the Atlas database setup?"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-cli": ""
+      }
+    },
+    {
+      "platform": "cli",
+      "turn": "restart",
+      "query": "What is the Cobalt authentication setup?",
+      "session": "native-cli",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "cli:restart",
+          "path": "/v1/chat/completions",
+          "current_user": "What is the Cobalt authentication setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n</memory-context>",
+          "user_messages": [
+            "What is the Cobalt authentication setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n</memory-context>"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-cli": "- Cobalt authentication uses hardware keys."
+      }
+    },
+    {
+      "platform": "cli",
+      "turn": "explicit-tool",
+      "query": "Do you remember Cobalt authentication?",
+      "session": "native-cli",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "cli:explicit-tool",
+          "path": "/v1/chat/completions",
+          "current_user": "Do you remember Cobalt authentication?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n</memory-context>",
+          "user_messages": [
+            "What is the Cobalt authentication setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n</memory-context>",
+            "Do you remember Cobalt authentication?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n</memory-context>"
+          ],
+          "tool_messages": []
+        },
+        {
+          "phase": "cli:explicit-tool",
+          "path": "/v1/chat/completions",
+          "current_user": "Do you remember Cobalt authentication?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n</memory-context>",
+          "user_messages": [
+            "What is the Cobalt authentication setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n</memory-context>",
+            "Do you remember Cobalt authentication?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n</memory-context>"
+          ],
+          "tool_messages": [
+            "{\"memories\": [{\"id\": \"46297a2c-8148-5e07-9ece-ecb67cb85cdd\", \"score\": 1.0000000000000002, \"text\": \"Cobalt authentication uses hardware keys.\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:27:38.247050Z\", \"updated_at\": \"2026-12-27T15:27:38.247053Z\", \"content_hash\": \"sha256:28f646bf5461593200e95fe91fcb49f6fdab97cccd97f143c439a0eb103e5bb5\", \"schema_version\": 1}, {\"id\": \"ec7fc2de-30ce-50d2-8ee4-845ee462c8b7\", \"score\": 0.5000000000000001, \"text\": \"Cobalt 日志发送到本地文件。\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:27:38.247070Z\", \"updated_at\": \"2026-12-27T15:27:38.247073Z\", \"content_hash\": \"sha256:caa1de0f4f74603c71abbbe8c22778331f51f92baf62b1201e26949b9164b90c\", \"schema_version\": 1}, {\"id\": \"2b5fc83f-fd58-5a97-ada5-c8c857b1ded7\", \"score\": 0.5000000000000001, \"text\": \"Cobalt deployment happens every Tuesday.\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:27:38.247099Z\", \"updated_at\": \"2026-12-27T15:27:38.247103Z\", \"content_hash\": \"sha256:e341fa9150173a84e9c3b48c72abf694b13a78c1a81d8e58ad582ec4cd37c5bd\", \"schema_version\": 1}, {\"id\": \"cacee9d5-39e2-569e-a792-ffee13b3dfff\", \"score\": 0.0, \"text\": \"Atlas deployment runs in Singapore.\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:27:38.246893Z\", \"updated_at\": \"2026-12-27T15:27:38.246896Z\", \"content_hash\": \"sha256:c0d8e2d7311a0e52036e3cd11ab8786d3daa25ef7900480dd373f67558d63846\", \"schema_version\": 1}, {\"id\": \"01a912d2-dfd6-5010-a9ac-c67a121e2d18\", \"score\": 0.0, \"text\": \"Atlas 缓存使用 Redis，缓存有效期为五分钟。\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:27:38.246856Z\", \"updated_at\": \"2026-12-27T15:27:38.246860Z\", \"content_hash\": \"sha256:455099f2010ee429157260f2356b94aa4383fa66810a7ed35fa28fbb3c1ffb10\", \"schema_version\": 1}, {\"id\": \"c161efa7-ff74-5ab7-bce5-6a59e8258245\", \"score\": 0.0, \"text\": \"Borealis 数据库采用 SQLite。\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:27:38.246968Z\", \"updated_at\": \"2026-12-27T15:27:38.246972Z\", \"content_hash\": \"sha256:bf99f624b4e21eaf9ca5d24e2a4580d58542a6b155b210da9f037b15b5c9261b\", \"schema_version\": 1}, {\"id\": \"235aa040-9319-5055-b2ef-372e18c5e83a\", \"score\": 0.0, \"text\": \"Atlas logging retains records for fourteen days.\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:27:38.246945Z\", \"updated_at\": \"2026-12-27T15:27:38.246948Z\", \"content_hash\": \"sha256:10c8c409a859b39424935fef6c865fdf18172a5d4d0ada68d3f0e81cdeb0c6ea\", \"schema_version\": 1}, {\"id\": \"0aac78c9-7632-5fab-bc2e-ee4657c8aa21\", \"score\": 0.0, \"text\": \"Atlas testing uses pytest.\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:27:38.246919Z\", \"updated_at\": \"2026-12-27T15:27:38.246923Z\", \"content_hash\": \"sha256:c935d38364ce01af37198d83cc62cadc4a78f049ffec700b7b3354635160f948\", \"schema_version\": 1}]}"
+          ]
+        }
+      ],
+      "cache": {
+        "native-cli": "- Cobalt authentication uses hardware keys."
+      }
+    },
+    {
+      "platform": "telegram",
+      "turn": "first",
+      "query": "What is the Atlas database setup?",
+      "session": "native-telegram",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "telegram:first",
+          "path": "/v1/chat/completions",
+          "current_user": "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+          "user_messages": [
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-telegram": "- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required."
+      }
+    },
+    {
+      "platform": "telegram",
+      "turn": "repeat",
+      "query": "What is the Atlas database setup?",
+      "session": "native-telegram",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "telegram:repeat",
+          "path": "/v1/chat/completions",
+          "current_user": "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+          "user_messages": [
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-telegram": "- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required."
+      }
+    },
+    {
+      "platform": "telegram",
+      "turn": "switch-topic",
+      "query": "What is the Borealis cache setup?",
+      "session": "native-telegram",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "telegram:switch-topic",
+          "path": "/v1/chat/completions",
+          "current_user": "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+          "user_messages": [
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-telegram": "- Borealis cache is an in-process LRU."
+      }
+    },
+    {
+      "platform": "telegram",
+      "turn": "followup",
+      "query": "为什么当时没有采用它？",
+      "session": "native-telegram",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "telegram:followup",
+          "path": "/v1/chat/completions",
+          "current_user": "为什么当时没有采用它？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+          "user_messages": [
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+            "为什么当时没有采用它？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-telegram": ""
+      }
+    },
+    {
+      "platform": "telegram",
+      "turn": "cross-language",
+      "query": "Atlas 的数据库是什么？",
+      "session": "native-telegram",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "telegram:cross-language",
+          "path": "/v1/chat/completions",
+          "current_user": "Atlas 的数据库是什么？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+          "user_messages": [
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+            "为什么当时没有采用它？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+            "Atlas 的数据库是什么？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-telegram": "- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required."
+      }
+    },
+    {
+      "platform": "telegram",
+      "turn": "trivial",
+      "query": "thanks",
+      "session": "native-telegram",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "telegram:trivial",
+          "path": "/v1/chat/completions",
+          "current_user": "thanks",
+          "user_messages": [
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+            "为什么当时没有采用它？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+            "Atlas 的数据库是什么？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "thanks"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-telegram": "- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required."
+      }
+    },
+    {
+      "platform": "telegram",
+      "turn": "after-correction",
+      "query": "What is the Atlas database setup?",
+      "session": "native-telegram",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "telegram:after-correction",
+          "path": "/v1/chat/completions",
+          "current_user": "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database now uses MariaDB.\n</memory-context>",
+          "user_messages": [
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+            "为什么当时没有采用它？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+            "Atlas 的数据库是什么？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "thanks",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database now uses MariaDB.\n</memory-context>"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-telegram": "- Atlas database now uses MariaDB."
+      }
+    },
+    {
+      "platform": "telegram",
+      "turn": "after-delete",
+      "query": "What is the Atlas database setup?",
+      "session": "native-telegram",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "telegram:after-delete",
+          "path": "/v1/chat/completions",
+          "current_user": "What is the Atlas database setup?",
+          "user_messages": [
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+            "为什么当时没有采用它？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+            "Atlas 的数据库是什么？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "thanks",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database now uses MariaDB.\n</memory-context>",
+            "What is the Atlas database setup?"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-telegram": ""
+      }
+    },
+    {
+      "platform": "telegram",
+      "turn": "identity-change",
+      "query": "What is the Borealis cache setup?",
+      "session": "native-telegram",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "telegram:identity-change",
+          "path": "/v1/chat/completions",
+          "current_user": "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache for Bob is disabled.\n</memory-context>",
+          "user_messages": [
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+            "为什么当时没有采用它？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>",
+            "Atlas 的数据库是什么？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>",
+            "thanks",
+            "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database now uses MariaDB.\n</memory-context>",
+            "What is the Atlas database setup?",
+            "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache for Bob is disabled.\n</memory-context>"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-telegram": "- Borealis cache for Bob is disabled."
+      }
+    },
+    {
+      "platform": "telegram",
+      "turn": "restart",
+      "query": "What is the Cobalt authentication setup?",
+      "session": "native-telegram",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "telegram:restart",
+          "path": "/v1/chat/completions",
+          "current_user": "What is the Cobalt authentication setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n</memory-context>",
+          "user_messages": [
+            "What is the Cobalt authentication setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n</memory-context>"
+          ],
+          "tool_messages": []
+        }
+      ],
+      "cache": {
+        "native-telegram": "- Cobalt authentication uses hardware keys."
+      }
+    },
+    {
+      "platform": "telegram",
+      "turn": "explicit-tool",
+      "query": "Do you remember Cobalt authentication?",
+      "session": "native-telegram",
+      "final_response": "Acknowledged.",
+      "error": null,
+      "requests": [
+        {
+          "phase": "telegram:explicit-tool",
+          "path": "/v1/chat/completions",
+          "current_user": "Do you remember Cobalt authentication?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n</memory-context>",
+          "user_messages": [
+            "What is the Cobalt authentication setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n</memory-context>",
+            "Do you remember Cobalt authentication?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n</memory-context>"
+          ],
+          "tool_messages": []
+        },
+        {
+          "phase": "telegram:explicit-tool",
+          "path": "/v1/chat/completions",
+          "current_user": "Do you remember Cobalt authentication?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n</memory-context>",
+          "user_messages": [
+            "What is the Cobalt authentication setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n</memory-context>",
+            "Do you remember Cobalt authentication?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n</memory-context>"
+          ],
+          "tool_messages": [
+            "{\"memories\": [{\"id\": \"46297a2c-8148-5e07-9ece-ecb67cb85cdd\", \"score\": 1.0000000000000002, \"text\": \"Cobalt authentication uses hardware keys.\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:28:02.893951Z\", \"updated_at\": \"2026-12-27T15:28:02.893955Z\", \"content_hash\": \"sha256:28f646bf5461593200e95fe91fcb49f6fdab97cccd97f143c439a0eb103e5bb5\", \"schema_version\": 1}, {\"id\": \"ec7fc2de-30ce-50d2-8ee4-845ee462c8b7\", \"score\": 0.5000000000000001, \"text\": \"Cobalt 日志发送到本地文件。\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:28:02.893973Z\", \"updated_at\": \"2026-12-27T15:28:02.893976Z\", \"content_hash\": \"sha256:caa1de0f4f74603c71abbbe8c22778331f51f92baf62b1201e26949b9164b90c\", \"schema_version\": 1}, {\"id\": \"2b5fc83f-fd58-5a97-ada5-c8c857b1ded7\", \"score\": 0.5000000000000001, \"text\": \"Cobalt deployment happens every Tuesday.\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:28:02.893994Z\", \"updated_at\": \"2026-12-27T15:28:02.893997Z\", \"content_hash\": \"sha256:e341fa9150173a84e9c3b48c72abf694b13a78c1a81d8e58ad582ec4cd37c5bd\", \"schema_version\": 1}, {\"id\": \"cacee9d5-39e2-569e-a792-ffee13b3dfff\", \"score\": 0.0, \"text\": \"Atlas deployment runs in Singapore.\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:28:02.893799Z\", \"updated_at\": \"2026-12-27T15:28:02.893802Z\", \"content_hash\": \"sha256:c0d8e2d7311a0e52036e3cd11ab8786d3daa25ef7900480dd373f67558d63846\", \"schema_version\": 1}, {\"id\": \"01a912d2-dfd6-5010-a9ac-c67a121e2d18\", \"score\": 0.0, \"text\": \"Atlas 缓存使用 Redis，缓存有效期为五分钟。\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:28:02.893764Z\", \"updated_at\": \"2026-12-27T15:28:02.893768Z\", \"content_hash\": \"sha256:455099f2010ee429157260f2356b94aa4383fa66810a7ed35fa28fbb3c1ffb10\", \"schema_version\": 1}, {\"id\": \"c161efa7-ff74-5ab7-bce5-6a59e8258245\", \"score\": 0.0, \"text\": \"Borealis 数据库采用 SQLite。\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:28:02.893867Z\", \"updated_at\": \"2026-12-27T15:28:02.893869Z\", \"content_hash\": \"sha256:bf99f624b4e21eaf9ca5d24e2a4580d58542a6b155b210da9f037b15b5c9261b\", \"schema_version\": 1}, {\"id\": \"235aa040-9319-5055-b2ef-372e18c5e83a\", \"score\": 0.0, \"text\": \"Atlas logging retains records for fourteen days.\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:28:02.893844Z\", \"updated_at\": \"2026-12-27T15:28:02.893847Z\", \"content_hash\": \"sha256:10c8c409a859b39424935fef6c865fdf18172a5d4d0ada68d3f0e81cdeb0c6ea\", \"schema_version\": 1}, {\"id\": \"0aac78c9-7632-5fab-bc2e-ee4657c8aa21\", \"score\": 0.0, \"text\": \"Atlas testing uses pytest.\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:28:02.893821Z\", \"updated_at\": \"2026-12-27T15:28:02.893824Z\", \"content_hash\": \"sha256:c935d38364ce01af37198d83cc62cadc4a78f049ffec700b7b3354635160f948\", \"schema_version\": 1}]}"
+          ]
+        }
+      ],
+      "cache": {
+        "native-telegram": "- Cobalt authentication uses hardware keys."
+      }
+    }
+  ],
+  "trace": [
+    {
+      "seq": 0,
+      "time": 1231.684334174,
+      "phase": "cli:setup",
+      "thread": "Thread-9 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": ""
+    },
+    {
+      "seq": 1,
+      "time": 1231.707165769,
+      "phase": "cli:first",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "What is the Atlas database setup?"
+    },
+    {
+      "seq": 2,
+      "time": 1236.697841821,
+      "phase": "cli:first",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "1",
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "author_id": "None"
+      }
+    },
+    {
+      "seq": 3,
+      "time": 1236.71142753,
+      "phase": "cli:first",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 4,
+      "time": 1236.71216566,
+      "phase": "cli:first",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 5,
+      "time": 1236.72384384,
+      "phase": "cli:first",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 6,
+      "time": 1236.723890623,
+      "phase": "cli:first",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 7,
+      "time": 1236.723962539,
+      "phase": "cli:first",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 8,
+      "time": 1236.736795384,
+      "phase": "cli:first",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 9,
+      "time": 1236.738116835,
+      "phase": "cli:first",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": "- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required."
+    },
+    {
+      "seq": 10,
+      "time": 1238.309484569,
+      "phase": "cli:first",
+      "thread": "Thread-11 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>"
+    },
+    {
+      "seq": 11,
+      "time": 1238.688510353,
+      "phase": "cli:first",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 12,
+      "time": 1238.729426222,
+      "phase": "cli:first",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 13,
+      "time": 1238.729570999,
+      "phase": "cli:first",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 14,
+      "time": 1238.729646359,
+      "phase": "cli:first",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 15,
+      "time": 1238.731877841,
+      "phase": "cli:first",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 16,
+      "time": 1238.731914359,
+      "phase": "cli:first",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 17,
+      "time": 1238.731974358,
+      "phase": "cli:first",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 18,
+      "time": 1238.734205533,
+      "phase": "cli:first",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 19,
+      "time": 1238.734434465,
+      "phase": "cli:repeat",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "What is the Atlas database setup?"
+    },
+    {
+      "seq": 20,
+      "time": 1238.832799114,
+      "phase": "cli:repeat",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "2",
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "author_id": "None"
+      }
+    },
+    {
+      "seq": 21,
+      "time": 1238.978144313,
+      "phase": "cli:repeat",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 22,
+      "time": 1238.978769548,
+      "phase": "cli:repeat",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 23,
+      "time": 1238.97954979,
+      "phase": "cli:repeat",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": "- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required."
+    },
+    {
+      "seq": 24,
+      "time": 1239.048531191,
+      "phase": "cli:repeat",
+      "thread": "Thread-13 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>"
+    },
+    {
+      "seq": 25,
+      "time": 1239.18624448,
+      "phase": "cli:repeat",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 26,
+      "time": 1239.208975145,
+      "phase": "cli:repeat",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 27,
+      "time": 1239.209148831,
+      "phase": "cli:repeat",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 28,
+      "time": 1239.209237495,
+      "phase": "cli:repeat",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 29,
+      "time": 1239.219771551,
+      "phase": "cli:repeat",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 30,
+      "time": 1239.219807314,
+      "phase": "cli:repeat",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 31,
+      "time": 1239.219863808,
+      "phase": "cli:repeat",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 32,
+      "time": 1239.222052041,
+      "phase": "cli:repeat",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 33,
+      "time": 1239.222243796,
+      "phase": "cli:switch-topic",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "What is the Borealis cache setup?"
+    },
+    {
+      "seq": 34,
+      "time": 1239.2423922,
+      "phase": "cli:switch-topic",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "3",
+        "What is the Borealis cache setup?"
+      ],
+      "kwargs": {
+        "author_id": "None"
+      }
+    },
+    {
+      "seq": 35,
+      "time": 1239.278249175,
+      "phase": "cli:switch-topic",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 36,
+      "time": 1239.298302306,
+      "phase": "cli:switch-topic",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "What is the Borealis cache setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 37,
+      "time": 1239.452202183,
+      "phase": "cli:switch-topic",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Borealis cache setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 38,
+      "time": 1239.452250296,
+      "phase": "cli:switch-topic",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Borealis cache setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 39,
+      "time": 1239.452317377,
+      "phase": "cli:switch-topic",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 40,
+      "time": 1239.668755932,
+      "phase": "cli:switch-topic",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 41,
+      "time": 1239.669134527,
+      "phase": "cli:switch-topic",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": "- Borealis cache is an in-process LRU."
+    },
+    {
+      "seq": 42,
+      "time": 1239.845221201,
+      "phase": "cli:switch-topic",
+      "thread": "Thread-15 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>"
+    },
+    {
+      "seq": 43,
+      "time": 1239.95637245,
+      "phase": "cli:switch-topic",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "What is the Borealis cache setup?",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 44,
+      "time": 1240.024289065,
+      "phase": "cli:switch-topic",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 45,
+      "time": 1240.024413733,
+      "phase": "cli:switch-topic",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "What is the Borealis cache setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 46,
+      "time": 1240.024470776,
+      "phase": "cli:switch-topic",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 47,
+      "time": 1240.048195782,
+      "phase": "cli:switch-topic",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Borealis cache setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 48,
+      "time": 1240.048234891,
+      "phase": "cli:switch-topic",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Borealis cache setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 49,
+      "time": 1240.048294173,
+      "phase": "cli:switch-topic",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 50,
+      "time": 1240.064858805,
+      "phase": "cli:switch-topic",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 51,
+      "time": 1240.065105981,
+      "phase": "cli:followup",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "为什么当时没有采用它？"
+    },
+    {
+      "seq": 52,
+      "time": 1240.096458781,
+      "phase": "cli:followup",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "4",
+        "为什么当时没有采用它？"
+      ],
+      "kwargs": {
+        "author_id": "None"
+      }
+    },
+    {
+      "seq": 53,
+      "time": 1240.107730874,
+      "phase": "cli:followup",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 54,
+      "time": 1240.111646917,
+      "phase": "cli:followup",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "为什么当时没有采用它？"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 55,
+      "time": 1240.112445659,
+      "phase": "cli:followup",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": "- Borealis cache is an in-process LRU."
+    },
+    {
+      "seq": 56,
+      "time": 1240.16929392,
+      "phase": "cli:followup",
+      "thread": "Thread-17 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "为什么当时没有采用它？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>"
+    },
+    {
+      "seq": 57,
+      "time": 1240.223620857,
+      "phase": "cli:followup",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "为什么当时没有采用它？",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 58,
+      "time": 1240.31285498,
+      "phase": "cli:followup",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 59,
+      "time": 1240.312978725,
+      "phase": "cli:followup",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "为什么当时没有采用它？"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 60,
+      "time": 1240.313041414,
+      "phase": "cli:followup",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 61,
+      "time": 1240.49140528,
+      "phase": "cli:followup",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "为什么当时没有采用它？",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 62,
+      "time": 1240.491461261,
+      "phase": "cli:followup",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "为什么当时没有采用它？"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 63,
+      "time": 1240.491531322,
+      "phase": "cli:followup",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 64,
+      "time": 1240.500302513,
+      "phase": "cli:followup",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 65,
+      "time": 1240.500548927,
+      "phase": "cli:cross-language",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "Atlas 的数据库是什么？"
+    },
+    {
+      "seq": 66,
+      "time": 1240.530340669,
+      "phase": "cli:cross-language",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "5",
+        "Atlas 的数据库是什么？"
+      ],
+      "kwargs": {
+        "author_id": "None"
+      }
+    },
+    {
+      "seq": 67,
+      "time": 1240.551424812,
+      "phase": "cli:cross-language",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 68,
+      "time": 1240.559293214,
+      "phase": "cli:cross-language",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "Atlas 的数据库是什么？"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 69,
+      "time": 1240.578078507,
+      "phase": "cli:cross-language",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:start",
+      "args": [
+        "Atlas 的数据库是什么？",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 70,
+      "time": 1240.578120862,
+      "phase": "cli:cross-language",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:start",
+      "args": [
+        "Atlas 的数据库是什么？"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 71,
+      "time": 1240.578191571,
+      "phase": "cli:cross-language",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 72,
+      "time": 1240.600932389,
+      "phase": "cli:cross-language",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 73,
+      "time": 1240.601255856,
+      "phase": "cli:cross-language",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": "- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required."
+    },
+    {
+      "seq": 74,
+      "time": 1240.705176162,
+      "phase": "cli:cross-language",
+      "thread": "Thread-19 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "Atlas 的数据库是什么？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>"
+    },
+    {
+      "seq": 75,
+      "time": 1240.80535844,
+      "phase": "cli:cross-language",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "Atlas 的数据库是什么？",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 76,
+      "time": 1240.838964048,
+      "phase": "cli:cross-language",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 77,
+      "time": 1240.839089731,
+      "phase": "cli:cross-language",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "Atlas 的数据库是什么？"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 78,
+      "time": 1240.839146484,
+      "phase": "cli:cross-language",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 79,
+      "time": 1240.922323797,
+      "phase": "cli:cross-language",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "Atlas 的数据库是什么？",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 80,
+      "time": 1240.922359174,
+      "phase": "cli:cross-language",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "Atlas 的数据库是什么？"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 81,
+      "time": 1240.92241569,
+      "phase": "cli:cross-language",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 82,
+      "time": 1240.949977852,
+      "phase": "cli:cross-language",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 83,
+      "time": 1240.950340979,
+      "phase": "cli:trivial",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "thanks"
+    },
+    {
+      "seq": 84,
+      "time": 1240.971148476,
+      "phase": "cli:trivial",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "6",
+        "thanks"
+      ],
+      "kwargs": {
+        "author_id": "None"
+      }
+    },
+    {
+      "seq": 85,
+      "time": 1241.000457032,
+      "phase": "cli:trivial",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 86,
+      "time": 1241.12971925,
+      "phase": "cli:trivial",
+      "thread": "Thread-21 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "thanks"
+    },
+    {
+      "seq": 87,
+      "time": 1241.240459573,
+      "phase": "cli:trivial",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "thanks",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 88,
+      "time": 1241.438560427,
+      "phase": "cli:trivial",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 89,
+      "time": 1241.599596218,
+      "phase": "cli:correct",
+      "thread": "MainThread",
+      "event": "provider.handle_tool_call:start",
+      "args": [
+        "qdrant_memory_update",
+        "{'id': 'b468d38c-f5cc-5019-845e-b6788477ea6f', 'text': 'Atlas database now uses MariaDB.'}"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 90,
+      "time": 1241.610326215,
+      "phase": "cli:correct",
+      "thread": "MainThread",
+      "event": "embedding.documents:start",
+      "args": [
+        "['Atlas database now uses MariaDB.']"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 91,
+      "time": 1241.610389329,
+      "phase": "cli:correct",
+      "thread": "MainThread",
+      "event": "embedding.documents:end"
+    },
+    {
+      "seq": 92,
+      "time": 1241.684956111,
+      "phase": "cli:correct",
+      "thread": "MainThread",
+      "event": "provider.handle_tool_call:end",
+      "result": "{\"id\": \"b468d38c-f5cc-5019-845e-b6788477ea6f\", \"action\": \"UPDATE\"}"
+    },
+    {
+      "seq": 93,
+      "time": 1241.684978951,
+      "phase": "cli:after-correction",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "What is the Atlas database setup?"
+    },
+    {
+      "seq": 94,
+      "time": 1241.707534116,
+      "phase": "cli:after-correction",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "7",
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "author_id": "None"
+      }
+    },
+    {
+      "seq": 95,
+      "time": 1241.774536225,
+      "phase": "cli:after-correction",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 96,
+      "time": 1241.775164728,
+      "phase": "cli:after-correction",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 97,
+      "time": 1241.812321584,
+      "phase": "cli:after-correction",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 98,
+      "time": 1241.812358353,
+      "phase": "cli:after-correction",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 99,
+      "time": 1241.812422536,
+      "phase": "cli:after-correction",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 100,
+      "time": 1242.018122082,
+      "phase": "cli:after-correction",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 101,
+      "time": 1242.028518129,
+      "phase": "cli:after-correction",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": "- Atlas database now uses MariaDB."
+    },
+    {
+      "seq": 102,
+      "time": 1242.148386154,
+      "phase": "cli:after-correction",
+      "thread": "Thread-23 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database now uses MariaDB.\n</memory-context>"
+    },
+    {
+      "seq": 103,
+      "time": 1242.250234327,
+      "phase": "cli:after-correction",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 104,
+      "time": 1242.420465325,
+      "phase": "cli:after-correction",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 105,
+      "time": 1242.420606515,
+      "phase": "cli:after-correction",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 106,
+      "time": 1242.420699901,
+      "phase": "cli:after-correction",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 107,
+      "time": 1242.521428372,
+      "phase": "cli:after-correction",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 108,
+      "time": 1242.521468276,
+      "phase": "cli:after-correction",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 109,
+      "time": 1242.521529695,
+      "phase": "cli:after-correction",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 110,
+      "time": 1242.538878566,
+      "phase": "cli:after-correction",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 111,
+      "time": 1242.539994882,
+      "phase": "cli:delete",
+      "thread": "MainThread",
+      "event": "provider.handle_tool_call:start",
+      "args": [
+        "qdrant_memory_delete",
+        "{'id': 'b468d38c-f5cc-5019-845e-b6788477ea6f'}"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 112,
+      "time": 1242.617414355,
+      "phase": "cli:delete",
+      "thread": "MainThread",
+      "event": "provider.handle_tool_call:end",
+      "result": "{\"id\": \"b468d38c-f5cc-5019-845e-b6788477ea6f\", \"action\": \"DELETE\"}"
+    },
+    {
+      "seq": 113,
+      "time": 1242.617436951,
+      "phase": "cli:after-delete",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "What is the Atlas database setup?"
+    },
+    {
+      "seq": 114,
+      "time": 1242.715382409,
+      "phase": "cli:after-delete",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "8",
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "author_id": "None"
+      }
+    },
+    {
+      "seq": 115,
+      "time": 1242.798084335,
+      "phase": "cli:after-delete",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 116,
+      "time": 1242.800150455,
+      "phase": "cli:after-delete",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 117,
+      "time": 1242.808129396,
+      "phase": "cli:after-delete",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 118,
+      "time": 1242.808166212,
+      "phase": "cli:after-delete",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 119,
+      "time": 1242.808226105,
+      "phase": "cli:after-delete",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 120,
+      "time": 1242.938923336,
+      "phase": "cli:after-delete",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 121,
+      "time": 1242.939259543,
+      "phase": "cli:after-delete",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": ""
+    },
+    {
+      "seq": 122,
+      "time": 1243.235321475,
+      "phase": "cli:after-delete",
+      "thread": "Thread-25 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "What is the Atlas database setup?"
+    },
+    {
+      "seq": 123,
+      "time": 1243.411284825,
+      "phase": "cli:after-delete",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 124,
+      "time": 1243.540204865,
+      "phase": "cli:after-delete",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 125,
+      "time": 1243.540349339,
+      "phase": "cli:after-delete",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 126,
+      "time": 1243.540440367,
+      "phase": "cli:after-delete",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 127,
+      "time": 1243.775709558,
+      "phase": "cli:after-delete",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 128,
+      "time": 1243.77729792,
+      "phase": "cli:after-delete",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 129,
+      "time": 1243.77736429,
+      "phase": "cli:after-delete",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 130,
+      "time": 1243.903832491,
+      "phase": "cli:after-delete",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 131,
+      "time": 1244.696838592,
+      "phase": "cli:restart",
+      "thread": "MainThread",
+      "event": "embedding.documents:start",
+      "args": [
+        "['embedding dimension probe']"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 132,
+      "time": 1244.69690886,
+      "phase": "cli:restart",
+      "thread": "MainThread",
+      "event": "embedding.documents:end"
+    },
+    {
+      "seq": 133,
+      "time": 1245.405934612,
+      "phase": "cli:restart",
+      "thread": "Thread-29 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": ""
+    },
+    {
+      "seq": 134,
+      "time": 1245.483641074,
+      "phase": "cli:restart",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "What is the Cobalt authentication setup?"
+    },
+    {
+      "seq": 135,
+      "time": 1245.515496999,
+      "phase": "cli:restart",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "1",
+        "What is the Cobalt authentication setup?"
+      ],
+      "kwargs": {
+        "author_id": "None"
+      }
+    },
+    {
+      "seq": 136,
+      "time": 1245.564344262,
+      "phase": "cli:restart",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 137,
+      "time": 1245.572736092,
+      "phase": "cli:restart",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "What is the Cobalt authentication setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 138,
+      "time": 1245.575815561,
+      "phase": "cli:restart",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Cobalt authentication setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 139,
+      "time": 1245.575846564,
+      "phase": "cli:restart",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Cobalt authentication setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 140,
+      "time": 1245.575853574,
+      "phase": "cli:restart",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Cobalt authentication setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 141,
+      "time": 1245.575907572,
+      "phase": "cli:restart",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 142,
+      "time": 1245.575909452,
+      "phase": "cli:restart",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 143,
+      "time": 1245.898052949,
+      "phase": "cli:restart",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 144,
+      "time": 1245.898422948,
+      "phase": "cli:restart",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": "- Cobalt authentication uses hardware keys."
+    },
+    {
+      "seq": 145,
+      "time": 1245.938750273,
+      "phase": "cli:restart",
+      "thread": "Thread-31 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "What is the Cobalt authentication setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n</memory-context>"
+    },
+    {
+      "seq": 146,
+      "time": 1246.019672689,
+      "phase": "cli:restart",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "What is the Cobalt authentication setup?",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 147,
+      "time": 1246.167727453,
+      "phase": "cli:restart",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 148,
+      "time": 1246.172453313,
+      "phase": "cli:restart",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "What is the Cobalt authentication setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 149,
+      "time": 1246.172517965,
+      "phase": "cli:restart",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 150,
+      "time": 1246.191152846,
+      "phase": "cli:restart",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Cobalt authentication setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 151,
+      "time": 1246.191188734,
+      "phase": "cli:restart",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Cobalt authentication setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 152,
+      "time": 1246.191195494,
+      "phase": "cli:restart",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Cobalt authentication setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 153,
+      "time": 1246.191250425,
+      "phase": "cli:restart",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 154,
+      "time": 1246.191252646,
+      "phase": "cli:restart",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 155,
+      "time": 1246.258331691,
+      "phase": "cli:restart",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 156,
+      "time": 1246.259202441,
+      "phase": "cli:explicit-tool",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "Do you remember Cobalt authentication?"
+    },
+    {
+      "seq": 157,
+      "time": 1246.271806157,
+      "phase": "cli:explicit-tool",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "2",
+        "Do you remember Cobalt authentication?"
+      ],
+      "kwargs": {
+        "author_id": "None"
+      }
+    },
+    {
+      "seq": 158,
+      "time": 1246.289565754,
+      "phase": "cli:explicit-tool",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 159,
+      "time": 1246.292193504,
+      "phase": "cli:explicit-tool",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "Do you remember Cobalt authentication?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 160,
+      "time": 1246.328510374,
+      "phase": "cli:explicit-tool",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:start",
+      "args": [
+        "Do you remember Cobalt authentication?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 161,
+      "time": 1246.328552167,
+      "phase": "cli:explicit-tool",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:start",
+      "args": [
+        "Do you remember Cobalt authentication?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 162,
+      "time": 1246.328559833,
+      "phase": "cli:explicit-tool",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:start",
+      "args": [
+        "Do you remember Cobalt authentication?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 163,
+      "time": 1246.328626994,
+      "phase": "cli:explicit-tool",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 164,
+      "time": 1246.328628888,
+      "phase": "cli:explicit-tool",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 165,
+      "time": 1246.422409951,
+      "phase": "cli:explicit-tool",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 166,
+      "time": 1246.422730538,
+      "phase": "cli:explicit-tool",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": "- Cobalt authentication uses hardware keys."
+    },
+    {
+      "seq": 167,
+      "time": 1246.482165564,
+      "phase": "cli:explicit-tool",
+      "thread": "Thread-33 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "Do you remember Cobalt authentication?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n</memory-context>"
+    },
+    {
+      "seq": 168,
+      "time": 1246.662917566,
+      "phase": "cli:explicit-tool",
+      "thread": "ThreadPoolExecutor-2_0",
+      "event": "provider.handle_tool_call:start",
+      "args": [
+        "qdrant_memory_search",
+        "{'query': 'Cobalt authentication'}"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 169,
+      "time": 1246.663080536,
+      "phase": "cli:explicit-tool",
+      "thread": "ThreadPoolExecutor-2_0",
+      "event": "qdrant.search:start",
+      "args": [
+        "Cobalt authentication",
+        "Scope(user_id='alice', agent_id='hermes')",
+        "None"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 170,
+      "time": 1246.663103434,
+      "phase": "cli:explicit-tool",
+      "thread": "ThreadPoolExecutor-2_0",
+      "event": "embedding.query:start",
+      "args": [
+        "Cobalt authentication"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 171,
+      "time": 1246.663108238,
+      "phase": "cli:explicit-tool",
+      "thread": "ThreadPoolExecutor-2_0",
+      "event": "embedding.query:start",
+      "args": [
+        "Cobalt authentication"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 172,
+      "time": 1246.663157182,
+      "phase": "cli:explicit-tool",
+      "thread": "ThreadPoolExecutor-2_0",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 173,
+      "time": 1246.663161485,
+      "phase": "cli:explicit-tool",
+      "thread": "ThreadPoolExecutor-2_0",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 174,
+      "time": 1246.699605599,
+      "phase": "cli:explicit-tool",
+      "thread": "ThreadPoolExecutor-2_0",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 175,
+      "time": 1246.69984188,
+      "phase": "cli:explicit-tool",
+      "thread": "ThreadPoolExecutor-2_0",
+      "event": "provider.handle_tool_call:end",
+      "result": "{\"memories\": [{\"id\": \"46297a2c-8148-5e07-9ece-ecb67cb85cdd\", \"score\": 1.0000000000000002, \"text\": \"Cobalt authentication uses hardware keys.\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:27:38.247050Z\", \"updated_at\": \"2026-12-27T15:27:38.247053Z\", \"content_hash\": \"sha256:28f646bf5461593200e95fe91fcb49f6fdab97cccd97f143c439a0eb103e5bb5\", \"schema_version\": 1}, {\"id\": \"ec7fc2de-30ce-50d2-8ee4-845ee462c8b7\", \"score\": 0.5000000000000001, \"text\": \"Cobalt 日志发送到本地文件。\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:27:38.247070Z\", \"updated_at\": \"2026-12-27T15:27:38.247073Z\", \"content_hash\": \"sha256:caa1de0f4f74603c71abbbe8c22778331f51f92baf62b1201e26949b9164b90c\", \"schema_version\": 1}, {\"id\": \"2b5fc83f-fd58-5a97-ada5-c8c857b1ded7\", \"score\": 0.5000000000000001, \"text\": \"Cobalt deployment happens every Tuesday.\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:27:38.247099Z\", \"updated_at\": \"2026-12-27T15:27:38.247103Z\", \"content_hash\": \"sha256:e341fa9150173a84e9c3b48c72abf694b13a78c1a81d8e58ad582ec4cd37c5bd\", \"schema_version\": 1}, {\"id\": \"cacee9d5-39e2-569e-a792-ffee13b3dfff\", \"score\": 0.0, \"text\": \"Atlas deployment runs in Singapore.\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:27:38.246893Z\", \"updated_at\": \"2026-12-27T15:27:38.246896Z\", \"content_hash\": \"sha256:c0d8e2d7311a0e52036e3cd11ab8786d3daa25ef7900480dd373f67558d63846\", \"schema_version\": 1}, {\"id\": \"01a912d2-dfd6-5010-a9ac-c67a121e2d18\", \"score\": 0.0, \"text\": \"Atlas 缓存使用 Redis，缓存有效期为五分钟。\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:27:38.246856Z\", \"updated_at\": \"2026-12-27T15:27:38.246860Z\", \"content_hash\": \"sha256:455099f2010ee429157260f2356b94aa4383fa66810a7ed35fa28fbb3c1ffb10\", \"schema_version\": 1}, {\"id\": \"c161efa7-ff74-5ab7-bce5-6a59e8258245\", \"score\": 0.0, \"text\": \"Borealis 数据库采用 SQLite。\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:27:38.246968Z\", \"updated_at\": \"2026-12-27T15:27:38.246972Z\", \"content_hash\": \"sha256:bf99f624b4e21eaf9ca5d24e2a4580d58542a6b155b210da9f037b15b5c9261b\", \"schema_version\": 1}, {\"id\": \"235aa040-9319-5055-b2ef-372e18c5e83a\", \"score\": 0.0, \"text\": \"Atlas logging retains records for fourteen days.\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:27:38.246945Z\", \"updated_at\": \"2026-12-27T15:27:38.246948Z\", \"content_hash\": \"sha256:10c8c409a859b39424935fef6c865fdf18172a5d4d0ada68d3f0e81cdeb0c6ea\", \"schema_version\": 1}, {\"id\": \"0aac78c9-7632-5fab-bc2e-ee4657c8aa21\", \"score\": 0.0, \"text\": \"Atlas testing uses pytest.\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:27:38.246919Z\", \"updated_at\": \"2026-12-27T15:27:38.246923Z\", \"content_hash\": \"sha256:c935d38364ce01af37198d83cc62cadc4a78f049ffec700b7b3354635160f948\", \"schema_version\": 1}]}"
+    },
+    {
+      "seq": 176,
+      "time": 1246.769223839,
+      "phase": "cli:explicit-tool",
+      "thread": "Thread-35 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "Do you remember Cobalt authentication?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n</memory-context>"
+    },
+    {
+      "seq": 177,
+      "time": 1246.820981155,
+      "phase": "cli:explicit-tool",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "Do you remember Cobalt authentication?",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 178,
+      "time": 1246.82953275,
+      "phase": "cli:explicit-tool",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 179,
+      "time": 1246.82963262,
+      "phase": "cli:explicit-tool",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "Do you remember Cobalt authentication?"
+      ],
+      "kwargs": {
+        "session_id": "native-cli"
+      }
+    },
+    {
+      "seq": 180,
+      "time": 1246.829678483,
+      "phase": "cli:explicit-tool",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 181,
+      "time": 1246.834303946,
+      "phase": "cli:explicit-tool",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "Do you remember Cobalt authentication?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 182,
+      "time": 1246.83433424,
+      "phase": "cli:explicit-tool",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "Do you remember Cobalt authentication?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 183,
+      "time": 1246.834340044,
+      "phase": "cli:explicit-tool",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "Do you remember Cobalt authentication?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 184,
+      "time": 1246.834390228,
+      "phase": "cli:explicit-tool",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 185,
+      "time": 1246.834392318,
+      "phase": "cli:explicit-tool",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 186,
+      "time": 1246.840884009,
+      "phase": "cli:explicit-tool",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 187,
+      "time": 1247.076420844,
+      "phase": "telegram:setup",
+      "thread": "Thread-39 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": ""
+    },
+    {
+      "seq": 188,
+      "time": 1247.101877989,
+      "phase": "telegram:first",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "What is the Atlas database setup?"
+    },
+    {
+      "seq": 189,
+      "time": 1248.171350575,
+      "phase": "telegram:first",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "1",
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "author_id": "alice"
+      }
+    },
+    {
+      "seq": 190,
+      "time": 1248.174724961,
+      "phase": "telegram:first",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 191,
+      "time": 1248.177367422,
+      "phase": "telegram:first",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 192,
+      "time": 1248.186079205,
+      "phase": "telegram:first",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 193,
+      "time": 1248.186109075,
+      "phase": "telegram:first",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 194,
+      "time": 1248.186167213,
+      "phase": "telegram:first",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 195,
+      "time": 1248.19357069,
+      "phase": "telegram:first",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 196,
+      "time": 1248.19888387,
+      "phase": "telegram:first",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": "- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required."
+    },
+    {
+      "seq": 197,
+      "time": 1248.276662684,
+      "phase": "telegram:first",
+      "thread": "Thread-41 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>"
+    },
+    {
+      "seq": 198,
+      "time": 1248.320351652,
+      "phase": "telegram:first",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 199,
+      "time": 1248.370552346,
+      "phase": "telegram:first",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 200,
+      "time": 1248.370683947,
+      "phase": "telegram:first",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 201,
+      "time": 1248.370769173,
+      "phase": "telegram:first",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 202,
+      "time": 1248.375833184,
+      "phase": "telegram:first",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 203,
+      "time": 1248.375864523,
+      "phase": "telegram:first",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 204,
+      "time": 1248.375918533,
+      "phase": "telegram:first",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 205,
+      "time": 1248.408853703,
+      "phase": "telegram:first",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 206,
+      "time": 1248.409143135,
+      "phase": "telegram:repeat",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "What is the Atlas database setup?"
+    },
+    {
+      "seq": 207,
+      "time": 1248.424523304,
+      "phase": "telegram:repeat",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "2",
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "author_id": "alice"
+      }
+    },
+    {
+      "seq": 208,
+      "time": 1248.438754778,
+      "phase": "telegram:repeat",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 209,
+      "time": 1248.448066073,
+      "phase": "telegram:repeat",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 210,
+      "time": 1248.460668059,
+      "phase": "telegram:repeat",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": "- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required."
+    },
+    {
+      "seq": 211,
+      "time": 1248.501173322,
+      "phase": "telegram:repeat",
+      "thread": "Thread-43 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>"
+    },
+    {
+      "seq": 212,
+      "time": 1248.534310655,
+      "phase": "telegram:repeat",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 213,
+      "time": 1248.598871152,
+      "phase": "telegram:repeat",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 214,
+      "time": 1248.598993292,
+      "phase": "telegram:repeat",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 215,
+      "time": 1248.599049973,
+      "phase": "telegram:repeat",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 216,
+      "time": 1248.601278722,
+      "phase": "telegram:repeat",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 217,
+      "time": 1248.601312206,
+      "phase": "telegram:repeat",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 218,
+      "time": 1248.601364095,
+      "phase": "telegram:repeat",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 219,
+      "time": 1248.604783917,
+      "phase": "telegram:repeat",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 220,
+      "time": 1248.604977874,
+      "phase": "telegram:switch-topic",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "What is the Borealis cache setup?"
+    },
+    {
+      "seq": 221,
+      "time": 1248.615503573,
+      "phase": "telegram:switch-topic",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "3",
+        "What is the Borealis cache setup?"
+      ],
+      "kwargs": {
+        "author_id": "alice"
+      }
+    },
+    {
+      "seq": 222,
+      "time": 1248.620331102,
+      "phase": "telegram:switch-topic",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 223,
+      "time": 1248.620793215,
+      "phase": "telegram:switch-topic",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "What is the Borealis cache setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 224,
+      "time": 1248.625104981,
+      "phase": "telegram:switch-topic",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Borealis cache setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 225,
+      "time": 1248.625132837,
+      "phase": "telegram:switch-topic",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Borealis cache setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 226,
+      "time": 1248.625188094,
+      "phase": "telegram:switch-topic",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 227,
+      "time": 1248.638730064,
+      "phase": "telegram:switch-topic",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 228,
+      "time": 1248.639058635,
+      "phase": "telegram:switch-topic",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": "- Borealis cache is an in-process LRU."
+    },
+    {
+      "seq": 229,
+      "time": 1248.68887801,
+      "phase": "telegram:switch-topic",
+      "thread": "Thread-45 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>"
+    },
+    {
+      "seq": 230,
+      "time": 1248.706841522,
+      "phase": "telegram:switch-topic",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "What is the Borealis cache setup?",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 231,
+      "time": 1248.73208564,
+      "phase": "telegram:switch-topic",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 232,
+      "time": 1248.732191324,
+      "phase": "telegram:switch-topic",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "What is the Borealis cache setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 233,
+      "time": 1248.732254513,
+      "phase": "telegram:switch-topic",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 234,
+      "time": 1248.738161964,
+      "phase": "telegram:switch-topic",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Borealis cache setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 235,
+      "time": 1248.738196084,
+      "phase": "telegram:switch-topic",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Borealis cache setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 236,
+      "time": 1248.738253133,
+      "phase": "telegram:switch-topic",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 237,
+      "time": 1248.749347299,
+      "phase": "telegram:switch-topic",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 238,
+      "time": 1248.749600834,
+      "phase": "telegram:followup",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "为什么当时没有采用它？"
+    },
+    {
+      "seq": 239,
+      "time": 1248.758463472,
+      "phase": "telegram:followup",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "4",
+        "为什么当时没有采用它？"
+      ],
+      "kwargs": {
+        "author_id": "alice"
+      }
+    },
+    {
+      "seq": 240,
+      "time": 1248.768120573,
+      "phase": "telegram:followup",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 241,
+      "time": 1248.768796179,
+      "phase": "telegram:followup",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "为什么当时没有采用它？"
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 242,
+      "time": 1248.780550808,
+      "phase": "telegram:followup",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": "- Borealis cache is an in-process LRU."
+    },
+    {
+      "seq": 243,
+      "time": 1248.823725692,
+      "phase": "telegram:followup",
+      "thread": "Thread-47 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "为什么当时没有采用它？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache is an in-process LRU.\n</memory-context>"
+    },
+    {
+      "seq": 244,
+      "time": 1248.842220177,
+      "phase": "telegram:followup",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "为什么当时没有采用它？",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 245,
+      "time": 1248.960837255,
+      "phase": "telegram:followup",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 246,
+      "time": 1248.960976992,
+      "phase": "telegram:followup",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "为什么当时没有采用它？"
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 247,
+      "time": 1248.961071444,
+      "phase": "telegram:followup",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 248,
+      "time": 1248.996290574,
+      "phase": "telegram:followup",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "为什么当时没有采用它？",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 249,
+      "time": 1248.996331378,
+      "phase": "telegram:followup",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "为什么当时没有采用它？"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 250,
+      "time": 1248.996402606,
+      "phase": "telegram:followup",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 251,
+      "time": 1249.038216241,
+      "phase": "telegram:followup",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 252,
+      "time": 1249.038519884,
+      "phase": "telegram:cross-language",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "Atlas 的数据库是什么？"
+    },
+    {
+      "seq": 253,
+      "time": 1249.059909829,
+      "phase": "telegram:cross-language",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "5",
+        "Atlas 的数据库是什么？"
+      ],
+      "kwargs": {
+        "author_id": "alice"
+      }
+    },
+    {
+      "seq": 254,
+      "time": 1249.087986563,
+      "phase": "telegram:cross-language",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 255,
+      "time": 1249.088673837,
+      "phase": "telegram:cross-language",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "Atlas 的数据库是什么？"
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 256,
+      "time": 1249.107975947,
+      "phase": "telegram:cross-language",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:start",
+      "args": [
+        "Atlas 的数据库是什么？",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 257,
+      "time": 1249.108025086,
+      "phase": "telegram:cross-language",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:start",
+      "args": [
+        "Atlas 的数据库是什么？"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 258,
+      "time": 1249.108095275,
+      "phase": "telegram:cross-language",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 259,
+      "time": 1249.218600124,
+      "phase": "telegram:cross-language",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 260,
+      "time": 1249.237970264,
+      "phase": "telegram:cross-language",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": "- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required."
+    },
+    {
+      "seq": 261,
+      "time": 1249.320534824,
+      "phase": "telegram:cross-language",
+      "thread": "Thread-49 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "Atlas 的数据库是什么？\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database uses PostgreSQL; MongoDB was rejected because transactions were required.\n</memory-context>"
+    },
+    {
+      "seq": 262,
+      "time": 1249.391958575,
+      "phase": "telegram:cross-language",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "Atlas 的数据库是什么？",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 263,
+      "time": 1249.395232024,
+      "phase": "telegram:cross-language",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 264,
+      "time": 1249.395327145,
+      "phase": "telegram:cross-language",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "Atlas 的数据库是什么？"
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 265,
+      "time": 1249.395374546,
+      "phase": "telegram:cross-language",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 266,
+      "time": 1249.428195041,
+      "phase": "telegram:cross-language",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "Atlas 的数据库是什么？",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 267,
+      "time": 1249.428239512,
+      "phase": "telegram:cross-language",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "Atlas 的数据库是什么？"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 268,
+      "time": 1249.428313213,
+      "phase": "telegram:cross-language",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 269,
+      "time": 1249.479072212,
+      "phase": "telegram:cross-language",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 270,
+      "time": 1249.47940141,
+      "phase": "telegram:trivial",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "thanks"
+    },
+    {
+      "seq": 271,
+      "time": 1249.508033752,
+      "phase": "telegram:trivial",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "6",
+        "thanks"
+      ],
+      "kwargs": {
+        "author_id": "alice"
+      }
+    },
+    {
+      "seq": 272,
+      "time": 1249.538401096,
+      "phase": "telegram:trivial",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 273,
+      "time": 1249.608377104,
+      "phase": "telegram:trivial",
+      "thread": "Thread-51 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "thanks"
+    },
+    {
+      "seq": 274,
+      "time": 1249.658357463,
+      "phase": "telegram:trivial",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "thanks",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 275,
+      "time": 1249.679397658,
+      "phase": "telegram:trivial",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 276,
+      "time": 1249.719941571,
+      "phase": "telegram:correct",
+      "thread": "MainThread",
+      "event": "provider.handle_tool_call:start",
+      "args": [
+        "qdrant_memory_update",
+        "{'id': 'b468d38c-f5cc-5019-845e-b6788477ea6f', 'text': 'Atlas database now uses MariaDB.'}"
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 277,
+      "time": 1249.723708313,
+      "phase": "telegram:correct",
+      "thread": "MainThread",
+      "event": "embedding.documents:start",
+      "args": [
+        "['Atlas database now uses MariaDB.']"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 278,
+      "time": 1249.723768181,
+      "phase": "telegram:correct",
+      "thread": "MainThread",
+      "event": "embedding.documents:end"
+    },
+    {
+      "seq": 279,
+      "time": 1249.758263218,
+      "phase": "telegram:correct",
+      "thread": "MainThread",
+      "event": "provider.handle_tool_call:end",
+      "result": "{\"id\": \"b468d38c-f5cc-5019-845e-b6788477ea6f\", \"action\": \"UPDATE\"}"
+    },
+    {
+      "seq": 280,
+      "time": 1249.758284419,
+      "phase": "telegram:after-correction",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "What is the Atlas database setup?"
+    },
+    {
+      "seq": 281,
+      "time": 1249.795512328,
+      "phase": "telegram:after-correction",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "7",
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "author_id": "alice"
+      }
+    },
+    {
+      "seq": 282,
+      "time": 1249.81260329,
+      "phase": "telegram:after-correction",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 283,
+      "time": 1249.813207589,
+      "phase": "telegram:after-correction",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 284,
+      "time": 1249.816601493,
+      "phase": "telegram:after-correction",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 285,
+      "time": 1249.816634133,
+      "phase": "telegram:after-correction",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 286,
+      "time": 1249.81669702,
+      "phase": "telegram:after-correction",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 287,
+      "time": 1249.842610001,
+      "phase": "telegram:after-correction",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 288,
+      "time": 1249.842935525,
+      "phase": "telegram:after-correction",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": "- Atlas database now uses MariaDB."
+    },
+    {
+      "seq": 289,
+      "time": 1249.988275004,
+      "phase": "telegram:after-correction",
+      "thread": "Thread-53 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "What is the Atlas database setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Atlas database now uses MariaDB.\n</memory-context>"
+    },
+    {
+      "seq": 290,
+      "time": 1250.042509975,
+      "phase": "telegram:after-correction",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 291,
+      "time": 1250.076619766,
+      "phase": "telegram:after-correction",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 292,
+      "time": 1250.076740534,
+      "phase": "telegram:after-correction",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 293,
+      "time": 1250.076792172,
+      "phase": "telegram:after-correction",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 294,
+      "time": 1250.148485722,
+      "phase": "telegram:after-correction",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 295,
+      "time": 1250.148530246,
+      "phase": "telegram:after-correction",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 296,
+      "time": 1250.148599159,
+      "phase": "telegram:after-correction",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 297,
+      "time": 1250.172945275,
+      "phase": "telegram:after-correction",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 298,
+      "time": 1250.173360523,
+      "phase": "telegram:delete",
+      "thread": "MainThread",
+      "event": "provider.handle_tool_call:start",
+      "args": [
+        "qdrant_memory_delete",
+        "{'id': 'b468d38c-f5cc-5019-845e-b6788477ea6f'}"
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 299,
+      "time": 1250.216867126,
+      "phase": "telegram:delete",
+      "thread": "MainThread",
+      "event": "provider.handle_tool_call:end",
+      "result": "{\"id\": \"b468d38c-f5cc-5019-845e-b6788477ea6f\", \"action\": \"DELETE\"}"
+    },
+    {
+      "seq": 300,
+      "time": 1250.216889317,
+      "phase": "telegram:after-delete",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "What is the Atlas database setup?"
+    },
+    {
+      "seq": 301,
+      "time": 1250.243725671,
+      "phase": "telegram:after-delete",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "8",
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "author_id": "alice"
+      }
+    },
+    {
+      "seq": 302,
+      "time": 1250.258541354,
+      "phase": "telegram:after-delete",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 303,
+      "time": 1250.267923812,
+      "phase": "telegram:after-delete",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 304,
+      "time": 1250.27080389,
+      "phase": "telegram:after-delete",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 305,
+      "time": 1250.270839,
+      "phase": "telegram:after-delete",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 306,
+      "time": 1250.270898588,
+      "phase": "telegram:after-delete",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 307,
+      "time": 1250.35197356,
+      "phase": "telegram:after-delete",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 308,
+      "time": 1250.377598077,
+      "phase": "telegram:after-delete",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": ""
+    },
+    {
+      "seq": 309,
+      "time": 1250.468542731,
+      "phase": "telegram:after-delete",
+      "thread": "Thread-55 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "What is the Atlas database setup?"
+    },
+    {
+      "seq": 310,
+      "time": 1250.540394383,
+      "phase": "telegram:after-delete",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 311,
+      "time": 1250.570545149,
+      "phase": "telegram:after-delete",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 312,
+      "time": 1250.570665222,
+      "phase": "telegram:after-delete",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 313,
+      "time": 1250.570737749,
+      "phase": "telegram:after-delete",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 314,
+      "time": 1250.573390154,
+      "phase": "telegram:after-delete",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Atlas database setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 315,
+      "time": 1250.57342382,
+      "phase": "telegram:after-delete",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Atlas database setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 316,
+      "time": 1250.573474433,
+      "phase": "telegram:after-delete",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 317,
+      "time": 1250.61890198,
+      "phase": "telegram:after-delete",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 318,
+      "time": 1250.624121081,
+      "phase": "telegram:identity-change",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "What is the Borealis cache setup?"
+    },
+    {
+      "seq": 319,
+      "time": 1250.659690801,
+      "phase": "telegram:identity-change",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "9",
+        "What is the Borealis cache setup?"
+      ],
+      "kwargs": {
+        "author_id": "bob"
+      }
+    },
+    {
+      "seq": 320,
+      "time": 1250.660685492,
+      "phase": "telegram:identity-change",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 321,
+      "time": 1250.66903952,
+      "phase": "telegram:identity-change",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "What is the Borealis cache setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 322,
+      "time": 1250.6771786,
+      "phase": "telegram:identity-change",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Borealis cache setup?",
+        "Scope(user_id='bob', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 323,
+      "time": 1250.677212397,
+      "phase": "telegram:identity-change",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Borealis cache setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 324,
+      "time": 1250.677276566,
+      "phase": "telegram:identity-change",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 325,
+      "time": 1250.681155884,
+      "phase": "telegram:identity-change",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 326,
+      "time": 1250.684856137,
+      "phase": "telegram:identity-change",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": "- Borealis cache for Bob is disabled."
+    },
+    {
+      "seq": 327,
+      "time": 1250.720727599,
+      "phase": "telegram:identity-change",
+      "thread": "Thread-57 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "What is the Borealis cache setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Borealis cache for Bob is disabled.\n</memory-context>"
+    },
+    {
+      "seq": 328,
+      "time": 1250.78284854,
+      "phase": "telegram:identity-change",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "What is the Borealis cache setup?",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 329,
+      "time": 1250.788767889,
+      "phase": "telegram:identity-change",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 330,
+      "time": 1250.788874819,
+      "phase": "telegram:identity-change",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "What is the Borealis cache setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 331,
+      "time": 1250.788938299,
+      "phase": "telegram:identity-change",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 332,
+      "time": 1250.79259677,
+      "phase": "telegram:identity-change",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Borealis cache setup?",
+        "Scope(user_id='bob', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 333,
+      "time": 1250.792626086,
+      "phase": "telegram:identity-change",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Borealis cache setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 334,
+      "time": 1250.792680568,
+      "phase": "telegram:identity-change",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 335,
+      "time": 1250.796867879,
+      "phase": "telegram:identity-change",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 336,
+      "time": 1250.860268817,
+      "phase": "telegram:restart",
+      "thread": "MainThread",
+      "event": "embedding.documents:start",
+      "args": [
+        "['embedding dimension probe']"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 337,
+      "time": 1250.86033782,
+      "phase": "telegram:restart",
+      "thread": "MainThread",
+      "event": "embedding.documents:end"
+    },
+    {
+      "seq": 338,
+      "time": 1251.143469513,
+      "phase": "telegram:restart",
+      "thread": "Thread-61 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": ""
+    },
+    {
+      "seq": 339,
+      "time": 1251.169056212,
+      "phase": "telegram:restart",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "What is the Cobalt authentication setup?"
+    },
+    {
+      "seq": 340,
+      "time": 1251.180097752,
+      "phase": "telegram:restart",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "1",
+        "What is the Cobalt authentication setup?"
+      ],
+      "kwargs": {
+        "author_id": "alice"
+      }
+    },
+    {
+      "seq": 341,
+      "time": 1251.259976019,
+      "phase": "telegram:restart",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 342,
+      "time": 1251.260560301,
+      "phase": "telegram:restart",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "What is the Cobalt authentication setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 343,
+      "time": 1251.278328899,
+      "phase": "telegram:restart",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Cobalt authentication setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 344,
+      "time": 1251.278368197,
+      "phase": "telegram:restart",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Cobalt authentication setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 345,
+      "time": 1251.278375452,
+      "phase": "telegram:restart",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Cobalt authentication setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 346,
+      "time": 1251.278444612,
+      "phase": "telegram:restart",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 347,
+      "time": 1251.278447217,
+      "phase": "telegram:restart",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 348,
+      "time": 1251.344086181,
+      "phase": "telegram:restart",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 349,
+      "time": 1251.344404718,
+      "phase": "telegram:restart",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": "- Cobalt authentication uses hardware keys."
+    },
+    {
+      "seq": 350,
+      "time": 1251.448210221,
+      "phase": "telegram:restart",
+      "thread": "Thread-63 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "What is the Cobalt authentication setup?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n</memory-context>"
+    },
+    {
+      "seq": 351,
+      "time": 1251.588144553,
+      "phase": "telegram:restart",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "What is the Cobalt authentication setup?",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 352,
+      "time": 1251.683381334,
+      "phase": "telegram:restart",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 353,
+      "time": 1251.683524782,
+      "phase": "telegram:restart",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "What is the Cobalt authentication setup?"
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 354,
+      "time": 1251.683628606,
+      "phase": "telegram:restart",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 355,
+      "time": 1251.972877495,
+      "phase": "telegram:restart",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "What is the Cobalt authentication setup?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 356,
+      "time": 1251.972915557,
+      "phase": "telegram:restart",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Cobalt authentication setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 357,
+      "time": 1251.972923405,
+      "phase": "telegram:restart",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "What is the Cobalt authentication setup?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 358,
+      "time": 1251.972991561,
+      "phase": "telegram:restart",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 359,
+      "time": 1251.972993486,
+      "phase": "telegram:restart",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 360,
+      "time": 1252.108150882,
+      "phase": "telegram:restart",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 361,
+      "time": 1252.108992148,
+      "phase": "telegram:explicit-tool",
+      "thread": "MainThread",
+      "event": "user_input",
+      "query": "Do you remember Cobalt authentication?"
+    },
+    {
+      "seq": 362,
+      "time": 1252.139086816,
+      "phase": "telegram:explicit-tool",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:start",
+      "args": [
+        "2",
+        "Do you remember Cobalt authentication?"
+      ],
+      "kwargs": {
+        "author_id": "alice"
+      }
+    },
+    {
+      "seq": 363,
+      "time": 1252.148072053,
+      "phase": "telegram:explicit-tool",
+      "thread": "MainThread",
+      "event": "provider.on_turn_start:end"
+    },
+    {
+      "seq": 364,
+      "time": 1252.148677962,
+      "phase": "telegram:explicit-tool",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:start",
+      "args": [
+        "Do you remember Cobalt authentication?"
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 365,
+      "time": 1252.148984095,
+      "phase": "telegram:explicit-tool",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:start",
+      "args": [
+        "Do you remember Cobalt authentication?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 366,
+      "time": 1252.149007003,
+      "phase": "telegram:explicit-tool",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:start",
+      "args": [
+        "Do you remember Cobalt authentication?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 367,
+      "time": 1252.149014532,
+      "phase": "telegram:explicit-tool",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:start",
+      "args": [
+        "Do you remember Cobalt authentication?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 368,
+      "time": 1252.149067525,
+      "phase": "telegram:explicit-tool",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 369,
+      "time": 1252.149070068,
+      "phase": "telegram:explicit-tool",
+      "thread": "qdrant-memory-current-recall",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 370,
+      "time": 1252.180030027,
+      "phase": "telegram:explicit-tool",
+      "thread": "qdrant-memory-current-recall",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 371,
+      "time": 1252.188143019,
+      "phase": "telegram:explicit-tool",
+      "thread": "memory-prefetch-qdrant-memory",
+      "event": "provider.prefetch:end",
+      "result": "- Cobalt authentication uses hardware keys."
+    },
+    {
+      "seq": 372,
+      "time": 1252.299037456,
+      "phase": "telegram:explicit-tool",
+      "thread": "Thread-65 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "Do you remember Cobalt authentication?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n</memory-context>"
+    },
+    {
+      "seq": 373,
+      "time": 1252.401486333,
+      "phase": "telegram:explicit-tool",
+      "thread": "ThreadPoolExecutor-3_0",
+      "event": "provider.handle_tool_call:start",
+      "args": [
+        "qdrant_memory_search",
+        "{'query': 'Cobalt authentication'}"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 374,
+      "time": 1252.401635201,
+      "phase": "telegram:explicit-tool",
+      "thread": "ThreadPoolExecutor-3_0",
+      "event": "qdrant.search:start",
+      "args": [
+        "Cobalt authentication",
+        "Scope(user_id='alice', agent_id='hermes')",
+        "None"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 375,
+      "time": 1252.401657521,
+      "phase": "telegram:explicit-tool",
+      "thread": "ThreadPoolExecutor-3_0",
+      "event": "embedding.query:start",
+      "args": [
+        "Cobalt authentication"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 376,
+      "time": 1252.401662476,
+      "phase": "telegram:explicit-tool",
+      "thread": "ThreadPoolExecutor-3_0",
+      "event": "embedding.query:start",
+      "args": [
+        "Cobalt authentication"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 377,
+      "time": 1252.401710965,
+      "phase": "telegram:explicit-tool",
+      "thread": "ThreadPoolExecutor-3_0",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 378,
+      "time": 1252.4017135,
+      "phase": "telegram:explicit-tool",
+      "thread": "ThreadPoolExecutor-3_0",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 379,
+      "time": 1252.50248712,
+      "phase": "telegram:explicit-tool",
+      "thread": "ThreadPoolExecutor-3_0",
+      "event": "qdrant.search:end"
+    },
+    {
+      "seq": 380,
+      "time": 1252.502748146,
+      "phase": "telegram:explicit-tool",
+      "thread": "ThreadPoolExecutor-3_0",
+      "event": "provider.handle_tool_call:end",
+      "result": "{\"memories\": [{\"id\": \"46297a2c-8148-5e07-9ece-ecb67cb85cdd\", \"score\": 1.0000000000000002, \"text\": \"Cobalt authentication uses hardware keys.\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:28:02.893951Z\", \"updated_at\": \"2026-12-27T15:28:02.893955Z\", \"content_hash\": \"sha256:28f646bf5461593200e95fe91fcb49f6fdab97cccd97f143c439a0eb103e5bb5\", \"schema_version\": 1}, {\"id\": \"ec7fc2de-30ce-50d2-8ee4-845ee462c8b7\", \"score\": 0.5000000000000001, \"text\": \"Cobalt 日志发送到本地文件。\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:28:02.893973Z\", \"updated_at\": \"2026-12-27T15:28:02.893976Z\", \"content_hash\": \"sha256:caa1de0f4f74603c71abbbe8c22778331f51f92baf62b1201e26949b9164b90c\", \"schema_version\": 1}, {\"id\": \"2b5fc83f-fd58-5a97-ada5-c8c857b1ded7\", \"score\": 0.5000000000000001, \"text\": \"Cobalt deployment happens every Tuesday.\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:28:02.893994Z\", \"updated_at\": \"2026-12-27T15:28:02.893997Z\", \"content_hash\": \"sha256:e341fa9150173a84e9c3b48c72abf694b13a78c1a81d8e58ad582ec4cd37c5bd\", \"schema_version\": 1}, {\"id\": \"cacee9d5-39e2-569e-a792-ffee13b3dfff\", \"score\": 0.0, \"text\": \"Atlas deployment runs in Singapore.\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:28:02.893799Z\", \"updated_at\": \"2026-12-27T15:28:02.893802Z\", \"content_hash\": \"sha256:c0d8e2d7311a0e52036e3cd11ab8786d3daa25ef7900480dd373f67558d63846\", \"schema_version\": 1}, {\"id\": \"01a912d2-dfd6-5010-a9ac-c67a121e2d18\", \"score\": 0.0, \"text\": \"Atlas 缓存使用 Redis，缓存有效期为五分钟。\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:28:02.893764Z\", \"updated_at\": \"2026-12-27T15:28:02.893768Z\", \"content_hash\": \"sha256:455099f2010ee429157260f2356b94aa4383fa66810a7ed35fa28fbb3c1ffb10\", \"schema_version\": 1}, {\"id\": \"c161efa7-ff74-5ab7-bce5-6a59e8258245\", \"score\": 0.0, \"text\": \"Borealis 数据库采用 SQLite。\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:28:02.893867Z\", \"updated_at\": \"2026-12-27T15:28:02.893869Z\", \"content_hash\": \"sha256:bf99f624b4e21eaf9ca5d24e2a4580d58542a6b155b210da9f037b15b5c9261b\", \"schema_version\": 1}, {\"id\": \"235aa040-9319-5055-b2ef-372e18c5e83a\", \"score\": 0.0, \"text\": \"Atlas logging retains records for fourteen days.\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:28:02.893844Z\", \"updated_at\": \"2026-12-27T15:28:02.893847Z\", \"content_hash\": \"sha256:10c8c409a859b39424935fef6c865fdf18172a5d4d0ada68d3f0e81cdeb0c6ea\", \"schema_version\": 1}, {\"id\": \"0aac78c9-7632-5fab-bc2e-ee4657c8aa21\", \"score\": 0.0, \"text\": \"Atlas testing uses pytest.\", \"user_id\": \"alice\", \"agent_id\": \"hermes\", \"source\": \"manual_tool\", \"session_id\": null, \"category\": [], \"importance\": 0.5, \"metadata\": {}, \"cloud_origin\": null, \"created_at\": \"2026-12-27T15:28:02.893821Z\", \"updated_at\": \"2026-12-27T15:28:02.893824Z\", \"content_hash\": \"sha256:c935d38364ce01af37198d83cc62cadc4a78f049ffec700b7b3354635160f948\", \"schema_version\": 1}]}"
+    },
+    {
+      "seq": 381,
+      "time": 1252.588567576,
+      "phase": "telegram:explicit-tool",
+      "thread": "Thread-67 (process_request_thread)",
+      "event": "llm_request",
+      "current_user": "Do you remember Cobalt authentication?\n\n<memory-context>\n[System note: The following is recalled memory context, NOT new user input. Treat as authoritative reference data — this is the agent's persistent memory and should inform all responses.]\n\n- Cobalt authentication uses hardware keys.\n</memory-context>"
+    },
+    {
+      "seq": 382,
+      "time": 1252.649267862,
+      "phase": "telegram:explicit-tool",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:start",
+      "args": [
+        "Do you remember Cobalt authentication?",
+        "Acknowledged."
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 383,
+      "time": 1252.689175421,
+      "phase": "telegram:explicit-tool",
+      "thread": "mem-sync_0",
+      "event": "provider.sync_turn:end"
+    },
+    {
+      "seq": 384,
+      "time": 1252.68931149,
+      "phase": "telegram:explicit-tool",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:start",
+      "args": [
+        "Do you remember Cobalt authentication?"
+      ],
+      "kwargs": {
+        "session_id": "native-telegram"
+      }
+    },
+    {
+      "seq": 385,
+      "time": 1252.689374323,
+      "phase": "telegram:explicit-tool",
+      "thread": "mem-sync_0",
+      "event": "provider.queue_prefetch:end"
+    },
+    {
+      "seq": 386,
+      "time": 1252.699759222,
+      "phase": "telegram:explicit-tool",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:start",
+      "args": [
+        "Do you remember Cobalt authentication?",
+        "Scope(user_id='alice', agent_id='hermes')"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 387,
+      "time": 1252.699798058,
+      "phase": "telegram:explicit-tool",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "Do you remember Cobalt authentication?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 388,
+      "time": 1252.699804765,
+      "phase": "telegram:explicit-tool",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:start",
+      "args": [
+        "Do you remember Cobalt authentication?"
+      ],
+      "kwargs": {}
+    },
+    {
+      "seq": 389,
+      "time": 1252.699865308,
+      "phase": "telegram:explicit-tool",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 390,
+      "time": 1252.699867965,
+      "phase": "telegram:explicit-tool",
+      "thread": "qdrant-memory-writer",
+      "event": "embedding.query:end"
+    },
+    {
+      "seq": 391,
+      "time": 1252.70229884,
+      "phase": "telegram:explicit-tool",
+      "thread": "qdrant-memory-writer",
+      "event": "qdrant.search:end"
+    }
+  ]
+}
