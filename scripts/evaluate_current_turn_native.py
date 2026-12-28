@@ -4,6 +4,7 @@ import argparse
 import functools
 import json
 import os
+import secrets
 import subprocess
 import tempfile
 import threading
@@ -168,6 +169,8 @@ def run(args, home):
                 self.end_headers()
                 self.wfile.write(body)
 
+    # The localhost fixture needs only a non-empty client credential, never a real key.
+    mock_api_key = secrets.token_urlsafe(32)
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
@@ -234,7 +237,7 @@ def run(args, home):
                 manager = MemoryManager()
                 manager.add_provider(p)
                 host = run_agent.AIAgent(
-                    api_key="test-key",
+                    api_key=mock_api_key,
                     base_url=f"http://127.0.0.1:{server.server_address[1]}/v1",
                     provider="openai-compat",
                     model="test-model",
