@@ -792,12 +792,25 @@ class QdrantMemoryProvider(MemoryProvider):
                 or self._generations.get(session, 0) != generation
             )
 
+    def _native_can_read(self, native, scope):
+        """Authorize a Native read outside locks, failing closed if shutdown started."""
+        if native is None:
+            return True
+        try:
+            return bool(native.can_read(scope))
+        except Exception:
+            if self._prefetch_invalidated():
+                return False
+            raise
+
     def _run_recall(self, value):
         """Refresh one session cache from a search that stayed generation-current."""
         session, query, scope, generation = value
         start = time.monotonic()
         runtime, native = self.runtime, self._native_owner
         if self._recall_obsolete(session, scope, generation, runtime, native):
+            return
+        if not self._native_can_read(native, scope):
             return
         with runtime.lock:
             # The job may have become obsolete while waiting for the writer.
@@ -807,6 +820,8 @@ class QdrantMemoryProvider(MemoryProvider):
                 return
             hits = runtime.store.search(query, scope)
             revision = runtime.recall_fence(scope)
+        if not self._native_can_read(native, scope):
+            return
         options = current_recall.settings(self)
         if options is not None:
             private = current_recall.render(hits, options, runtime.cfg["search"]["top_k"])
@@ -1116,6 +1131,8 @@ class QdrantMemoryProvider(MemoryProvider):
             private, bounded_private = self._private_prefetch(snapshot)
         if shared_recall is None:
             return private, record_count(private)
+        if not self._native_can_read(native, scope):
+            return "", 0
         rows = self._read_shared(
             query,
             session,
