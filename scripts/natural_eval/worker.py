@@ -6,7 +6,6 @@ import importlib
 import inspect
 import json
 import os
-import resource
 import socket
 import sqlite3
 import sys
@@ -42,6 +41,17 @@ def atomic_json(path, value):
 def read_json(path):
     """Read a UTF-8 JSON document."""
     return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def process_usage():
+    """Return process CPU seconds and peak RSS, or zeros when the host cannot report them."""
+    try:
+        import resource
+    except ImportError:
+        return 0.0, 0
+    usage = resource.getrusage(resource.RUSAGE_SELF)
+    peak = usage.ru_maxrss if sys.platform == "darwin" else usage.ru_maxrss * 1024
+    return usage.ru_utime + usage.ru_stime, int(peak)
 
 
 def preload(host):
@@ -933,7 +943,7 @@ def execute_phase(job):
     service.phase = "recall" if trace.get("boundary_seen") else "capture"
     driver = Driver(job, service)
     started = time.monotonic()
-    cpu_start = resource.getrusage(resource.RUSAGE_SELF)
+    cpu_start = process_usage()
     result = {"ok": False, "next": job["start"]}
     trace["processes"].append(
         {"pid": os.getpid(), "profile": job["profile"], "start": job["start"]}
@@ -957,14 +967,9 @@ def execute_phase(job):
         service.close()
         trace["calls"].extend(service.calls)
         trace["final_records"] = driver.all_records()
-        cpu_end = resource.getrusage(resource.RUSAGE_SELF)
-        trace["resources"]["cpu_seconds"] += (
-            cpu_end.ru_utime + cpu_end.ru_stime - cpu_start.ru_utime - cpu_start.ru_stime
-        )
-        peak = cpu_end.ru_maxrss
-        if sys.platform != "darwin":
-            peak *= 1024
-        trace["resources"]["peak_rss_bytes"] = max(trace["resources"]["peak_rss_bytes"], int(peak))
+        cpu_end = process_usage()
+        trace["resources"]["cpu_seconds"] += cpu_end[0] - cpu_start[0]
+        trace["resources"]["peak_rss_bytes"] = max(trace["resources"]["peak_rss_bytes"], cpu_end[1])
         trace["duration_ms"] = trace.get("duration_ms", 0) + (time.monotonic() - started) * 1000
         trace.pop("_deleting", None)
         result["trace"] = trace
