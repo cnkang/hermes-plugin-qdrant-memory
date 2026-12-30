@@ -294,7 +294,9 @@ def main(argv=None):
 
             try:
                 print(render(result), flush=True)
-            except BrokenPipeError:
+            except OSError as exc:
+                if not cli._is_closed_pipe(exc):
+                    raise
                 cli._silence_stdout()
                 return 1
             return 0 if result.get("ok", True) else 1
