@@ -6,6 +6,7 @@ import importlib
 import inspect
 import json
 import os
+import secrets
 import socket
 import sqlite3
 import sys
@@ -41,6 +42,19 @@ def atomic_json(path, value):
 def read_json(path):
     """Read a UTF-8 JSON document."""
     return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def ephemeral_owner_token(work):
+    """Create or reuse a per-case random owner token inside the disposable work dir."""
+    token_path = Path(work) / "owner-token"
+    try:
+        fd = os.open(token_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        return token_path.read_text(encoding="utf-8").strip()
+    token = secrets.token_urlsafe(32)
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        stream.write(token)
+    return token
 
 
 def process_usage():
@@ -251,7 +265,7 @@ class Driver:
                     "model": cfg.get("extraction_model") or cfg["chat_model"],
                 }
             if self.case.get("owner"):
-                token = "synthetic-natural-evaluation-owner-token"
+                token = os.environ.get("QM_NATURAL_EVAL_TOKEN") or ephemeral_owner_token(self.work)
                 policy = self.home / "owner-policy.json"
                 grant = {
                     "token_sha256": hashlib.sha256(token.encode()).hexdigest(),
@@ -920,7 +934,7 @@ def execute_phase(job):
             "HERMES_HOME": str(home),
             "HERMES_RUNTIME_DIR": str(work / "runtime"),
             "TMPDIR": str(work / "tmp"),
-            "QM_NATURAL_EVAL_TOKEN": "synthetic-natural-evaluation-owner-token",
+            "QM_NATURAL_EVAL_TOKEN": ephemeral_owner_token(work),
             "NO_PROXY": "127.0.0.1,localhost",
             "no_proxy": "127.0.0.1,localhost",
         }

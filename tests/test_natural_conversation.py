@@ -202,3 +202,24 @@ def test_fixture_service_records_injected_failures():
         assert [c["status"] for c in service.calls] == [503, 200]
     finally:
         service.server.server_close()
+
+
+def test_ephemeral_owner_token_is_random_and_reused_per_case(tmp_path):
+    """Persist one random 0o600 token per case directory without hardcoding a literal."""
+    import os
+    import stat
+
+    from scripts.natural_eval.worker import ephemeral_owner_token
+
+    case_a = tmp_path / "case-a"
+    case_b = tmp_path / "case-b"
+    case_a.mkdir()
+    case_b.mkdir()
+    first = ephemeral_owner_token(case_a)
+    reused = ephemeral_owner_token(case_a)
+    other = ephemeral_owner_token(case_b)
+    assert first == reused
+    assert first != other
+    assert len(first) >= 32
+    if os.name == "posix":
+        assert stat.S_IMODE((case_a / "owner-token").stat().st_mode) == 0o600
