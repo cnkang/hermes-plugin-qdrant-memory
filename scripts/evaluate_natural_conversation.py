@@ -2,7 +2,6 @@
 
 import argparse
 import concurrent.futures
-import fcntl
 import gzip
 import hashlib
 import importlib.metadata
@@ -22,6 +21,8 @@ import urllib.request
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
+
+import portalocker
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -814,8 +815,8 @@ def run(args):
     manifest = verify(out)
     lock_stream = (out / "run.lock").open("a+")
     try:
-        fcntl.flock(lock_stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
+        portalocker.lock(lock_stream, portalocker.LOCK_EX | portalocker.LOCK_NB)
+    except portalocker.exceptions.LockException:
         raise SystemExit("Another process is running this experiment") from None
 
     cases = {c["id"]: c for c in load_cases()}
@@ -922,7 +923,7 @@ def run(args):
     finally:
         journal({"event": "stop", "remaining": tasks.qsize(), "reasons": stop_reasons})
         summary = summarize(out, manifest)
-        fcntl.flock(lock_stream, fcntl.LOCK_UN)
+        portalocker.unlock(lock_stream)
         lock_stream.close()
     for lane_id, data in summary["lanes"].items():
         print(lane_id, json.dumps(data["counts"], sort_keys=True))
