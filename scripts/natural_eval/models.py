@@ -96,12 +96,21 @@ def memory_blocks(messages):
     lines = []
     for message in messages:
         content = flatten(message.get("content"))
-        for block in re.findall(r"<memory-context>(.*?)</memory-context>", content, re.S):
-            for line in block.splitlines():
+        cursor = 0
+        start, end = "<memory-context>", "</memory-context>"
+        while True:
+            left = content.find(start, cursor)
+            if left < 0:
+                break
+            right = content.find(end, left + len(start))
+            if right < 0:
+                break
+            for line in content[left + len(start) : right].splitlines():
                 if line.startswith("- "):
                     value = line[2:].strip()
                     if value and value not in lines:
                         lines.append(value)
+            cursor = right + len(end)
     return lines
 
 
@@ -197,14 +206,31 @@ def fixture_extract(data):
     return {"memories": memories}
 
 
+def statement_parts(text):
+    """Split a simple 'subject is value' statement without a backtracking pattern."""
+    value = " ".join(str(text).split())
+    if value.endswith("."):
+        value = value[:-1].rstrip()
+    suffix = " until the end of the trial"
+    if value.casefold().endswith(suffix):
+        value = value[: -len(suffix)].rstrip()
+    marker = " is "
+    index = value.casefold().find(marker)
+    if index <= 0:
+        return None
+    subject, predicate = value[:index].strip(), value[index + len(marker) :].strip()
+    if not subject or not predicate:
+        return None
+    return subject, predicate
+
+
 def fixture_relation(data):
     """Compare two factual statements without access to evaluation labels."""
     old, new = str(data.get("old", "")), str(data.get("new", ""))
     if " ".join(old.casefold().split()) == " ".join(new.casefold().split()):
         return {"relation": "SAME"}
-    pattern = r"^(.+?)\s+is\s+(.+?)(?:\s+until the end of the trial)?\.?$"
-    a, b = re.match(pattern, old, re.I), re.match(pattern, new, re.I)
-    if a and b and a.group(1).casefold() == b.group(1).casefold():
+    a, b = statement_parts(old), statement_parts(new)
+    if a and b and a[0].casefold() == b[0].casefold():
         statement = str(data.get("user_statement", ""))
         if REPLACEMENT.search(statement) or REPLACEMENT.search(new):
             return {"relation": "SUPERSEDES"}
