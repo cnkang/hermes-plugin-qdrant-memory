@@ -68,8 +68,20 @@ injection remained in the conversation history after revocation.
 NC042 and NC044 answered with an expired discount code. The other abstention
 miss was NC089, which also failed abstention on the baseline.
 
-All five multiple-project cases failed. On the topic-switch question, recall
-returned both the previous project fact and the requested project fact.
+All five multiple-project cases (NC071 to NC075) failed on the topic-switch
+question. Recall returned only the requested project's fact in each case. The
+other project's fact was still in the conversation history from the preceding
+question. Two of the five answers (NC072 and NC075) stated both facts, and the
+other three stated only the requested one.
+
+## Fault-injection artifact
+
+NC108 injects one embedding failure. Both the default
+lane and original stable-C lost the fact. In the opt-in lane the current-turn
+search made the first embedding request and absorbed the failure, so capture
+was not exercised under the fault. NC108 therefore counts among the 90 gains
+and the 90 first-turn hits, but it is not evidence of better failure recovery.
+It is also the only case whose final stored records differ from stable-C.
 
 ## Limits
 
