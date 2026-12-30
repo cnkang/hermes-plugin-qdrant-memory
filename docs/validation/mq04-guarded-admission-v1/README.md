@@ -9,9 +9,14 @@ It does not measure how a real model extracts memories.
 ## Protocol
 
 The [original protocol](protocol.json) was committed in `21e77f8` before the
-first run. A separate agent authored the [44-case holdout](holdout.json) without
-reading the implementation. It contains 53 candidates: 19 labeled save and 34
-labeled reject. The implementing agent did not inspect its cases before freezing.
+first run. A separate agent authored the
+[44-case holdout](../../../tests/quality/mq04-guarded-admission-v1/holdout.json)
+without reading the implementation (later moved unchanged from this directory
+under `tests/quality/` to match `tests/quality/memory-policy-v*.json` so
+Hermes's plugin install scanner classifies it accurately as an inert test
+fixture; SHA-256 unchanged and frozen `protocol*.json` records remain intact).
+It contains 53 candidates: 19 labeled save and 34 labeled reject. The
+implementing agent did not inspect its cases before freezing.
 
 The initial baseline stopped at `holdout-29`, where the existing input boundary
 rejected a synthetic credential before extraction. The
@@ -95,7 +100,7 @@ first on `PYTHONPATH`.
 
 ```bash
 PYTHONPATH=/path/to/checkout python scripts/evaluate_guarded_admission.py \
-  --dataset docs/validation/mq04-guarded-admission-v1/holdout.json \
+  --dataset tests/quality/mq04-guarded-admission-v1/holdout.json \
   --protocol docs/validation/mq04-guarded-admission-v1/protocol-amended.json \
   --arm guarded \
   --output-dir /tmp/guarded-admission-new
