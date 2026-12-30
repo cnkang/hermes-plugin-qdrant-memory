@@ -1,0 +1,19 @@
+{
+  "lanes": [
+    {"id": "stable-D-default", "host": "stable", "arm": "D"},
+    {
+      "id": "stable-D-current-turn",
+      "host": "stable",
+      "arm": "D",
+      "config": {
+        "search": {
+          "current_turn": {
+            "enabled": true,
+            "timeout_seconds": 0.5,
+            "min_score": 0.35
+          }
+        }
+      }
+    }
+  ]
+}

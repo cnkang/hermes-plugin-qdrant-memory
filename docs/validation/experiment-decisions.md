@@ -23,6 +23,13 @@ deterministic fixture lanes stored most durable facts but delivered no memory
 on the first question of a fresh session. **EXPERIMENTAL**; real-model lanes
 were unavailable.
 
+The [current-turn candidate v1](natural-conversation-candidate-v1/README.md)
+repeated that fixture suite on Runtime `26adece` and Hermes v1.1.1. The default
+lane matched baseline answers and stored records. Opt-in current-turn recall
+raised first-turn effective recall from 0/95 to 90/95, and failed abstention
+23/30, cross-user leakage 4, and topic-switch recall 15/20. **EXPERIMENTAL**.
+Keep `search.current_turn` disabled by default.
+
 ## Adding or revisiting a decision
 
 Give the record an ID, hypothesis, changed condition and link to the prior decision. Freeze independent fixtures, hashes, scoring rules, safety gates and resource limits before running the candidate. Record the released and development commits, Qdrant version/mode, model digests, settings, hardware, corpus size and distribution, per-case failures, costs, uncertainty and raw evidence. Distinguish calibration from confirmation. Preserve immutable evidence and append a superseding record when conditions change.
