@@ -26,7 +26,10 @@ def test_checkpoint_commits_normalized_evidence_and_propagates_failure(tmp_path,
     captured = capture_committed_event_payloads(monkeypatch, p.ledger)
     manager = MemoryManager()
     manager.add_provider(p)
-    agent = SimpleNamespace(_memory_manager=manager)
+    # Current Hermes reads persistence flags before checkpointing.
+    agent = SimpleNamespace(
+        _memory_manager=manager, _persist_disabled=False, _session_db=None
+    )
     messages = [
         {"role": "user", "content": "cats preferred"},
         {"role": "assistant", "content": "ack", "tool_calls": [{"id": "tool"}]},
