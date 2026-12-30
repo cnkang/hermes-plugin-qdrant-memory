@@ -292,7 +292,11 @@ def main(argv=None):
         if args.qdrant_command == "health" and getattr(args, "text", False):
             from .diagnostics import render
 
-            print(render(result), flush=True)
+            try:
+                print(render(result), flush=True)
+            except BrokenPipeError:
+                cli._silence_stdout()
+                return 1
             return 0 if result.get("ok", True) else 1
         if not cli.print_json(result):
             return 1

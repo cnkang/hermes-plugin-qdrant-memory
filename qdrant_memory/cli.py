@@ -1019,18 +1019,26 @@ def _run(args, home=None, progress=None, *, config_loader=None, secret_reader=No
     return result
 
 
+def _silence_stdout():
+    """Prevent Python's final stdout flush from failing on a closed pipe."""
+    try:
+        stdout_fd = sys.stdout.fileno()
+    except (AttributeError, OSError, ValueError):
+        return
+    descriptor = os.open(os.devnull, os.O_WRONLY)
+    try:
+        os.dup2(descriptor, stdout_fd)
+    finally:
+        os.close(descriptor)
+
+
 def print_json(value, *, indent=None):
     """Handle a downstream reader closing stdout without a shutdown traceback."""
     try:
         print(json.dumps(value, ensure_ascii=False, indent=indent), flush=True)
         return True
     except BrokenPipeError:
-        # Prevent Python's final stdout flush from failing on the same closed pipe.
-        descriptor = os.open(os.devnull, os.O_WRONLY)
-        try:
-            os.dup2(descriptor, sys.stdout.fileno())
-        finally:
-            os.close(descriptor)
+        _silence_stdout()
         return False
 
 
@@ -1044,6 +1052,7 @@ def main(args):
             try:
                 print(render(result), flush=True)
             except BrokenPipeError:
+                _silence_stdout()
                 return 1
             return 0 if result.get("ok", True) else 1
         if not print_json(result, indent=2):

@@ -214,3 +214,86 @@ def test_detailed_health_reports_shared_work_and_latest_write(tmp_path):
     assert details["ledger"]["last_committed_write"] == "2026-12-27T01:00:00.500000+00:00"
     assert details["ledger"]["pending_shared"]["shared_requests"] == 1
     assert "shared_work_pending" in {f["code"] for f in details["findings"]}
+
+
+def test_detailed_health_utc_offsets_quarantined_ops_and_other_recovery_tables(tmp_path, capsys):
+    """Compare timestamps as UTC instants, summarize all ledger states, and spot recovery tables."""
+    home, _, namespace = _profile(tmp_path)
+    ledger = _seed(home, namespace)
+    ledger.db.execute(
+        "UPDATE operations SET committed_at='2026-12-27T01:00:00Z' WHERE idempotency_key='write'"
+    )
+    ledger.db.execute(
+        "INSERT INTO operations(idempotency_key,point_id,action,payload_json,status,"
+        "committed_at,collection) VALUES(?,?,?,?,?,?,?)",
+        (
+            "offset-later",
+            "offset-point",
+            "UPSERT",
+            "{}",
+            "COMMITTED",
+            "2026-12-27T00:30:00-01:00",
+            namespace,
+        ),
+    )
+    ledger.db.execute(
+        "INSERT INTO events(event_id,payload_json,status,collection) VALUES(?,?,?,?)",
+        ("cancelled", "{}", "CANCELLED", namespace),
+    )
+    ledger.db.execute(
+        "INSERT INTO operations(idempotency_key,point_id,action,payload_json,status,"
+        "collection) VALUES(?,?,?,?,?,?)",
+        ("quarantined-op", "q-point", "UPSERT", "{}", "QUARANTINED", namespace),
+    )
+    ledger.db.execute("CREATE TABLE shared_requests_v1(collection TEXT, done INTEGER)")
+    ledger.db.execute("INSERT INTO shared_requests_v1 VALUES(?,0)", (namespace,))
+    ledger.db.execute("CREATE TABLE qdrant_scope_deletes(collection TEXT PRIMARY KEY)")
+    ledger.db.execute("INSERT INTO qdrant_scope_deletes VALUES(?)", ("other-collection",))
+    ledger.db.commit()
+    ledger.close()
+
+    assert standalone.main(["--home", str(home), "health", "--details"]) == 0
+    details = json.loads(capsys.readouterr().out)["details"]
+    assert details["ledger"]["last_committed_write"] == "2026-12-27T01:30:00+00:00"
+    assert details["ledger"]["events"]["CANCELLED"] == 1
+    assert details["ledger"]["operations"]["QUARANTINED"] == 1
+    assert details["ledger"]["other_destinations_recorded"] is True
+
+    assert standalone.main(["--home", str(home), "health", "--text"]) == 0
+    text = capsys.readouterr().out
+    assert "Failed: 1; quarantined: 1" in text
+    assert "Cancelled: 1" in text
+    assert "Pending shared: 1 shared request(s), 0 Owner receipt(s)" in text
+
+
+@pytest.mark.parametrize("entry", ["standalone", "hermes"])
+def test_detailed_health_text_handles_broken_pipe_quietly(tmp_path, entry):
+    """Redirect stdout on closed pipes so neither CLI prints shutdown tracebacks."""
+    import subprocess
+    import sys
+
+    home, _, _ = _profile(tmp_path)
+    if entry == "standalone":
+        code = (
+            "import os, sys; "
+            "from qdrant_memory import standalone; "
+            "r, w = os.pipe(); os.close(r); os.dup2(w, 1); os.close(w); "
+            f"raise SystemExit(standalone.main(['--home', {str(home)!r}, 'health', '--text']))"
+        )
+    else:
+        code = (
+            "import argparse, os; from pathlib import Path; "
+            "from qdrant_memory import cli; "
+            f"cli.active_home = lambda: Path({str(home)!r}); "
+            "p = argparse.ArgumentParser(); cli.register_cli(p); "
+            "r, w = os.pipe(); os.close(r); os.dup2(w, 1); os.close(w); "
+            "raise SystemExit(cli.main(p.parse_args(['health', '--text'])))"
+        )
+    proc = subprocess.run(
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 1
+    assert proc.stderr == ""

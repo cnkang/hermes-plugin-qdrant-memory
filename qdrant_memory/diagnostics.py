@@ -8,7 +8,7 @@ import sqlite3
 import stat
 import time
 from contextlib import closing, contextmanager
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 from .config import (
@@ -64,12 +64,11 @@ def _label(value):
 
 
 def _timestamp(value):
-    """Return only a valid stored timestamp."""
-    if value is None:
-        return None
+    """Parse a stored timestamp into a UTC-normalized datetime."""
     if not isinstance(value, str) or len(value) > 64:
         raise ValueError("Invalid timestamp")
-    return datetime.fromisoformat(value.replace("Z", "+00:00")).isoformat()
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return parsed.astimezone(UTC) if parsed.tzinfo is not None else parsed.replace(tzinfo=UTC)
 
 
 def _profile(home, standalone):
@@ -236,15 +235,16 @@ def _ledger_report(db, namespace):
             key = status if status in _STATES else "OTHER"
             counts[key] = counts.get(key, 0) + count
         result[table] = counts
-    # Python omits zero microseconds, so normalize before comparing stored text.
-    last = db.execute(
-        """SELECT MAX(CASE WHEN length(committed_at)=20 AND substr(committed_at,20,1)='Z'
-                   THEN substr(committed_at,1,19) || '.000000Z'
-                   ELSE committed_at END)
-           FROM operations WHERE collection=? AND status='COMMITTED'""",
+    latest = None
+    for (value,) in db.execute(
+        "SELECT committed_at FROM operations WHERE collection=? AND status='COMMITTED' "
+        "AND committed_at IS NOT NULL",
         (namespace,),
-    ).fetchone()[0]
-    result["last_committed_write"] = _timestamp(last)
+    ):
+        normalized = _timestamp(value)
+        if latest is None or normalized > latest:
+            latest = normalized
+    result["last_committed_write"] = latest.isoformat() if latest is not None else None
     result["retrying"] = db.execute(
         """SELECT
            (SELECT COUNT(*) FROM events WHERE collection=? AND status='PENDING'
@@ -296,6 +296,10 @@ def _ledger_report(db, namespace):
         other_queries.append(
             "SELECT 1 FROM owner_events_v1 WHERE collection<>? AND event_json!='{}' LIMIT 1"
         )
+    if "qdrant_reset_intents" in tables:
+        other_queries.append("SELECT 1 FROM qdrant_reset_intents WHERE collection<>? LIMIT 1")
+    if "qdrant_scope_deletes" in tables:
+        other_queries.append("SELECT 1 FROM qdrant_scope_deletes WHERE collection<>? LIMIT 1")
     result["other_destinations_recorded"] = any(
         db.execute(query, (namespace,)).fetchone() for query in other_queries
     )
@@ -565,9 +569,18 @@ def render(result):
                 f"Pending: {events.get('PENDING', 0)} event(s), "
                 f"{operations.get('PENDING', 0)} storage operation(s)",
                 f"Failed: {events.get('FAILED', 0) + operations.get('FAILED', 0)}; "
-                f"quarantined: {events.get('QUARANTINED', 0)}",
+                f"quarantined: {events.get('QUARANTINED', 0) + operations.get('QUARANTINED', 0)}",
             ]
         )
+        cancelled = events.get("CANCELLED", 0) + operations.get("CANCELLED", 0)
+        if cancelled:
+            lines.append(f"Cancelled: {cancelled}")
+        shared = ledger.get("pending_shared", {})
+        if any(shared.values()):
+            lines.append(
+                f"Pending shared: {shared.get('shared_requests', 0)} shared request(s), "
+                f"{shared.get('owner_receipts', 0)} Owner receipt(s)"
+            )
         if ledger["outstanding_error_types"]:
             lines.append("Outstanding errors: " + ", ".join(ledger["outstanding_error_types"]))
         if ledger["pending_recovery"]:
