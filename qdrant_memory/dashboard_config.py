@@ -182,16 +182,63 @@ def _apply(stored, values):
     return result
 
 
-def _destination(cfg):
-    """Describe the configured destination without resolving credentials."""
+def _normalize_endpoint(url):
+    """Normalize endpoint syntax so aliases of the same server compare equal."""
+    from urllib.parse import urlsplit, urlunsplit
+
+    parts = urlsplit(str(url).strip())
+    scheme = parts.scheme.lower()
+    host = (parts.hostname or "").lower()
+    port = parts.port
+    if (scheme == "http" and port == 80) or (scheme == "https" and port == 443):
+        port = None
+    if ":" in host:
+        host = f"[{host}]"
+    netloc = f"{host}:{port}" if port is not None else host
+    path = parts.path.rstrip("/")
+    return urlunsplit((scheme, netloc, path, parts.query, ""))
+
+
+def _embedded_path(cfg, home=None):
+    """Resolve the configured embedded Qdrant storage directory."""
+    raw = cfg["qdrant"].get("path") or "qdrant-memory/qdrant"
+    path = Path(raw).expanduser()
+    if not path.is_absolute() and home is not None:
+        path = Path(home) / path
+    return path.resolve()
+
+
+def _destination(cfg, home=None):
+    """Describe the normalized destination without exposing credentials."""
     q = cfg["qdrant"]
-    return (
-        q["mode"],
-        q.get("url"),
-        q.get("url_env"),
-        q.get("path"),
-        q["collection"],
-    )
+    mode = q["mode"]
+    collection = q["collection"]
+    if mode == "embedded":
+        return ("embedded", str(_embedded_path(cfg, home)), collection)
+    url_env = q.get("url_env") or "QDRANT_URL"
+    raw_url = q.get("url") or secret(url_env)
+    if mode == "server" and not raw_url:
+        raw_url = "http://127.0.0.1:6333"
+    if raw_url:
+        return (mode, _normalize_endpoint(raw_url), collection)
+    return (mode, None, url_env, collection)
+
+
+def _embedded_collection_exists(cfg, home):
+    """Return True when embedded storage metadata lists or may hold the collection."""
+    import json
+
+    meta_path = _embedded_path(cfg, home) / "meta.json"
+    if not meta_path.exists():
+        return False
+    try:
+        meta = json.loads(meta_path.read_text(encoding="utf-8-sig"))
+        collections = meta.get("collections")
+        if not isinstance(collections, dict):
+            return True
+        return cfg["qdrant"]["collection"] in collections
+    except (OSError, ValueError, TypeError, AttributeError):
+        return True
 
 
 def _validate_credentials(before, after, values):
@@ -308,15 +355,19 @@ def _write_config_fields(values, home):
                 raise ValueError(
                     "Edit inherited embedding settings through the profile configuration"
                 )
-    if (
-        old_embedding != new_embedding
-        and _destination(before) == _destination(after)
-        and (home / "qdrant-memory" / "state.db").exists()
-    ):
-        raise ValueError(
-            "Changing embeddings for existing memory requires a new collection; "
-            "migrate existing memories explicitly"
-        )
+    if old_embedding != new_embedding and _destination(before, home) == _destination(after, home):
+        has_local_state = (home / "qdrant-memory" / "state.db").exists()
+        if before["qdrant"]["mode"] != "embedded":
+            if has_local_state or stored.get("embedding"):
+                raise ValueError(
+                    "Changing embeddings for a remote destination requires selecting a new "
+                    "collection or destination; migrate existing memories explicitly"
+                )
+        elif has_local_state or _embedded_collection_exists(before, home):
+            raise ValueError(
+                "Changing embeddings for existing memory requires a new collection; "
+                "migrate existing memories explicitly"
+            )
 
     _validate_credentials(before, after, values)
 
