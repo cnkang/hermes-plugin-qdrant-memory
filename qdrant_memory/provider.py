@@ -1023,12 +1023,13 @@ class QdrantMemoryProvider(MemoryProvider):
 
     def prefetch(self, query, *, session_id=""):
         """Return private cached recall and optionally fresh, authorized shared data."""
-        deadline, spill_limit = host_limits(self)
+        deadline, spill_limit, host_manager = host_limits(self)
         with self._condition:
             attempt = RecallAttempt(
                 session=session_id or getattr(self, "session_id", ""),
                 deadline=deadline,
                 spill_limit=spill_limit,
+                host_manager=host_manager,
             )
             self._recall_tracker.begin(attempt)
         try:

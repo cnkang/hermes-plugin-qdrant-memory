@@ -59,12 +59,51 @@ def _historical_manager(provider) -> Any:
     return None
 
 
-def host_limits(provider) -> tuple[float | None, int | None]:
-    """Read the calling Hermes manager's deadline and spill limit when available.
+def _manager_waiting_for(manager, thread) -> bool:
+    """Return whether this manager is still blocked on the given prefetch thread."""
+    frames = sys._current_frames()
+    caller = None
+    try:
+        for caller in frames.values():
+            frame = caller
+            try:
+                while frame is not None:
+                    code = frame.f_code
+                    if (
+                        code.co_name == "_prefetch_provider"
+                        and code.co_qualname == "MemoryManager._prefetch_provider"
+                        and frame.f_globals.get("__name__") == "agent.memory_manager"
+                    ):
+                        local = frame.f_locals
+                        if local.get("self") is manager and local.get("thread") is thread:
+                            return True
+                    previous = frame.f_back
+                    frame = previous
+            finally:
+                del frame
+    finally:
+        # Release references to other threads' frames.
+        caller = None
+        frames.clear()
+    return False
+
+
+def host_still_waiting(manager) -> bool:
+    """Return whether the manager is still waiting for this prefetch thread."""
+    try:
+        return _manager_waiting_for(manager, threading.current_thread())
+    except Exception:
+        # A missed wait must not hide a result the host already accepted.
+        return True
+
+
+def host_limits(provider) -> tuple[float | None, int | None, Any]:
+    """Read the calling Hermes manager's deadline, spill limit, and manager.
 
     Hermes does not notify providers when it abandons a prefetch or spills its
-    output. Only numeric limits are copied; the host frame and its contents are
-    not retained. Direct calls and unrecognized hosts use no additional limits.
+    output. Only numeric limits and the manager object are copied; the host
+    frame and its contents are not retained. Direct calls and unrecognized
+    hosts use no additional limits.
     """
     frame = sys._getframe(1)
     try:
@@ -82,7 +121,7 @@ def host_limits(provider) -> tuple[float | None, int | None]:
                 if manager is None and local.get("provider") is provider:
                     manager = _historical_manager(provider)
                 if local.get("provider") is not provider or manager is None:
-                    return None, None
+                    return None, None, None
                 deadline = None
                 gate = getattr(manager, "_PREFETCH_GATE", None)
                 calls = getattr(gate, "calls", {})
@@ -92,6 +131,9 @@ def host_limits(provider) -> tuple[float | None, int | None]:
                 else:
                     timeout = getattr(manager, "_external_prefetch_timeout", None)
                     if isinstance(timeout, (int, float)):
+                        # Historical hosts expose only the timeout duration.
+                        # The manager's join started before this call, so the
+                        # finish path also checks whether that wait is still open.
                         deadline = time.monotonic() + timeout
                 spill = getattr(manager, "_external_prefetch_spill_config", None)
                 limit = None
@@ -99,12 +141,12 @@ def host_limits(provider) -> tuple[float | None, int | None]:
                     value = spill.get("max_chars")
                     if isinstance(value, int) and value > 0:
                         limit = value
-                return deadline, limit
+                return deadline, limit, manager
             frame = frame.f_back
-        return None, None
+        return None, None, None
     except Exception:
         # Indicator metadata must never prevent the underlying recall.
-        return None, None
+        return None, None, None
     finally:
         del frame
 
@@ -116,6 +158,7 @@ class RecallAttempt:
     session: Any
     deadline: float | None = None
     spill_limit: int | None = None
+    host_manager: Any = None
     scope: Any = None
     count: int | None = None
     completed: bool = False
@@ -152,8 +195,13 @@ class RecallTracker:
         with self._lock:
             if self._current is not attempt:
                 return
-            if count is None or (
-                attempt.deadline is not None and time.monotonic() >= attempt.deadline
+            abandoned = attempt.host_manager is not None and not host_still_waiting(
+                attempt.host_manager
+            )
+            if (
+                count is None
+                or abandoned
+                or (attempt.deadline is not None and time.monotonic() >= attempt.deadline)
             ):
                 self._current = None
                 return
