@@ -249,7 +249,8 @@ def test_late_host_deadline_still_discards_abandoned_status(host, monkeypatch):
     manager._external_prefetch_timeout = 0.1
     try:
         assert manager.prefetch_all("which animals are preferred", session_id="first") == ""
-        assert entered.is_set()
+        # A slow worker may still be inside the start delay when Hermes returns.
+        assert entered.wait(5)
         assert manager.describe_recall() == ""
     finally:
         release.set()
