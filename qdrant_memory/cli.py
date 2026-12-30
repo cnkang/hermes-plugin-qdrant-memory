@@ -1,5 +1,6 @@
 """Hermes CLI commands. No background workers or LLM calls in maintenance mode."""
 
+import errno
 import hashlib
 import json
 import os
@@ -1019,6 +1020,13 @@ def _run(args, home=None, progress=None, *, config_loader=None, secret_reader=No
     return result
 
 
+def _is_closed_pipe(exc):
+    """Return whether a stdout write failed because the downstream pipe closed."""
+    return isinstance(exc, BrokenPipeError) or (
+        os.name == "nt" and isinstance(exc, OSError) and exc.errno == errno.EINVAL
+    )
+
+
 def _silence_stdout():
     """Prevent Python's final stdout flush from failing on a closed pipe."""
     try:
@@ -1037,7 +1045,9 @@ def print_json(value, *, indent=None):
     try:
         print(json.dumps(value, ensure_ascii=False, indent=indent), flush=True)
         return True
-    except BrokenPipeError:
+    except OSError as exc:
+        if not _is_closed_pipe(exc):
+            raise
         _silence_stdout()
         return False
 
@@ -1051,7 +1061,9 @@ def main(args):
 
             try:
                 print(render(result), flush=True)
-            except BrokenPipeError:
+            except OSError as exc:
+                if not _is_closed_pipe(exc):
+                    raise
                 _silence_stdout()
                 return 1
             return 0 if result.get("ok", True) else 1
