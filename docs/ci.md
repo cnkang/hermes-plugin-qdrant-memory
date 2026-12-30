@@ -511,9 +511,9 @@ that Linux and Windows cannot.
 
 - `platform-compat.yml` starts a small Linux `scope` job. It reads
   `.github/scripts/ci_platform_scope.py` from the trusted pull-request base
-  commit. The policy lists the modules that use file locks, process signals, POSIX
-  ownership and permissions, anchored paths or macOS branches, plus the policy
-  and its workflow. An unreadable base policy, a failed diff or an empty change set
+  commit. The policy lists the modules that use file or database locks, process
+  signals, socket reuse, POSIX ownership and permissions, anchored paths or
+  macOS branches, plus the policy and its workflow. An unreadable base policy, a failed diff or an empty change set
   requests macOS. A pull request therefore cannot edit the policy and skip the
   check in the same change.
 - Other changes, including dependency updates and new files, do not start macOS
