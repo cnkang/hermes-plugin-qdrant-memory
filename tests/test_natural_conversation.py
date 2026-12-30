@@ -144,7 +144,7 @@ def frozen_experiment(tmp_path):
     args = argparse.Namespace(
         output=str(out),
         host=[],
-        release="v0.8.1",
+        release="HEAD",
         main="HEAD",
         candidate=None,
         matrix=str(tmp_path / "matrix.json"),
