@@ -6,7 +6,8 @@
   default, with an operator-calibrated relevance threshold.
 - Require HTTPX2 2.18.2 or later for the isolated modern MCP launcher.
 - Show a Hermes recall indicator with the number of memories returned by the
-  current turn.
+  current turn. A result finished after Hermes stopped waiting is discarded even
+  when the provider started after the host began its timeout.
 - Pin the optional CPU extra to FastEmbed 0.10.0. Pipeline identity includes
   that backend version, so an existing CPU collection keeps its previous
   fingerprint until it is re-embedded with the new pin.

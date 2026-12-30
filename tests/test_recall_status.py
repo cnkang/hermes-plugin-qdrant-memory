@@ -4,6 +4,7 @@ import inspect
 import json
 import sys
 import threading
+import time
 from dataclasses import asdict
 from threading import Event, Thread
 from types import SimpleNamespace
@@ -221,6 +222,41 @@ def test_host_timeout_discards_late_status(host, monkeypatch):
     manager._external_prefetch_timeout = 5
     assert manager.prefetch_all("which animals are preferred", session_id="first")
     assert p.recall_status().count == 1
+
+
+def test_late_host_deadline_still_discards_abandoned_status(host, monkeypatch):
+    """A delayed prefetch start must not extend the host wait for the indicator."""
+    p, manager = host
+    seed(p, ["private cats"], monkeypatch)
+    assert manager.prefetch_all("which animals are preferred", session_id="first")
+    entered, release = Event(), Event()
+    original_prefetch = p.prefetch
+    original_private = p._private_prefetch
+
+    def delayed(query, *, session_id=""):
+        """Start host-limit capture after the manager has already begun waiting."""
+        time.sleep(0.03)
+        return original_prefetch(query, session_id=session_id)
+
+    def blocked(snapshot):
+        """Hold foreground recall until the manager abandons it."""
+        entered.set()
+        assert release.wait(5)
+        return original_private(snapshot)
+
+    monkeypatch.setattr(p, "prefetch", delayed)
+    monkeypatch.setattr(p, "_private_prefetch", blocked)
+    manager._external_prefetch_timeout = 0.1
+    try:
+        assert manager.prefetch_all("which animals are preferred", session_id="first") == ""
+        assert entered.is_set()
+        assert manager.describe_recall() == ""
+    finally:
+        release.set()
+    for thread in threading.enumerate():
+        if thread.name == "memory-prefetch-qdrant-memory":
+            thread.join(5)
+    assert p.recall_status() is None
 
 
 @pytest.mark.parametrize("late_failure", [False, True])
