@@ -220,3 +220,98 @@ def test_existing_commands_have_help_descriptions(entry, capsys):
     if entry == "standalone":
         assert "--home" in parser.format_help()
         assert "Profile directory" in parser.format_help()
+
+
+@pytest.mark.parametrize(
+    ("status", "expected_suffix"),
+    [
+        (401, "auth_failed"),
+        (403, "auth_failed"),
+        (404, "not_found"),
+        (400, "request_rejected"),
+    ],
+)
+@pytest.mark.parametrize("service", ["embedding", "qdrant"])
+def test_non_retryable_http_errors_identify_service_without_leaking(
+    monkeypatch, status, expected_suffix, service
+):
+    """Classify 400/401/403/404 by service and status without exposing response text."""
+    from qdrant_memory import embedding
+
+    request = httpx.Request("POST", "https://SYNTH_PRIVATE.example/secret")
+    response = httpx.Response(status, text=PRIVATE, request=request)
+    exc = httpx.HTTPStatusError(PRIVATE, request=request, response=response)
+
+    if service == "embedding":
+        try:
+            # Raise from the embedding module so frame attribution matches production.
+            monkeypatch.setattr(embedding, "_probe", None, raising=False)
+            exec(
+                compile("raise exc", embedding.__file__, "exec"), {**embedding.__dict__, "exc": exc}
+            )
+        except httpx.HTTPStatusError as caught:
+            detail = cli._error_detail(caught, "doctor")
+    else:
+        import qdrant_client
+
+        try:
+            exec(
+                compile("raise exc", qdrant_client.__file__, "exec"),
+                {**qdrant_client.__dict__, "exc": exc},
+            )
+        except httpx.HTTPStatusError as caught:
+            detail = cli._error_detail(caught, "doctor")
+
+    assert detail["service"] == service
+    assert detail["code"] == f"{service}_{expected_suffix}"
+    assert f"HTTP {status}" in detail["message"]
+    assert "rerun doctor" in detail["message"]
+    assert PRIVATE not in json.dumps(detail)
+    assert "SYNTH_PRIVATE" not in json.dumps(detail)
+
+
+@pytest.mark.parametrize("kind", ["tls", "bad_json", "local_embedding"])
+def test_non_retryable_tls_json_and_local_embedding_errors_are_attributed(kind):
+    """Attribute TLS, malformed JSON, and local_embedding failures safely."""
+    import ssl
+
+    from qdrant_memory import embedding, local_embedding
+
+    if kind == "tls":
+        exc = ssl.SSLCertVerificationError(PRIVATE)
+        mod = embedding
+        expected = "embedding_tls_error"
+    elif kind == "bad_json":
+        exc = ValueError(PRIVATE)
+        mod = embedding
+        expected = "embedding_invalid_response"
+    else:
+        exc = ConnectionError(PRIVATE)
+        mod = local_embedding
+        expected = "embedding_unavailable"
+
+    try:
+        exec(compile("raise exc", mod.__file__, "exec"), {**mod.__dict__, "exc": exc})
+    except Exception as caught:
+        detail = cli._error_detail(caught, "verify")
+
+    assert detail["service"] == "embedding"
+    assert detail["code"] == expected
+    assert "rerun verify" in detail["message"]
+    assert PRIVATE not in json.dumps(detail)
+
+
+def test_exception_text_redacts_legacy_user_id_and_upgrade_fields():
+    """Fixed sanitized messages hide dynamic user IDs and field lists."""
+    legacy = cli.ScopeDeleteLegacyIntentError(PRIVATE)
+    detail = cli._error_detail(legacy, "delete-all")
+    assert detail["code"] == "scope_delete_legacy_intent"
+    assert PRIVATE not in json.dumps(detail)
+
+    upgrade = cli.UpgradeRefusedError(
+        f"Payload indexes are still incomplete after creation: [{PRIVATE}]"
+    )
+    detail = cli._error_detail(upgrade, "upgrade")
+    assert detail["code"] == "upgrade_refused"
+    assert detail["message"] == "Payload indexes are still incomplete after creation."
+    assert PRIVATE not in json.dumps(detail)
