@@ -168,7 +168,8 @@ def terms(text):
     """Return informative English tokens and Chinese character pairs."""
     folded = _fold(text)
     result = set()
-    for token in re.findall(r"[a-z0-9]+(?:[+#._-][a-z0-9+#]+)*|[a-z]\+\+|[a-z]#", folded):
+    # The identifier pattern already consumes a leading letter, so later alternatives never match.
+    for token in re.findall(r"[a-z0-9]+(?:[+#._-][a-z0-9+#]+)*", folded):
         if token not in _STOP:
             result.add(_stem(token))
     for run in re.findall(r"[\u3400-\u9fff]+", folded):
