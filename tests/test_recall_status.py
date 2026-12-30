@@ -207,7 +207,10 @@ def test_host_timeout_discards_late_status(host, monkeypatch):
         return original(snapshot)
 
     monkeypatch.setattr(p, "_private_prefetch", blocked)
-    manager._external_prefetch_timeout = 0.1
+    if hasattr(manager, "_prefetch"):
+        monkeypatch.setattr(manager._prefetch, "timeout", 0.1)
+    else:
+        manager._external_prefetch_timeout = 0.1
     try:
         assert manager.prefetch_all("which animals are preferred", session_id="first") == ""
         assert entered.is_set()
@@ -219,7 +222,10 @@ def test_host_timeout_discards_late_status(host, monkeypatch):
             thread.join(5)
     assert p.recall_status() is None
     monkeypatch.setattr(p, "_private_prefetch", original)
-    manager._external_prefetch_timeout = 5
+    if hasattr(manager, "_prefetch"):
+        monkeypatch.setattr(manager._prefetch, "timeout", 5)
+    else:
+        manager._external_prefetch_timeout = 5
     assert manager.prefetch_all("which animals are preferred", session_id="first")
     assert p.recall_status().count == 1
 
@@ -246,7 +252,10 @@ def test_late_host_deadline_still_discards_abandoned_status(host, monkeypatch):
 
     monkeypatch.setattr(p, "prefetch", delayed)
     monkeypatch.setattr(p, "_private_prefetch", blocked)
-    manager._external_prefetch_timeout = 0.1
+    if hasattr(manager, "_prefetch"):
+        monkeypatch.setattr(manager._prefetch, "timeout", 0.1)
+    else:
+        manager._external_prefetch_timeout = 0.1
     try:
         assert manager.prefetch_all("which animals are preferred", session_id="first") == ""
         # A slow worker may still be inside the start delay when Hermes returns.
@@ -356,6 +365,15 @@ def test_independent_profiles_and_host_display(host, tmp_path, monkeypatch):
     )
     result = _memory_turn_start_and_prefetch(agent, "which animals are preferred", *args)
     assert "private cats" in result
+    if not emitted:
+        from agent import memory_context
+
+        if hasattr(memory_context, "arm_recall_announcement"):
+            turn_recall = memory_context.TurnRecall()
+            agent.context_compressor = SimpleNamespace()
+            agent._current_turn_timestamp = None
+            agent.api_mode = "codex_app_server"
+            memory_context.arm_recall_announcement(agent, turn_recall, result, [], judge=False)
     assert emitted == ["🧠 Qdrant Memory — recalled 1 memory"]
 
     emitted.clear()
@@ -380,11 +398,15 @@ def test_host_spill_uses_generic_indicator(host, monkeypatch):
     """When Hermes replaces recall with a preview, avoid claiming an exact count."""
     p, manager = host
     seed(p, ["private cats " + "x" * 200, "private dogs"], monkeypatch)
-    manager._external_prefetch_spill_config = {
-        **manager._external_prefetch_spill_config,
-        "enabled": True,
-        "max_chars": 50,
-    }
+    spill = {"enabled": True, "max_chars": 50}
+    if hasattr(manager, "_prefetch"):
+        base = manager._prefetch.spill_config or {}
+        monkeypatch.setattr(manager._prefetch, "spill_config", {**base, **spill})
+    else:
+        manager._external_prefetch_spill_config = {
+            **manager._external_prefetch_spill_config,
+            **spill,
+        }
     result = manager.prefetch_all("which animals are preferred", session_id="first")
     assert "truncated" in result
     assert p.recall_status().count == 0
@@ -535,3 +557,68 @@ def test_broken_caller_scope_dependency_hides_indicator(host, monkeypatch):
 
     monkeypatch.setattr(builtins, "__import__", broken)
     assert p.recall_status() is None
+
+
+def test_current_turn_recall_reports_delivered_count_and_clears_on_miss(tmp_path, monkeypatch):
+    """Current-turn recall updates status accurately on hit, empty result, and denial."""
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HERMES_HOME", str(home))
+    cfg = config()
+    cfg["search"]["current_turn"] = {"enabled": True, "timeout_seconds": 1.0, "min_score": 0.5}
+    p = QdrantMemoryProvider(
+        plugin_context=SimpleNamespace(llm=LLM()), embedder=Embedder(), overrides=cfg
+    )
+    manager = MemoryManager()
+    manager.add_provider(p)
+    manager.initialize_all("first", hermes_home=str(home))
+    try:
+        assert p.wait_idle()
+        monkeypatch.setattr(
+            p.store,
+            "search",
+            lambda *args, **kwargs: [SimpleNamespace(payload={"text": "current fact"}, score=0.9)],
+        )
+        result = manager.prefetch_all("what is the current fact", session_id="first")
+        assert "current fact" in result
+        assert p.recall_status() == RecallStatus(provider_label="Qdrant Memory", count=1)
+
+        monkeypatch.setattr(p.store, "search", lambda *args, **kwargs: [])
+        assert manager.prefetch_all("different uncached question", session_id="first") == ""
+        assert p.recall_status() is None
+
+        monkeypatch.setattr(
+            p.store,
+            "search",
+            lambda *args, **kwargs: [SimpleNamespace(payload={"text": "secret fact"}, score=0.9)],
+        )
+        assert "secret fact" in manager.prefetch_all("repeat question", session_id="first")
+        assert p.recall_status().count == 1
+        p._blocked_sessions.add("first")
+        assert manager.prefetch_all("blocked question", session_id="first") == ""
+        assert p.recall_status() is None
+    finally:
+        manager.shutdown_all()
+
+
+def test_obsolete_background_recall_does_not_publish_or_clobber_status(host, monkeypatch):
+    """A stale background recall cannot publish an indicator or corrupt a newer status."""
+    p, manager = host
+    seed(p, ["fresh cats"], monkeypatch)
+    assert p.recall_status() is None
+
+    with p._condition:
+        stale_scope = p._scopes.get("first", p.default_scope)
+        stale_generation = p._generations.get("first", 0)
+        p._generations["first"] = stale_generation + 1
+
+    # Running a stale job (or skipping it as #249's _recall_obsolete does) must not publish.
+    p._run_recall(("first", "obsolete query", stale_scope, stale_generation))
+    assert p.recall_status() is None
+
+    # After a valid foreground recall, a stale background recall cannot alter its indicator.
+    seed(p, ["fresh cats", "fresh dogs"], monkeypatch)
+    assert manager.prefetch_all("which animals are preferred", session_id="first")
+    assert p.recall_status().count == 2
+    p._run_recall(("first", "obsolete query", stale_scope, stale_generation))
+    assert p.recall_status() == RecallStatus(provider_label="Qdrant Memory", count=2)

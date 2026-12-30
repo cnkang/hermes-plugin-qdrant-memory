@@ -29,6 +29,26 @@ def record_count(text: str) -> int | None:
     return None
 
 
+_PREFETCH_CALL_SITES = (
+    ("agent.memory_manager", "_prefetch_provider", "MemoryManager._prefetch_provider"),
+    ("agent.memory_manager.prefetch", "_call", "ProviderPrefetch._call"),
+)
+_PREFETCH_RUN_SITES = (
+    ("agent.memory_manager", "MemoryManager._prefetch_provider.<locals>._run", False),
+    ("agent.memory_manager.prefetch", "ProviderPrefetch._call.<locals>._run", True),
+)
+
+
+def _is_prefetch_call_frame(frame) -> bool:
+    """Return whether a frame is a supported Hermes prefetch caller."""
+    code = frame.f_code
+    module = frame.f_globals.get("__name__")
+    return any(
+        module == mod and code.co_name == name and code.co_qualname == qual
+        for mod, name, qual in _PREFETCH_CALL_SITES
+    )
+
+
 def _historical_manager(provider) -> Any:
     """Find the historical manager waiting for the current prefetch thread."""
     current = threading.current_thread()
@@ -39,12 +59,7 @@ def _historical_manager(provider) -> Any:
             frame = caller
             try:
                 while frame is not None:
-                    code = frame.f_code
-                    if (
-                        code.co_name == "_prefetch_provider"
-                        and code.co_qualname == "MemoryManager._prefetch_provider"
-                        and frame.f_globals.get("__name__") == "agent.memory_manager"
-                    ):
+                    if _is_prefetch_call_frame(frame):
                         local = frame.f_locals
                         if local.get("provider") is provider and local.get("thread") is current:
                             return local.get("self")
@@ -59,8 +74,8 @@ def _historical_manager(provider) -> Any:
     return None
 
 
-def _manager_waiting_for(manager, thread) -> bool:
-    """Return whether this manager is still blocked on the given prefetch thread."""
+def _manager_waiting_for(target, thread) -> bool:
+    """Return whether this manager or ProviderPrefetch is still blocked on thread."""
     frames = sys._current_frames()
     caller = None
     try:
@@ -68,14 +83,9 @@ def _manager_waiting_for(manager, thread) -> bool:
             frame = caller
             try:
                 while frame is not None:
-                    code = frame.f_code
-                    if (
-                        code.co_name == "_prefetch_provider"
-                        and code.co_qualname == "MemoryManager._prefetch_provider"
-                        and frame.f_globals.get("__name__") == "agent.memory_manager"
-                    ):
+                    if _is_prefetch_call_frame(frame):
                         local = frame.f_locals
-                        if local.get("self") is manager and local.get("thread") is thread:
+                        if local.get("self") is target and local.get("thread") is thread:
                             return True
                     previous = frame.f_back
                     frame = previous
@@ -89,7 +99,7 @@ def _manager_waiting_for(manager, thread) -> bool:
 
 
 def host_still_waiting(manager) -> bool:
-    """Return whether the manager is still waiting for this prefetch thread."""
+    """Return whether the manager or ProviderPrefetch is still waiting for this thread."""
     try:
         return _manager_waiting_for(manager, threading.current_thread())
     except Exception:
@@ -98,10 +108,10 @@ def host_still_waiting(manager) -> bool:
 
 
 def host_limits(provider) -> tuple[float | None, int | None, Any]:
-    """Read the calling Hermes manager's deadline, spill limit, and manager.
+    """Read the calling Hermes prefetch deadline, spill limit, and wait target.
 
     Hermes does not notify providers when it abandons a prefetch or spills its
-    output. Only numeric limits and the manager object are copied; the host
+    output. Only numeric limits and the wait target object are copied; the host
     frame and its contents are not retained. Direct calls and unrecognized
     hosts use no additional limits.
     """
@@ -111,37 +121,54 @@ def host_limits(provider) -> tuple[float | None, int | None, Any]:
             if frame is None:
                 break
             code = frame.f_code
-            if (
-                code.co_name == "_run"
-                and code.co_qualname == "MemoryManager._prefetch_provider.<locals>._run"
-                and frame.f_globals.get("__name__") == "agent.memory_manager"
-            ):
+            module = frame.f_globals.get("__name__")
+            matched = next(
+                (
+                    is_prefetch_obj
+                    for mod, qual, is_prefetch_obj in _PREFETCH_RUN_SITES
+                    if code.co_name == "_run" and code.co_qualname == qual and module == mod
+                ),
+                None,
+            )
+            if matched is not None:
                 local = frame.f_locals
-                manager = local.get("self")
-                if manager is None and local.get("provider") is provider:
-                    manager = _historical_manager(provider)
-                if local.get("provider") is not provider or manager is None:
+                target = local.get("self")
+                if target is None and local.get("provider") is provider:
+                    target = _historical_manager(provider)
+                if local.get("provider") is not provider or target is None:
                     return None, None, None
                 deadline = None
-                gate = getattr(manager, "_PREFETCH_GATE", None)
+                gate = (
+                    getattr(target, "gate", None)
+                    if matched
+                    else getattr(target, "_PREFETCH_GATE", None)
+                )
                 calls = getattr(gate, "calls", {})
                 entry = calls.get(local.get("key"), {}).get(local.get("thread"))
                 if isinstance(entry, tuple) and len(entry) == 2:
                     deadline = entry[1]
                 else:
-                    timeout = getattr(manager, "_external_prefetch_timeout", None)
+                    timeout = (
+                        getattr(target, "timeout", None)
+                        if matched
+                        else getattr(target, "_external_prefetch_timeout", None)
+                    )
                     if isinstance(timeout, (int, float)):
                         # Historical hosts expose only the timeout duration.
                         # The manager's join started before this call, so the
                         # finish path also checks whether that wait is still open.
                         deadline = time.monotonic() + timeout
-                spill = getattr(manager, "_external_prefetch_spill_config", None)
+                spill = (
+                    getattr(target, "spill_config", None)
+                    if matched
+                    else getattr(target, "_external_prefetch_spill_config", None)
+                )
                 limit = None
                 if isinstance(spill, dict) and spill.get("enabled", True):
                     value = spill.get("max_chars")
                     if isinstance(value, int) and value > 0:
                         limit = value
-                return deadline, limit, manager
+                return deadline, limit, target
             frame = frame.f_back
         return None, None, None
     except Exception:
