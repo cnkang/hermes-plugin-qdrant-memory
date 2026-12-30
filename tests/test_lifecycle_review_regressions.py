@@ -407,3 +407,308 @@ def test_legacy_unlinked_owner_deletion_requires_known_authority(
         runtime.commit([operation["idempotency_key"]])
         assert ledger.row("operations", operation["idempotency_key"])["status"] == "COMMITTED"
         assert list(runtime.store.scroll()) == []
+
+
+def test_batch_failure_does_not_overwrite_revoked_or_applied_operations(setup, monkeypatch):  # noqa: F811
+    """A later failure in the same batch must preserve revoked, committed, or held ops."""
+    runtime, credential, owner, lifecycle = setup
+    second_token = "b" * 40
+    from .standalone.test_device_grants import grant
+
+    second_credential = grant(
+        second_token,
+        "linux",
+        visibility="project",
+        capture_rule_id="approved-second",
+    )
+    owner.grants.append(second_credential)
+
+    def crash(*args, **kwargs):
+        """Leave prepared operations pending."""
+        raise WorkDeferred()
+
+    with monkeypatch.context() as patch:
+        patch.setattr(runtime, "commit", crash)
+        with pytest.raises(WorkDeferred):
+            lifecycle.submit(TOKEN, event("e-revoked"))
+        owner.blocked = False
+        with pytest.raises(WorkDeferred):
+            lifecycle.submit(
+                second_token,
+                {**event("e-second"), "user": "dogs are preferred"},
+            )
+
+    owner.blocked = False
+    op_revoked, op_second = runtime.ledger.rows("operations")
+    credential["revoked"] = True
+
+    def unavailable():
+        """Fail policy lookup only on the second operation check."""
+        calls["count"] += 1
+        if calls["count"] >= 2:
+            raise OSError("policy down")
+        return [credential, second_credential]
+
+    calls = {"count": 0}
+    owner.grant_loader = unavailable
+    with pytest.raises(PermissionError):
+        runtime.commit([op_revoked["idempotency_key"], op_second["idempotency_key"]])
+
+    assert runtime.ledger.row("operations", op_revoked["idempotency_key"])["status"] == "SUPERSEDED"
+    assert runtime.ledger.row("operations", op_second["idempotency_key"])["status"] == "FAILED"
+    assert list(runtime.store.scroll()) == []
+
+
+def test_clear_destination_drops_stale_operation_bindings(setup):  # noqa: F811
+    """Resetting a destination clears operation provenance so new captures cannot bypass auth."""
+    runtime, credential, owner, lifecycle = setup
+    authority = lifecycle._authority(TOKEN)
+    scope = owner.scope(authority)
+    value = {
+        "text": "cats are preferred",
+        "user_id": scope.user_id,
+        "agent_id": scope.agent_id,
+        "source": "owner_lifecycle",
+        "session_id": "s",
+        "content_hash": content_hash("cats are preferred"),
+        "created_at": "2000-01-01T00:00:00Z",
+        "updated_at": "2000-01-01T00:00:00Z",
+        "metadata": {},
+    }
+    explicit_key = runtime.operation("point-1", "UPSERT", value, source_id="runtime:add:v1")
+    assert runtime.ledger.operation_is_explicit(explicit_key)
+    runtime.ledger.clear_destination()
+
+    remaining = runtime.ledger.db.execute(
+        "SELECT key FROM ledger_meta WHERE collection=? "
+        "AND (substr(key, 1, 18)='capture_operation:' "
+        "OR substr(key, 1, 17)='legacy_operation:')",
+        (runtime.ledger.collection,),
+    ).fetchall()
+    assert remaining == []
+
+    # Re-enqueueing the exact same operation key as a captured event must bind
+    # to that event instead of inheriting the cleared explicit marker.
+    ev_key = runtime.ledger.enqueue_event(
+        {
+            "kind": "turn",
+            "source": "owner_lifecycle",
+            "scope": scope.as_dict(),
+            "session_id": "s",
+            "owner_authority": authority,
+            "user": "cats are preferred",
+            "assistant": "",
+        }
+    )
+    runtime._preparing_event = ev_key
+    try:
+        replayed_key = runtime.operation("point-1", "UPSERT", value, source_id="runtime:add:v1")
+    finally:
+        runtime._preparing_event = None
+    assert replayed_key == explicit_key
+    assert not runtime.ledger.operation_is_explicit(replayed_key)
+    assert runtime.ledger.bound_event_id(replayed_key) == ev_key
+    credential["revoked"] = True
+    runtime.commit([replayed_key])
+    assert runtime.ledger.row("operations", replayed_key)["status"] == "SUPERSEDED"
+    assert list(runtime.store.scroll()) == []
+
+
+def test_orphaned_event_bound_delete_requires_reconciliation(setup, monkeypatch):  # noqa: F811
+    """A DELETE bound to a cancelled or missing event must fail closed instead of deleting."""
+    runtime, credential, owner, lifecycle = setup
+    authority = lifecycle._authority(TOKEN)
+    scope = owner.scope(authority)
+    initial = runtime.ledger.enqueue_event(
+        {
+            "kind": "builtin",
+            "source": "owner_lifecycle",
+            "session_id": "s",
+            "notification_id": "initial",
+            "action": "add",
+            "target": "user",
+            "scope": scope.as_dict(),
+            "owner_authority": authority,
+            "content": OLD,
+            "metadata": {},
+        }
+    )
+    runtime.process_event(initial)
+    removal = runtime.ledger.enqueue_event(
+        {
+            "kind": "builtin",
+            "source": "owner_lifecycle",
+            "session_id": "s",
+            "notification_id": "remove",
+            "action": "remove",
+            "target": "user",
+            "scope": scope.as_dict(),
+            "owner_authority": authority,
+            "content": "",
+            "metadata": {"previous_content_hash": content_hash(OLD)},
+        }
+    )
+    with monkeypatch.context() as patch:
+        interrupt_linking(patch, runtime)
+        with pytest.raises(WorkDeferred):
+            runtime.process_event(removal)
+
+    (delete_op,) = runtime.ledger.rows("operations")
+    assert delete_op["action"] == "DELETE"
+    assert runtime.ledger.bound_event_id(delete_op["idempotency_key"]) == removal
+    # Simulate an inconsistent terminal event row while the DELETE op stayed PENDING.
+    runtime.ledger.finish("events", removal, "CANCELLED")
+    with pytest.raises(CaptureReconciliationRequired):
+        runtime.commit([delete_op["idempotency_key"]])
+    assert runtime.ledger.row("operations", delete_op["idempotency_key"])["status"] == "FAILED"
+    assert [row.payload["text"] for row in runtime.store.scroll()] == [OLD]
+
+
+def test_pre_index_legacy_ledger_upgrades_cleanly(tmp_path):
+    """Opening a pre-index SQLite ledger preserves lineage, fences, and capture bindings."""
+    import sqlite3
+
+    from qdrant_memory.models import Scope
+
+    collection = "legacy_collection"
+    state_dir = tmp_path / "qdrant-memory"
+    state_dir.mkdir(parents=True)
+    db_path = state_dir / "state.db"
+    scope = Scope("alice", "hermes")
+    fence_source = Ledger.delete_fence_source(scope)
+
+    conn = sqlite3.connect(db_path)
+    with conn:
+        conn.executescript("""
+            CREATE TABLE events (
+                event_id TEXT PRIMARY KEY, session_id TEXT, payload_json TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'PENDING', attempts INTEGER NOT NULL DEFAULT 0,
+                last_error TEXT, created_at TEXT, committed_at TEXT, collection TEXT NOT NULL);
+            CREATE TABLE operations (
+                idempotency_key TEXT PRIMARY KEY, point_id TEXT NOT NULL, action TEXT NOT NULL,
+                payload_json TEXT NOT NULL, source_id TEXT, source_version TEXT, content_hash TEXT,
+                status TEXT NOT NULL DEFAULT 'PENDING', attempts INTEGER NOT NULL DEFAULT 0,
+                last_error TEXT, created_at TEXT, committed_at TEXT, collection TEXT NOT NULL);
+            CREATE TABLE manifests (
+                migration_id TEXT PRIMARY KEY, payload_json TEXT NOT NULL, collection TEXT NOT NULL);
+            CREATE TABLE metrics (name TEXT, value REAL, collection TEXT);
+            CREATE TABLE counters (
+                name TEXT, value INTEGER, collection TEXT, PRIMARY KEY(name,collection));
+            CREATE TABLE unattributed_sessions (
+                session_id TEXT, collection TEXT, PRIMARY KEY(session_id,collection));
+            CREATE TABLE session_provenance (
+                session_id TEXT, collection TEXT, authors_json TEXT NOT NULL,
+                explicit_author INTEGER NOT NULL, history_known INTEGER NOT NULL,
+                PRIMARY KEY(session_id,collection));
+        """)
+        conn.execute(
+            "INSERT INTO events VALUES(?,?,?,?,?,?,?,?,?)",
+            (
+                "ev-pending",
+                "legacy-session",
+                json.dumps(
+                    {
+                        "source": "owner_lifecycle",
+                        "owner_authority": {"principal": "alice"},
+                        "operation_keys": ["op-linked"],
+                    }
+                ),
+                "PENDING",
+                0,
+                None,
+                "2000-01-01T00:00:00Z",
+                None,
+                collection,
+            ),
+        )
+        conn.execute(
+            "INSERT INTO operations VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                "op-linked",
+                "pt-1",
+                "UPSERT",
+                "{}",
+                "runtime:add:v1",
+                "",
+                "hash-1",
+                "PENDING",
+                0,
+                None,
+                "2000-01-01T00:00:00Z",
+                None,
+                collection,
+            ),
+        )
+        conn.execute(
+            "INSERT INTO operations VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                "op-unbound-delete",
+                "pt-2",
+                "DELETE",
+                "{}",
+                fence_source,
+                "2000-01-02T00:00:00Z",
+                "hash-2",
+                "PENDING",
+                0,
+                None,
+                "2000-01-02T00:00:00Z",
+                None,
+                collection,
+            ),
+        )
+        # Committed original value followed by committed delete of the corrected record.
+        conn.execute(
+            "INSERT INTO operations VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                "op-old-val",
+                "pt-3",
+                "UPSERT",
+                "{}",
+                "runtime:add:v1",
+                "",
+                content_hash(OLD),
+                "COMMITTED",
+                0,
+                None,
+                "2000-01-01T00:00:00Z",
+                "2000-01-01T00:00:00Z",
+                collection,
+            ),
+        )
+        conn.execute(
+            "INSERT INTO operations VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                "op-del-pt3",
+                "pt-3",
+                "DELETE",
+                "{}",
+                fence_source,
+                "2000-01-03T00:00:00Z",
+                content_hash(NEW),
+                "COMMITTED",
+                0,
+                None,
+                "2000-01-03T00:00:00Z",
+                "2000-01-03T00:00:00Z",
+                collection,
+            ),
+        )
+    conn.close()
+
+    ledger = Ledger(tmp_path, collection)
+    try:
+        assert ledger.bound_event_id("op-linked") == "ev-pending"
+        assert ledger.operation_is_legacy("op-unbound-delete")
+        assert ledger.session_start("legacy-session") is None
+        assert ledger.is_delete_fenced("other-pt", scope, "2000-01-02T00:00:00Z", content_hash(OLD))
+        columns = {row[1] for row in ledger.db.execute("PRAGMA table_info(events)")}
+        assert "owner_authority" in columns
+        indexes = {
+            row[1]
+            for row in ledger.db.execute("SELECT type,name FROM sqlite_master WHERE type='index'")
+        }
+        assert "events_by_collection_session" in indexes
+        assert "operations_content_by_collection" in indexes
+    finally:
+        ledger.close()
