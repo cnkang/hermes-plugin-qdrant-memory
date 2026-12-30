@@ -372,3 +372,108 @@ def test_fastembed_selection_explains_required_settings(dashboard):
         home,
     )
     assert json.loads(path.read_text())["embedding"]["provider"] == "fastembed"
+
+
+@pytest.mark.parametrize(
+    ("initial", "update", "env"),
+    [
+        (
+            {
+                "qdrant": {"mode": "server", "url": "http://127.0.0.1:6333"},
+                "embedding": {"dimensions": 3},
+            },
+            {"url": "", "embedding_model": "other-model"},
+            {},
+        ),
+        (
+            {
+                "qdrant": {"mode": "server", "url": "http://127.0.0.1:6333"},
+                "embedding": {"dimensions": 3},
+            },
+            {"url": "http://127.0.0.1:6333/", "embedding_model": "other-model"},
+            {},
+        ),
+        (
+            {
+                "qdrant": {"mode": "server", "url": "http://127.0.0.1:6333"},
+                "embedding": {"dimensions": 3},
+            },
+            {"url": "", "embedding_model": "other-model"},
+            {"QDRANT_URL": "http://127.0.0.1:6333/"},
+        ),
+    ],
+)
+def test_embedding_change_blocked_across_endpoint_aliases(
+    dashboard, monkeypatch, initial, update, env
+):
+    """Clearing, trailing-slash, or env-aliased server URLs cannot bypass the embedding guard."""
+    home, provider, _ = dashboard
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+    path = write(home, initial)
+    ledger = home / "qdrant-memory" / "state.db"
+    ledger.parent.mkdir(exist_ok=True)
+    ledger.write_bytes(b"synthetic ledger")
+    original = path.read_bytes()
+    with pytest.raises(ValueError, match="new collection"):
+        provider.write_config_fields(update, home)
+    assert path.read_bytes() == original
+
+
+def test_embedding_change_blocked_by_embedded_meta_without_ledger(dashboard):
+    """Embedded metadata (or corrupt metadata) blocks in-place embedding switches even without state.db."""
+    home, provider, _ = dashboard
+    qpath = home / "qdrant-memory" / "qdrant"
+    qpath.mkdir(parents=True)
+    meta = qpath / "meta.json"
+    meta.write_text(
+        json.dumps(
+            {
+                "collections": {
+                    "hermes_qdrant_memory": {
+                        "vectors": {"dense": {"size": 3, "distance": "Cosine"}}
+                    }
+                }
+            }
+        )
+    )
+    path = write(home, {"qdrant": {"mode": "embedded"}, "embedding": {"dimensions": 3}})
+    original = path.read_bytes()
+    with pytest.raises(ValueError, match="new collection"):
+        provider.write_config_fields({"embedding_model": "other-model"}, home)
+    assert path.read_bytes() == original
+
+    meta.write_text("{corrupt")
+    with pytest.raises(ValueError, match="new collection"):
+        provider.write_config_fields({"embedding_model": "other-model"}, home)
+    assert path.read_bytes() == original
+
+    provider.write_config_fields(
+        {"embedding_model": "other-model", "collection": "fresh_collection"}, home
+    )
+    saved = json.loads(path.read_text())
+    assert saved["embedding"]["model"] == "other-model"
+    assert saved["qdrant"]["collection"] == "fresh_collection"
+
+
+def test_embedding_change_blocked_for_unverified_remote_collection(dashboard):
+    """Remote destinations without a local ledger refuse in-place embedding switches."""
+    home, provider, _ = dashboard
+    path = write(
+        home,
+        {
+            "qdrant": {"mode": "server", "url": "http://127.0.0.1:6333"},
+            "embedding": {"dimensions": 3},
+        },
+    )
+    original = path.read_bytes()
+    with pytest.raises(ValueError, match="remote destination"):
+        provider.write_config_fields({"embedding_model": "other-model"}, home)
+    assert path.read_bytes() == original
+
+    provider.write_config_fields(
+        {"embedding_model": "other-model", "collection": "fresh_remote_collection"}, home
+    )
+    saved = json.loads(path.read_text())
+    assert saved["embedding"]["model"] == "other-model"
+    assert saved["qdrant"]["collection"] == "fresh_remote_collection"
