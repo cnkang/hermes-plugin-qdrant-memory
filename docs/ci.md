@@ -398,8 +398,8 @@ required security scan gate includes this job.
 
 `.github/workflows/platform-compat.yml` runs the local behavior and host
 lifecycle contracts on Ubuntu 24.04 LTS and Windows with the Python 3.11 baseline;
-a representative macOS Python 3.11 job runs only when the trusted platform scope
-classifies the change as native-sensitive (and on `main`/manual dispatch). The
+a representative macOS Python 3.11 job runs on `main` pushes, on manual dispatch
+and on pull requests that change OS-specific code. The
 Linux-first policy moves the generic Python/SDK matrix to Linux while retaining
 native embedded storage, file-locking, Windows SMB/ACL and recovery checks. Like the CI test lane, it installs the reviewed
 `qdrant-client` pin from `requirements.txt`, not the newest release in range. The
@@ -500,33 +500,39 @@ current risk register and trust boundaries are in
 
 ## Linux-first native platform qualification
 
-Native macOS jobs are risk-based rather than part of every Python/OS/SDK
-combo. Each native-sensitive workflow starts with a small `scope` job that
-checks the changed-path policy from the trusted pull-request base commit
-(`.github/scripts/ci_platform_scope.py`). If the base policy cannot be read or
-the diff cannot be computed, the policy fails closed (`native=true`). The
-policy script itself and all workflow edits are native-sensitive, so a pull
-request cannot change the policy and skip native checks in the same change.
-The policy is evaluated on Linux and adds no secrets or write permissions.
+Hosted macOS capacity is scarce, so macOS runs only where it can find something
+that Linux and Windows cannot.
 
-- Linux runs the full generic behavior, Python 3.15 compatibility, MCP SDK
-  1.x/2.x and local CPU model logic.
-- macOS runs only targeted native acceptance on native-sensitive pull
-  requests (minimum/representative Python selected per workflow). A single
-  representative macOS job runs on `main` pushes and manual dispatch, while
-  the generic Linux/Windows matrices remain full. `platform-compat` keeps the
-  Python 3.11 baseline only; `standalone` targets Python 3.11 and 3.15 on
-  Linux and a Python 3.15 / SDK 2.x representative job on macOS.
-- Windows native coverage (pywin32 SMB/ACL) is unchanged; no Windows matrix
-  was added to compensate for macOS reductions.
-- Feature-branch pushes no longer trigger a second heavy lane alongside the
-  pull request (`push` is `main` only). `main` pushes still run the full
-  generic matrix plus the representative native jobs, so the existing tag
-  release gate and its exact-commit evidence remain intact.
-- Required workflow names and the `Required security scan gate` contract are
-  preserved. The new `python-compat` job is part of `scan-gate.needs`, so a
-  Python 3.15 failure blocks the existing required gate. Skipped non-required
-  macOS matrix entries are reported as skipped by GitHub, not as a test pass.
+| macOS job | Pull request | Push to `main` | Weekly and manual |
+| --- | --- | --- | --- |
+| `Local contracts` (Python 3.11, full local suite) | Only for OS-specific code | Yes | Manual only |
+| `Standalone CLI and MCP` (Python 3.15, SDK 2.x) | No | No | Yes |
+| `CPU model` (real ARM64 inference) | No | No | Yes |
+
+- `platform-compat.yml` starts a small Linux `scope` job. It reads
+  `.github/scripts/ci_platform_scope.py` from the trusted pull-request base
+  commit. The policy lists the modules that use file locks, POSIX ownership and
+  permissions, anchored paths or macOS branches, plus the policy and its
+  workflow. An unreadable base policy, a failed diff or an empty change set
+  requests macOS. A pull request therefore cannot edit the policy and skip the
+  check in the same change.
+- Other changes, including dependency updates and new files, do not start macOS
+  on a pull request. The `main` push runs the full local suite on macOS, so a
+  regression there appears after the merge. `publish.yml` still requires that
+  exact-commit `Platform compatibility` run before a release.
+- `tests/test_ci_platform_scope.py` fails when a Runtime module starts using one
+  of these primitives without being listed in the policy.
+- `Standalone compatibility` and `Optional local embedding` start their macOS
+  jobs weekly and on manual dispatch. Before a release that changes the optional
+  CPU dependencies, dispatch `Optional local embedding`: no push checks their
+  macOS wheels.
+- Linux and Windows matrices are unconditional and unchanged. macOS jobs are not
+  required branch checks. GitHub reports an omitted job as skipped, not passed.
+- Feature-branch pushes do not start a second lane beside the pull request
+  (`push` is `main` only).
+- The jobs stay on Apple Silicon. Current `cryptography` and `onnxruntime`
+  releases have no Intel macOS wheels; see
+  [macOS runner architecture](python-315.md#macos-runner-architecture).
 
 The 30-day GitHub Actions sample (latest 5 runs per selected workflow) found
 that macOS queue time dominated workflow wall time (median ~215–1039 s,

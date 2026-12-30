@@ -48,7 +48,7 @@ after the runner's explicit `--`. The host runner clears arbitrary environment
 variables. The required CI host matrix validates the minimum supported release and
 the latest stable release. The latest Hermes `main` is a nonblocking early warning.
 Each run records the checked-out Hermes SHA.
-Linux compatibility runs the Python 3.11 baseline and Windows keeps its native security lane; macOS native jobs are risk-based and run only for native-sensitive changes, with full qualification on main/manual dispatch. See [CI services](ci.md) and [Python 3.15 qualification](python-315.md).
+Linux compatibility runs the Python 3.11 baseline and Windows keeps its native security lane; macOS runs on `main` pushes and on pull requests that change OS-specific code; the other macOS jobs are weekly or manual. See [CI services](ci.md) and [Python 3.15 qualification](python-315.md).
 
 ## Independent modern stdio MCP acceptance
 

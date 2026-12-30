@@ -13,44 +13,10 @@ permissions:
 
 concurrency:
   # PR number isolates forks and same-name branches; push uses ref (main only).
-  # Feature branches no longer use the push+PR dual lane that doubled macOS demand.
   group: local-embedding-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  scope:
-    name: Platform qualification scope
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    outputs:
-      native: ${{ steps.classify.outputs.native }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Select native embedding qualification policy
-        id: classify
-        shell: bash
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          if [ "$EVENT_NAME" = "pull_request" ]; then
-            policy="$RUNNER_TEMP/ci_platform_scope.py"
-            if git show "$PR_BASE_SHA:.github/scripts/ci_platform_scope.py" > "$policy" 2>/dev/null; then
-              native=$(python3 "$policy" --profile runtime-embedding --repo "$GITHUB_WORKSPACE" --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA")
-            else
-              native=true
-            fi
-          else
-            native=true
-          fi
-          case "$native" in true|false) ;; *) native=true ;; esac
-          printf 'native=%s\n' "$native" >> "$GITHUB_OUTPUT"
-
   cpu-model:
     name: CPU model (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -113,8 +79,8 @@ jobs:
 
   cpu-model-macos:
     name: CPU model (macos-latest)
-    needs: scope
-    if: ${{ needs.scope.result == 'success' && needs.scope.outputs.native == 'true' }}
+    # Only real inference needs Apple Silicon; pull requests use fixtures on Linux and Windows.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: xcode-27
     timeout-minutes: 60
     steps:

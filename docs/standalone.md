@@ -171,6 +171,7 @@ writer exclusion. Reset/deletion recovery, migration/export boundaries and
 official MCP client initialize/list/call are included. Subprocesses actively
 forbid Hermes imports and discard Hermes environment settings. The required
 standalone workflow runs this suite
-on Linux and Windows with Python 3.11 and 3.15, plus a representative macOS Python 3.15 job without a Hermes checkout.
+on Linux and Windows with Python 3.11 and 3.15, without a Hermes checkout. A
+macOS Python 3.15 job runs weekly and on manual dispatch.
 CI results determine platform certification. Configuring any MCP client is
 protocol compatibility, not proof that every host/model behaves equivalently.
