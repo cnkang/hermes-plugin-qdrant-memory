@@ -209,3 +209,72 @@ def hash_files(root: Path, relative_paths: list[str]) -> dict[str, str]:
     return {
         rel: hashlib.sha256((root / rel).read_bytes()).hexdigest() for rel in sorted(relative_paths)
     }
+
+
+def write_manifest_v2(output_dir: Path, manifest: dict[str, Any]) -> tuple[Path, str]:
+    """Write ``manifest.json`` and ``manifest.sha256`` without touching v1 artifacts."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    manifest_path = output_dir / "manifest.json"
+    if manifest_path.exists():
+        raise FileExistsError(f"Refusing to overwrite existing manifest in {output_dir}")
+    digest = manifest_sha256(manifest)
+    manifest_path.write_text(
+        json.dumps(manifest, sort_keys=True, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    (output_dir / "manifest.sha256").write_text(digest + "\n", encoding="utf-8")
+    return manifest_path, digest
+
+
+def main() -> None:
+    """Write an independent NC108 stage-specific v2 manifest or run a self-check."""
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    p = sub.add_parser("write-manifest", help="Freeze an independent NC108 v2 manifest")
+    p.add_argument("--output", required=True)
+    p.add_argument("--run-id", default="nc108-stage-faults-v2")
+    p.add_argument("--harness-commit", required=True)
+    p.add_argument("--scoring-version", default="natural-conversation-scoring-v2-proposed")
+    sub.add_parser("self-check", help="Verify recall_embedding cannot consume capture_embedding")
+
+    args = parser.parse_args()
+    if args.command == "self-check":
+        controller = StageFaultController([FaultSpec(stage="capture_embedding", mode="once")])
+        assert controller.check(classify_embedding_stage(in_current_turn_recall=True)) is None
+        hit = controller.check(classify_embedding_stage(in_capture_worker=True))
+        assert hit is not None and hit.stage == "capture_embedding"
+        controller.assert_target_stages_exercised()
+        print(json.dumps(controller.summary(), sort_keys=True))
+        return
+
+    root = Path(__file__).resolve().parents[1]
+    bound = hash_files(root, ["scripts/natural_eval_stage_faults.py"])
+    manifest = build_manifest_v2(
+        run_id=args.run_id,
+        harness_commit=args.harness_commit,
+        bound_files=bound,
+        lanes=[
+            {
+                "id": "nc108-capture-embedding-v2",
+                "case": "NC108",
+                "fault_specs": [
+                    {
+                        "stage": "capture_embedding",
+                        "mode": "once",
+                        "occurrence": 1,
+                        "status": 503,
+                    }
+                ],
+            }
+        ],
+        gates={"capture_fault_exercised": {"eq": True}},
+        scoring_version=args.scoring_version,
+    )
+    path, digest = write_manifest_v2(Path(args.output), manifest)
+    print(json.dumps({"manifest": str(path), "sha256": digest}, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

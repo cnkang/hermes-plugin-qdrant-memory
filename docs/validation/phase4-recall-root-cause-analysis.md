@@ -169,6 +169,17 @@ disaggregated v2 sub-metrics:
   (preserving baseline continuity) while v2 shows `new_turn_recall_violation=0`
   and `final_answer_violation=0`, isolating `prior_history_carryover` clearly.
 
+Verified CLI output of [`scripts/natural_eval/scoring_v2.py`](../../scripts/natural_eval/scoring_v2.py)
+against archived `rt-261` `stable-D-current-turn.jsonl.gz` (110 cases / 145 questions):
+
+- `v1_answer_correct`: `128/145` (exact match with frozen v1 summary)
+- `v2_answer_correct`: `131/145` (+3: `NC071`, `NC073`, `NC074`)
+- `v2_plugin_clean`: `143/145`
+- `v2_new_turn_recall_violations`: `2` (`NC042`, `NC044`)
+- `v2_prior_history_carryover`: `9` (`NC071`–`NC075`, `NC091`–`NC093`, `NC095`)
+- `v2_final_answer_violations`: `8` (`NC042`, `NC044`, `NC072`, `NC075`, `NC091`–`NC093`, `NC095`)
+- `revocation_ae` (`exposure=15`): `A=0, B=0, C=0, D=4, E=4`
+
 ## 5. Phase 4.4 — Cost, latency, defaults, and concurrency
 
 Measured directly from archived `rt-261` (`stable-D-default` vs
