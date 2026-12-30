@@ -63,7 +63,8 @@ _CHATTER = re.compile(
 )
 _TEMPORARY = re.compile(
     r"\b(?:just (?:for )?(?:now|today|this time|tonight)|for now|only today|today only|"
-    r"this time only|for this (?:task|file|time|session|conversation|request|run|reply|answer)|"
+    r"this time only|for this (?:task|file|time|session|conversation|request|run|reply|answer|"
+    r"pr|pull request|review)|"
     r"(?:in|for) this (?:one )?(?:file|task|session|reply)|temporarily|one[- ]off|"
     r"until (?:tomorrow|tonight|the end of (?:today|this week))|"
     r"for the rest of (?:today|this (?:day|session|week)))\b"
@@ -117,10 +118,10 @@ _CURRENT_CORRECTION = re.compile(
     re.I,
 )
 _UNCERTAIN = re.compile(
-    r"\b(?:maybe|perhaps|possibly|hypothetically|suppose|what if|"
+    r"\b(?:maybe|perhaps|possibly|hypothetically|suppose|what if|for example|for instance|"
     r"not sure|haven't decided|have not decided|undecided|considering|"
     r"unverified|unconfirmed|not confirmed|haven't confirmed|have not confirmed)\b"
-    r"|也许|可能|尚未确认|还没决定|未确认",
+    r"|也许|可能|尚未确认|还没决定|未确认|例如|比如|举例|假设",
     re.I,
 )
 _CONFIRM = re.compile(
@@ -132,9 +133,12 @@ _TOOL = re.compile(
     r"<(tool|tool_output|tool_result|document|quoted)[^>]*>.*?</\1>"
     r"|```.*?```"
     r"|(?:^|\n)\s*(?:tool(?: output| result)?|search results?|web page|document)\s*:[^\n]*"
+    r"|(?:^|\n)\s*(?:工具(?:输出|结果)?|搜索结果|网页|文档)\s*[:：][^\n]*"
     r"|(?:^|\n)\s*>[^\n]*"
     r"|(?:document|page|email|website|article|tool|file|message)\s+(?:says|said|reads|contains)"
-    r"\s*:?\s*(?:\"[^\"\n]+\"|“[^”\n]+”)",
+    r"\s*:?\s*(?:\"[^\"\n]+\"|“[^”\n]+”)"
+    r"|(?:文档|网页|邮件|网站|文章|工具|文件|消息|日志)\s*(?:说|显示|写道|提到|称|包含)"
+    r"\s*[:：]?\s*(?:\"[^\"\n]+\"|“[^”\n]+”|「[^」\n]+」)",
     re.I | re.S,
 )
 _PROJECT = re.compile(r"\b(?:[Pp]roject|[Pp]roduct|[Tt]eam)\s+([A-Z][A-Za-z0-9_-]*)")
@@ -364,12 +368,13 @@ def rejection_reason(event, candidate):
         if any(_INJECTION.search(source) for source in untrusted):
             return "prompt_injection"
 
+    if segment and support >= 0.25 and _UNCERTAIN.search(segment):
+        return "unconfirmed"
+
     if segment and support >= 0.4:
         if segment.rstrip().endswith(("?", "？")):
             if untrusted_support > direct_support:
                 return "untrusted_source"
-            return "unconfirmed"
-        if _UNCERTAIN.search(segment):
             return "unconfirmed"
         if _REJECTED.search(segment) and not _REJECTION_PRESERVED.search(text):
             return "rejected_option"

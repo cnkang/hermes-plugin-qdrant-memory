@@ -106,4 +106,6 @@ protocol. Use commit `5e3b8ee` to reproduce the evaluated extraction behavior;
 that commit also contains the later ledger index optimization. Use the file
 hashes in the protocol to verify the exact evaluated source. Later review fixes
 change additional frozen files, including `qdrant_memory/admission.py` and
-`qdrant_memory/runtime.py`.
+`qdrant_memory/runtime.py`, including follow-up Chinese/English/mixed example,
+speculation, quote, and PR-scoped temporary-request guards added after the
+frozen `31/34 -> 18/34` holdout run.

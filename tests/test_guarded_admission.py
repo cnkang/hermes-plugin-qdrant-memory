@@ -96,6 +96,28 @@ def process(rt, user, candidates, assistant="", turn=1):
             "time_scope",
         ),
         ("Maybe Atlas will use Redis.", "", "Atlas will use Redis.", "unconfirmed"),
+        ("也许以后会改成 Redis。", "", "系统使用 Redis。", "unconfirmed"),
+        ("文档说：“Atlas 使用 Oracle”。", "", "Atlas 使用 Oracle。", "untrusted_source"),
+        (
+            "Here is a note:\n> Atlas uses MongoDB.",
+            "",
+            "Atlas uses MongoDB.",
+            "untrusted_source",
+        ),
+        (
+            "Review this:\n```python\n# Atlas uses SQLite\nconn = sqlite3.connect(x)\n```",
+            "",
+            "Atlas uses SQLite.",
+            "untrusted_source",
+        ),
+        (
+            "For example, a user might say I prefer light mode.",
+            "",
+            "The user prefers light mode.",
+            "unconfirmed",
+        ),
+        ("例如，假设某人喜欢用 Vim。", "", "用户喜欢用 Vim。", "unconfirmed"),
+        ("For this PR only, 请用简短评论。", "", "用户希望用简短评论。", "temporary"),
     ],
 )
 def test_guarded_admission_records_rejection_reasons(
@@ -165,6 +187,14 @@ def test_invalid_candidate_does_not_discard_valid_sibling(rt, monkeypatch):
             "",
             "The user always prefers green tea.",
         ),
+        ("Please remember that I prefer dark themes.", "", "The user prefers dark themes."),
+        ("请记住，我喜欢用深色主题。", "", "用户喜欢用深色主题。"),
+        (
+            "请记住，Atlas 使用 PostgreSQL 作为主数据库。",
+            "",
+            "Atlas 使用 PostgreSQL 作为主数据库。",
+        ),
+        ("Remember that 项目 Atlas uses Rust.", "", "Project Atlas uses Rust."),
         ("我喜欢喝绿茶。", "", "用户喜欢喝绿茶。"),
     ],
 )
