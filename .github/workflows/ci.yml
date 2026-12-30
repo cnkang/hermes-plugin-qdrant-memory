@@ -283,8 +283,10 @@ jobs:
           if-no-files-found: error
       - name: Surface latest-main early warning
         if: ${{ always() && matrix.host.name == 'latest-main' }}
+        env:
+          JOB_STATUS: ${{ job.status }}
         run: |
-          status="${{ job.status }}"
+          status="$JOB_STATUS"
           {
             echo "## Early warning: latest-main behavior contracts"
             echo ""
@@ -560,8 +562,10 @@ jobs:
           python "$GITHUB_WORKSPACE/scripts/verify_ci_python.py" --expected "${{ matrix.python }}" --environment "$RUNNER_TEMP/pin-check" --require-distribution
       - name: Surface latest-main early warning
         if: ${{ always() && matrix.host.name == 'latest-main' }}
+        env:
+          JOB_STATUS: ${{ job.status }}
         run: |
-          status="${{ job.status }}"
+          status="$JOB_STATUS"
           {
             echo "## Early warning: latest-main host pins"
             echo ""
