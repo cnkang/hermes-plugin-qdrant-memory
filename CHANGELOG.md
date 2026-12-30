@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Gate native Hermes CI on the minimum supported release v1.0.1 and the latest
+  stable release, currently at least v1.1.2. Upstream `main` is a nonblocking
+  early warning; a red main lane stays visible and a maintainer repairs it.
 - Add optional bounded current-turn recall (`search.current_turn`), disabled by
   default, with an operator-calibrated relevance threshold.
 - Require HTTPX2 2.18.2 or later for the isolated modern MCP launcher.

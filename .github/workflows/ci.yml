@@ -281,6 +281,20 @@ jobs:
           name: python-coverage
           path: coverage.xml
           if-no-files-found: error
+      - name: Surface latest-main early warning
+        if: ${{ always() && matrix.host.name == 'latest-main' }}
+        run: |
+          status="${{ job.status }}"
+          {
+            echo "## Early warning: latest-main behavior contracts"
+            echo ""
+            echo "- Result: $status"
+            echo "- This lane does not block the required gate."
+            echo "- Repair: a repository maintainer inspects the recorded Hermes SHA, reproduces against that SHA, then lands a plugin compatibility fix or waits for an upstream Hermes fix and reruns. This repository does not auto-file issues."
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" != "success" ]; then
+            echo "::warning::Hermes latest-main behavior contracts did not pass ($status). Nonblocking early warning; a maintainer repairs compatibility. See docs/ci.md."
+          fi
 
   python-compat:
     name: Python compatibility (Python ${{ matrix.python }})
@@ -544,6 +558,20 @@ jobs:
           python -m pm.build_env --python "$(python -c 'import sys; print(sys.executable)')" --out "$RUNNER_TEMP/pin-check" \
             --requirements "$RUNNER_TEMP/host-pins.txt" --requirement "$plugin_requirement"
           python "$GITHUB_WORKSPACE/scripts/verify_ci_python.py" --expected "${{ matrix.python }}" --environment "$RUNNER_TEMP/pin-check" --require-distribution
+      - name: Surface latest-main early warning
+        if: ${{ always() && matrix.host.name == 'latest-main' }}
+        run: |
+          status="${{ job.status }}"
+          {
+            echo "## Early warning: latest-main host pins"
+            echo ""
+            echo "- Result: $status"
+            echo "- This lane does not block the required gate."
+            echo "- Repair: a repository maintainer inspects the recorded Hermes SHA, reproduces against that SHA, then lands a plugin compatibility fix or waits for an upstream Hermes fix and reruns. This repository does not auto-file issues."
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" != "success" ]; then
+            echo "::warning::Hermes latest-main host pins did not pass ($status). Nonblocking early warning; a maintainer repairs compatibility. See docs/ci.md."
+          fi
 
   sonarcloud:
     name: SonarCloud quality gate

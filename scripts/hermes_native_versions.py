@@ -18,8 +18,8 @@ CATALOG_URL = "https://hermes-assets.nousresearch.com/api/plugin-catalog.json"
 PLUGIN_REPO = "https://github.com/cnkang/hermes-plugin-qdrant-memory"
 MINIMUM_VERSION = "v1.0.1"
 MINIMUM = "1432f26bd6df5474ce36fb3c77acf4555de283c7"
-STABLE_FLOOR_VERSION = "v1.1.1"
-STABLE_FLOOR = "4f19896848cf7d09d934ec99c12f1c2e6c7de6ec"
+STABLE_FLOOR_VERSION = "v1.1.2"
+STABLE_FLOOR = "d8778557d325ba4ad5c7da02ec9717c7e7b72e66"
 STABLE_TAG = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 CANARY_TAG = re.compile(
     r"canary\.([0-9]{8}T[0-9]{6}Z)-v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"

@@ -14,6 +14,10 @@ Policy:
   itself a failure, because it means the token reached contributor code.
 * ``skipped`` is never a pass for a job that is not explicitly listed as
   credential-gated.
+* ``tests`` and ``host-pins`` are aggregate matrix results. A failed
+  ``latest-main`` leg uses ``continue-on-error``, so GitHub reports the
+  aggregate as success when every blocking leg succeeded. Minimum and
+  latest-stable failures, cancellations and skips still fail this gate.
 """
 
 from __future__ import annotations

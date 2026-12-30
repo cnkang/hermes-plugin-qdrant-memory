@@ -110,6 +110,13 @@ def api(snapshot, endpoint):
     return snapshot[versions.PREFIX + endpoint]
 
 
+def test_stable_floor_is_at_least_hermes_1_1_2():
+    """The reviewed latest-stable floor cannot fall behind Hermes 1.1.2."""
+    assert versions.STABLE_FLOOR_VERSION == "v1.1.2"
+    assert versions.STABLE_FLOOR == "d8778557d325ba4ad5c7da02ec9717c7e7b72e66"
+    assert versions.version(versions.STABLE_FLOOR_VERSION) >= (1, 1, 2)
+
+
 def test_resolves_new_stable_release_and_optional_canary(snapshot):
     """A newer verified stable release advances automatically to an exact commit."""
     result = versions.resolve(versions.Metadata(snapshot), canary=True)
@@ -133,6 +140,7 @@ def test_resolves_new_stable_release_and_optional_canary(snapshot):
         ("tag_name", "v1.2.0-rc.1"),
         ("tag_name", "v1.1.0"),
         ("tag_name", "v1.1.1"),
+        ("tag_name", "v1.1.2"),
         ("target_commitish", "9" * 40),
         ("html_url", "https://github.com/example/hermes-agent/releases/tag/v1.2.0"),
     ],
@@ -309,6 +317,8 @@ def test_native_workflow_keeps_primary_gates_and_credentials_separate():
     text = (ROOT / ".github/workflows/hermes-native-acceptance.yml").read_text(encoding="utf-8")
     assert "secrets." not in text
     assert "pull_request_target" not in text
+    assert "does not auto-file issues" in text
+    assert "a maintainer repairs compatibility" in text
     steps = native["steps"]
     run = next(step for step in steps if step.get("name", "").startswith("Run real Hermes"))
     assert "GH_TOKEN" not in run["env"]
@@ -339,6 +349,19 @@ def test_required_ci_uses_minimum_and_latest_stable_as_primary_hosts():
         ]
         assert job["needs"] == "hermes-versions"
         assert job["continue-on-error"] == "${{ matrix.host.name == 'latest-main' }}"
+        warning = next(
+            step for step in job["steps"] if step.get("name") == "Surface latest-main early warning"
+        )
+        assert warning["if"] == "${{ always() && matrix.host.name == 'latest-main' }}"
+        assert "::warning::" in warning["run"]
+        assert "GITHUB_STEP_SUMMARY" in warning["run"]
+        assert "does not auto-file issues" in warning["run"]
+        blocking = [
+            host["name"]
+            for host in job["strategy"]["matrix"]["host"]
+            if host["name"] != "latest-main"
+        ]
+        assert blocking == ["minimum", "latest-stable"]
     assert "hermes-versions" in jobs["scan-gate"]["needs"]
 
 

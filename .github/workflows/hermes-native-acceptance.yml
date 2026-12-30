@@ -367,7 +367,11 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$HOST_KIND" = latest-main ] || [ "$HOST_KIND" = canary ]; then
             if ! { [ -f "$report" ] && [ ! -L "$report" ] && jq -e '.status == "PASS"' "$report" >/dev/null; }; then
-              echo "::warning::Early-warning Hermes lane $HOST_KIND did not pass. See the job log and summary."
+              {
+                echo ""
+                echo "Repair: a repository maintainer inspects the recorded Hermes SHA, reproduces against that SHA, then lands a plugin compatibility fix or waits for an upstream Hermes fix and reruns. This repository does not auto-file issues."
+              } >> "$GITHUB_STEP_SUMMARY"
+              echo "::warning::Early-warning Hermes lane $HOST_KIND did not pass. Nonblocking; a maintainer repairs compatibility. See docs/ci.md."
             fi
           fi
       - name: Save native acceptance report
