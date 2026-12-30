@@ -327,3 +327,96 @@ def test_failed_durable_event_recovers_after_obsolete_prefetch(tmp_path, monkeyp
         assert reopened.ledger.stats()["events"]["COMMITTED"] == 1
     finally:
         reopened.shutdown()
+
+
+def test_superseding_prefetch_drops_queued_jobs_without_delaying_writes(memory, gate):
+    """Remove obsolete queued recall so a durable write is not stuck behind it."""
+    for index in range(12):
+        memory.queue_prefetch(f"obsolete cats {index}")
+    memory.sync_turn("cats durable after burst", "ack")
+    memory.queue_prefetch("latest cats")
+    memory.queue_prefetch("other dogs", session_id="second")
+    with memory._condition:
+        queued = [(job[1], job[2][0] if job[1] == "prefetch" else None) for job in memory._jobs]
+    assert queued == [("event", None), ("prefetch", memory.session_id), ("prefetch", "second")]
+    gate.release.set()
+    assert memory.wait_idle()
+    assert gate.calls == [
+        "active cats",
+        "cats durable after burst",
+        "latest cats",
+        "other dogs",
+    ]
+    assert "cats durable after burst" in memory.prefetch("latest cats")
+    assert "dogs prefer green parks" in memory.prefetch("other dogs", session_id="second")
+
+
+def test_current_turn_keeps_newest_generation_and_other_session(memory, gate):
+    """Current-turn recall still searches after obsolete background jobs are dropped."""
+    memory.cfg["search"]["current_turn"] = {
+        "enabled": True,
+        "timeout_seconds": 2.0,
+        "min_score": 0.0,
+    }
+    memory.queue_prefetch("obsolete cats")
+    memory.queue_prefetch("latest cats")
+    memory.queue_prefetch("other dogs", session_id="second")
+    gate.release.set()
+    assert memory.wait_idle()
+    assert "obsolete cats" not in gate.calls
+    assert "latest cats" in gate.calls
+    assert "other dogs" in gate.calls
+    assert "cats prefer silver tags" in memory.prefetch("cats")
+    assert "dogs prefer green parks" in memory.prefetch("dogs", session_id="second")
+
+
+def test_shutdown_keeps_recovery_after_dropping_superseded_prefetch(tmp_path, monkeypatch):
+    """Shutdown still drains recovery and durable writes after obsolete prefetch is dropped."""
+    p = provider(tmp_path)
+    entered, release = Event(), Event()
+    original = p.store.search
+
+    def search(query, *args, **kwargs):
+        """Hold an active recall until shutdown begins."""
+        if query == "active cats":
+            entered.set()
+            assert release.wait(10)
+        return original(query, *args, **kwargs)
+
+    monkeypatch.setattr(p.store, "search", search)
+    recovered = []
+    original_recover = p.runtime.recover
+
+    def recover():
+        """Record that recovery still ran."""
+        recovered.append(True)
+        return original_recover()
+
+    monkeypatch.setattr(p.runtime, "recover", recover)
+    p.queue_prefetch("active cats")
+    closer = Thread(target=p.shutdown)
+    try:
+        assert entered.wait(5)
+        p.queue_prefetch("obsolete cats")
+        p.queue_prefetch("latest cats")
+        p.sync_turn("cats saved during shutdown", "ack")
+        with p._condition:
+            p._queue("recover", None)
+        closer.start()
+        with p._condition:
+            assert p._condition.wait_for(lambda: p._state != "READY", timeout=5)
+    finally:
+        release.set()
+        if closer.ident is not None:
+            closer.join(10)
+    assert not closer.is_alive()
+    assert p.lifecycle_state == "STOPPED"
+    reopened = provider(tmp_path)
+    try:
+        assert reopened.wait_idle()
+        reopened.queue_prefetch("cats")
+        assert reopened.wait_idle()
+        assert "cats saved during shutdown" in reopened.prefetch("cats")
+        assert reopened.ledger.stats()["events"]["COMMITTED"] == 1
+    finally:
+        reopened.shutdown()

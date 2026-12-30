@@ -122,11 +122,16 @@ Session and author changes invalidate that generation so late results cannot
 repopulate stale recall. Session switch and reset still clear every in-process
 cache. That barrier is session identity, not a scope-local edit.
 
-Before searching, and again after acquiring the Runtime lock, the worker skips
-a queued recall whose generation, scope or provider attempt is no longer current,
+When a newer prefetch, session change or blocked turn replaces a generation, the
+provider drops that session's obsolete queued recall immediately. Persistent
+writes, recovery and another session's current prefetch stay queued. Before
+searching, and again after acquiring the Runtime lock, the worker also skips a
+queued recall whose generation, scope or provider attempt is no longer current,
 or whose session is blocked or provider is stopping. Durable events and recovery
 remain in their original queue order. A data change alone does not discard a
-current queued search, which reads the latest stored data.
+current queued search, which reads the latest stored data. Optional
+`search.current_turn` foreground recall uses the same generation fence and is
+not cancelled by dropping a superseded background job.
 
 The worker reads hits and the recall fence under the Runtime lock, then
 publishes only while the provider attempt, authorization, scope, generation

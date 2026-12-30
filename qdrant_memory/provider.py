@@ -780,6 +780,28 @@ class QdrantMemoryProvider(MemoryProvider):
                 or self._generations.get(session, 0) != generation
             )
 
+    def _drop_obsolete_prefetch_locked(self):
+        """Remove queued recall that a newer generation, scope or session replaced.
+
+        Persistent writes and recovery stay in place. A current prefetch for
+        another session is kept, including the newest generation of this session.
+        """
+        kept = deque()
+        for job in self._jobs:
+            kind, value = job[1], job[2]
+            if kind != "prefetch":
+                kept.append(job)
+                continue
+            session, _query, scope, generation = value
+            if (
+                session in self._blocked_sessions
+                or self._scopes.get(session, self.default_scope) != scope
+                or self._generations.get(session, 0) != generation
+            ):
+                continue
+            kept.append(job)
+        self._jobs = kept
+
     def _run_recall(self, value):
         """Refresh one session cache from a search that stayed generation-current."""
         session, query, scope, generation = value
@@ -851,6 +873,7 @@ class QdrantMemoryProvider(MemoryProvider):
                 self._blocked_sessions.add(session)
                 self._cache.pop(session, None)
                 self._generations[session] = self._generations.get(session, 0) + 1
+                self._drop_obsolete_prefetch_locked()
                 if session not in self._unattributed_sessions:
                     self.ledger.set_session_unattributed(session)
                     self._unattributed_sessions.add(session)
@@ -861,6 +884,7 @@ class QdrantMemoryProvider(MemoryProvider):
                 if self._scopes.get(session) != scope:
                     self._cache.pop(session, None)
                     self._generations[session] = self._generations.get(session, 0) + 1
+                    self._drop_obsolete_prefetch_locked()
                 self._scopes[session] = scope
             else:
                 self._remember_author(
@@ -885,6 +909,8 @@ class QdrantMemoryProvider(MemoryProvider):
             self._blocked_sessions.add(session)
             self._cache.pop(session, None)
             self._generations[session] = self._generations.get(session, 0) + 1
+            with self._condition:
+                self._drop_obsolete_prefetch_locked()
             raise
         self._provenance[session] = value
         self._authors[session] = value["authors"]
@@ -1003,6 +1029,9 @@ class QdrantMemoryProvider(MemoryProvider):
             generation = self._generations.get(session, 0) + 1
             self._generations[session] = generation
             self._cache.pop(session, None)
+            # Drop superseded searches now so durable writes are not queued
+            # behind obsolete prefetch jobs. Other sessions keep their work.
+            self._drop_obsolete_prefetch_locked()
             if contains_credential(query):
                 self.ledger.increment(CREDENTIAL_REJECTED)
                 return
@@ -1249,6 +1278,7 @@ class QdrantMemoryProvider(MemoryProvider):
         """Bump every recall generation so in-flight results are discarded."""
         for session in self._generations:
             self._generations[session] += 1
+        self._drop_obsolete_prefetch_locked()
 
     def on_session_end(self, messages):
         """Persist supplementary messages only for a proven single-author transcript."""
