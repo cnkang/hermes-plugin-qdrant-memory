@@ -139,7 +139,7 @@ jobs:
             local object kind identifier
             api "git/ref/tags/$tag" '{ref,object}' "$optional"
             object=$(read_saved "git/ref/tags/$tag" | jq -c '.object // empty')
-            for depth in 1 2 3; do
+            for _ in 1 2 3; do
               [ -n "$object" ] || return 0
               kind=$(jq -r '.type' <<< "$object")
               [ "$kind" = tag ] || return 0
@@ -157,7 +157,7 @@ jobs:
           collect_tag "$stable_tag"
 
           object=$(read_saved "git/ref/tags/$stable_tag" | jq -c .object)
-          for depth in 1 2 3; do
+          for _ in 1 2 3; do
             [ "$(jq -r .type <<< "$object")" = tag ] || break
             identifier=$(jq -r .sha <<< "$object")
             object=$(read_saved "git/tags/$identifier" | jq -c .object)
