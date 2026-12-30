@@ -160,6 +160,8 @@ def test_only_platform_compatibility_can_start_macos_for_a_pull_request():
         assert workflow["jobs"][job]["if"] == (
             "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'"
         ), name
+        # A push to main skips this macOS job, so it must not cancel a run that has it.
+        assert "${{ github.event_name }}" in workflow["concurrency"]["group"], name
 
 
 def test_macos_jobs_are_separate_from_unconditional_linux_and_windows_jobs():

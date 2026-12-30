@@ -13,7 +13,8 @@ permissions:
 
 concurrency:
   # PR number isolates forks and same-name branches; push uses ref (main only).
-  group: local-embedding-${{ github.event.pull_request.number || github.ref }}
+  # The event name keeps a push to main from cancelling a weekly or manual macOS run.
+  group: local-embedding-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
