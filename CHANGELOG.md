@@ -5,8 +5,8 @@
 - Add optional bounded current-turn recall (`search.current_turn`), disabled by
   default, with an operator-calibrated relevance threshold.
 - Require HTTPX2 2.18.2 or later for the isolated modern MCP launcher.
-- Add a Hermes dashboard configuration panel for directory and wheel installations,
-  and preserve existing configuration when a saved file cannot be read.
+- Add a Hermes dashboard configuration panel for directory, wheel and Catalog
+  installations, and preserve existing configuration when a saved file cannot be read.
 - Pin the optional CPU extra to FastEmbed 0.10.0. Pipeline identity includes
   that backend version, so an existing CPU collection keeps its previous
   fingerprint until it is re-embedded with the new pin.

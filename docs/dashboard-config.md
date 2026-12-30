@@ -1,8 +1,9 @@
 # Hermes dashboard configuration
 
-This development change adds a provider-owned dashboard panel for directory and
-wheel installations. Hermes loads the root `config_schema.py` for a directory
-installation and `qdrant_memory/config_schema.py` for a wheel installation.
+This development change adds a provider-owned dashboard panel for directory,
+wheel and Catalog installations. Hermes loads the root `config_schema.py` for a
+directory or Catalog checkout and `qdrant_memory/config_schema.py` for a wheel
+installation.
 
 The panel reads and writes the active profile's `qdrant-memory.json`. Omitted
 fields retain their stored values. Clearing a non-secret field removes its stored

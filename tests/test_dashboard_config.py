@@ -264,3 +264,82 @@ def test_provider_partial_update_and_clear_without_web_router(dashboard):
     with pytest.raises(ValueError):
         provider.write_config_fields({"embedding_dimensions": 0}, home)
     assert path.read_bytes() == original
+
+
+def test_catalog_copy_loads_dashboard_schema(tmp_path, monkeypatch):
+    """A catalog checkout under the profile plugins directory exposes the panel."""
+    if not hasattr(host_schema, "STORAGE_PROVIDER"):
+        pytest.skip("This Hermes host does not support provider-owned dashboard panels")
+    home = tmp_path / "home"
+    plugin = home / "plugins" / "qdrant-memory"
+    plugin.mkdir(parents=True)
+    for relative in ("__init__.py", "plugin.yaml", "config_schema.py"):
+        (plugin / relative).write_bytes((ROOT / relative).read_bytes())
+    package = plugin / "qdrant_memory"
+    package.mkdir()
+    for source in (ROOT / "qdrant_memory").glob("*.py"):
+        (package / source.name).write_bytes(source.read_bytes())
+    (home / "config.yaml").write_text("plugins:\n  isolation: in_process\n")
+    monkeypatch.setenv("HERMES_HOME", str(home))
+    host_schema._SCHEMA_CACHE.clear()
+    try:
+        schema = host_schema.get_provider_config_schema("qdrant-memory")
+        assert schema is not None
+        assert schema.storage == "provider"
+        provider = QdrantMemoryProvider()
+        path = write(home, {"qdrant": {"mode": "embedded"}, "search": {"top_k": 2}})
+        provider.write_config_fields({"collection": "catalog_memory"}, home)
+        saved = json.loads(path.read_text())
+        assert saved["qdrant"]["collection"] == "catalog_memory"
+        assert saved["search"] == {"top_k": 2}
+    finally:
+        host_schema._SCHEMA_CACHE.clear()
+
+
+def test_wheel_package_schema_loads_through_host(tmp_path, monkeypatch):
+    """A wheel install exposes the package schema when no directory plugin is present."""
+    if not hasattr(host_schema, "STORAGE_PROVIDER"):
+        pytest.skip("This Hermes host does not support provider-owned dashboard panels")
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HERMES_HOME", str(home))
+    host_schema._SCHEMA_CACHE.clear()
+    try:
+        from plugins.memory import find_provider_dir
+
+        provider_dir = find_provider_dir("qdrant-memory")
+        assert provider_dir is not None
+        assert (provider_dir / "config_schema.py").is_file()
+        schema = host_schema.get_provider_config_schema("qdrant-memory")
+        assert schema is not None
+        assert schema.name == "qdrant-memory"
+        spec = importlib.util.spec_from_file_location(
+            "_hermes_memory_config_schema.qdrant-memory",
+            provider_dir / "config_schema.py",
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        assert module.CONFIG_SCHEMA.storage == "provider"
+    finally:
+        host_schema._SCHEMA_CACHE.clear()
+
+
+def test_embedding_change_allowed_when_destination_changes(dashboard):
+    """Existing memory can keep its fingerprint when the destination itself changes."""
+    home, provider, _ = dashboard
+    path = write(home, {"qdrant": {"mode": "embedded"}, "embedding": {"dimensions": 3}})
+    ledger = home / "qdrant-memory" / "state.db"
+    ledger.parent.mkdir()
+    ledger.write_bytes(b"synthetic ledger")
+    provider.write_config_fields(
+        {
+            "embedding_dimensions": 8,
+            "mode": "server",
+            "url": "http://127.0.0.1:6333",
+        },
+        home,
+    )
+    saved = json.loads(path.read_text())
+    assert saved["embedding"]["dimensions"] == 8
+    assert saved["qdrant"]["mode"] == "server"
+    assert ledger.read_bytes() == b"synthetic ledger"
