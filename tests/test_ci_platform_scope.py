@@ -49,10 +49,10 @@ def test_os_specific_policy_or_empty_changes_request_macos(files):
 
 
 def test_every_os_specific_module_is_listed_in_the_policy():
-    """A module that adds locks, signals, POSIX ownership or a macOS branch must be listed."""
+    """A module that starts using an OS-dependent primitive must be listed."""
     primitives = re.compile(
         r"portalocker|fcntl|O_NOFOLLOW|dir_fd|getuid|darwin|platform\.system|AF_UNIX|os\.fork"
-        r"|signal\.signal"
+        r"|signal\.signal|journal_mode|SO_REUSEADDR"
     )
     modules = [
         path.relative_to(ROOT).as_posix()
