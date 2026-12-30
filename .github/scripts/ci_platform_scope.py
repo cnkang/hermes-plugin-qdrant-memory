@@ -15,7 +15,8 @@ import sys
 from pathlib import Path
 
 # Pull requests need macOS only for code whose behavior depends on the operating
-# system: file locks, POSIX permissions, anchored paths and platform branches.
+# system: file locks, process signals, POSIX permissions, anchored paths and
+# platform branches.
 # Everything else is covered by Linux and Windows, then by the macOS job that
 # runs on every push to main.
 PROFILES: dict[str, tuple[str, ...]] = {
@@ -28,6 +29,7 @@ PROFILES: dict[str, tuple[str, ...]] = {
         "qdrant_memory/managed_setup.py",
         "qdrant_memory/ownership.py",
         "qdrant_memory/policy_admin.py",
+        "qdrant_memory/remote_gateway.py",
         "qdrant_memory/shared_security.py",
     ),
 }
