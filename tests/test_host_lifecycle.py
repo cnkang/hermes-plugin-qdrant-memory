@@ -9,6 +9,20 @@ import pytest
 from .test_provider import provider
 
 
+def _sync_drain_timeout_module(memory_manager):
+    """Return the host module that owns the shutdown drain timeout.
+
+    Hermes 1.0.1 and 1.1.2 keep the constant on ``agent.memory_manager``.
+    Later upstream mains moved it to ``agent.memory_manager.manager``.
+    """
+    if hasattr(memory_manager, "_SYNC_DRAIN_TIMEOUT_S"):
+        return memory_manager
+    manager_module = getattr(memory_manager, "manager", None)
+    if manager_module is not None and hasattr(manager_module, "_SYNC_DRAIN_TIMEOUT_S"):
+        return manager_module
+    return None
+
+
 def _memory_manager_class():
     """Load the host's lifecycle API, requiring it in the latest-upstream lane."""
     required = os.environ.get("HERMES_QDRANT_REQUIRE_HOST_SYNC") == "1"
@@ -25,7 +39,7 @@ def _memory_manager_class():
     missing = [method for method in methods if not callable(getattr(MemoryManager, method, None))]
     if not hasattr(MemoryManager, "shutdown_drain_state"):
         missing.append("shutdown_drain_state")
-    if not hasattr(memory_manager, "_SYNC_DRAIN_TIMEOUT_S"):
+    if _sync_drain_timeout_module(memory_manager) is None:
         missing.append("_SYNC_DRAIN_TIMEOUT_S")
     if missing:
         message = f"Hermes host lacks memory lifecycle methods: {', '.join(missing)}"
@@ -43,7 +57,10 @@ def test_missing_sync_drain_timeout_uses_lane_requirement(monkeypatch, required)
     except ImportError:
         pytest.skip("Hermes host does not expose MemoryManager")
 
-    monkeypatch.delattr(memory_manager, "_SYNC_DRAIN_TIMEOUT_S", raising=False)
+    timeout_module = _sync_drain_timeout_module(memory_manager)
+    if timeout_module is None:
+        pytest.skip("Hermes host does not expose _SYNC_DRAIN_TIMEOUT_S")
+    monkeypatch.delattr(timeout_module, "_SYNC_DRAIN_TIMEOUT_S", raising=False)
     if required:
         monkeypatch.setenv("HERMES_QDRANT_REQUIRE_HOST_SYNC", "1")
         with pytest.raises(pytest.fail.Exception, match="_SYNC_DRAIN_TIMEOUT_S"):
@@ -79,7 +96,11 @@ def test_host_submit_queue_shutdown_and_restart(tmp_path):
 def test_host_shutdown_reports_turns_not_yet_admitted_to_provider(tmp_path, monkeypatch):
     """Show a canceled host-queue callback has no plugin ledger row to replay."""
     manager_type = _memory_manager_class()
-    monkeypatch.setattr("agent.memory_manager._SYNC_DRAIN_TIMEOUT_S", 0.02)
+    import agent.memory_manager as memory_manager
+
+    timeout_module = _sync_drain_timeout_module(memory_manager)
+    assert timeout_module is not None
+    monkeypatch.setattr(timeout_module, "_SYNC_DRAIN_TIMEOUT_S", 0.02)
     memory = provider(tmp_path)
     manager = manager_type()
     manager.add_provider(memory)
