@@ -1,6 +1,7 @@
-"""Platform scope policy must fail closed and skip native work only for safe changes."""
+"""The macOS scope policy covers OS-specific code and fails closed."""
 
 import importlib.util
+import re
 from pathlib import Path
 
 import pytest
@@ -17,47 +18,49 @@ def _load():
     return module
 
 
-def test_docs_and_quality_policy_changes_do_not_need_native_platform():
-    """Documentation and pure quality policy changes skip native platform jobs."""
-    module = _load()
-    assert module.classify("runtime-platform", ["docs/ci.md"]) is False
-    assert (
-        module.classify("runtime-platform", ["README.md", "tests/quality/prompts/v1.md"]) is False
-    )
-    assert module.classify("runtime-platform", ["qdrant_memory/dedupe.py"]) is False
+@pytest.mark.parametrize(
+    "files",
+    [
+        ["docs/ci.md", "README.md"],
+        ["qdrant_memory/provider.py", "qdrant_memory/runtime.py", "tests/test_provider.py"],
+        ["pyproject.toml", "requirements.txt"],
+        [".github/workflows/ci.yml"],
+        ["unknown/new-file.bin"],
+    ],
+)
+def test_platform_independent_changes_do_not_request_macos(files):
+    """Linux, Windows and the main push cover changes without OS-specific behavior."""
+    assert _load().classify("runtime-platform", files) is False
 
 
 @pytest.mark.parametrize(
     "files",
     [
-        ["pyproject.toml"],
-        ["requirements.txt"],
-        ["qdrant_memory/plugin.yaml"],
-        ["qdrant_memory/qdrant_store.py"],
-        ["qdrant_memory/windows_files.py"],
+        ["qdrant_memory/ownership.py"],
+        ["docs/ci.md", "qdrant_memory/shared_security.py"],
+        [".github/scripts/ci_platform_scope.py"],
         [".github/workflows/platform-compat.yml"],
-        ["tests/test_python_matrix.py"],
-        ["unknown/new-file.bin"],
         [],
     ],
 )
-def test_platform_sensitive_or_unknown_changes_fail_closed(files):
-    """Native-sensitive, workflow and unknown changes never skip native checks."""
-    module = _load()
-    assert module.classify("runtime-platform", files) is True
+def test_os_specific_policy_or_empty_changes_request_macos(files):
+    """OS-specific code, the policy itself and an unknown change set need macOS."""
+    assert _load().classify("runtime-platform", files) is True
 
 
-def test_embedding_scope_is_limited_to_embedding_sensitive_paths():
-    """Only embedding-sensitive paths request macOS local-model qualification."""
+def test_every_os_specific_module_is_listed_in_the_policy():
+    """A module that adds locks, POSIX ownership or a macOS branch must be listed."""
+    primitives = re.compile(
+        r"portalocker|fcntl|O_NOFOLLOW|dir_fd|getuid|darwin|platform\.system|AF_UNIX|os\.fork"
+    )
+    modules = [
+        path.relative_to(ROOT).as_posix()
+        for path in sorted((ROOT / "qdrant_memory").rglob("*.py"))
+        if primitives.search(path.read_text(encoding="utf-8"))
+    ]
+    assert modules
     module = _load()
-    assert module.classify("runtime-embedding", ["docs/ci.md", "qdrant_memory/dedupe.py"]) is False
-    assert module.classify("runtime-embedding", ["qdrant_memory/embedding.py"]) is True
-    assert module.classify("runtime-embedding", ["qdrant_memory/config.py"]) is True
-    assert module.classify("runtime-embedding", ["qdrant_memory/config_schema.py"]) is True
-    assert module.classify("runtime-embedding", ["requirements-local.txt"]) is True
-    assert module.classify("runtime-embedding", [".github/workflows/local-embedding.yml"]) is True
-    assert module.classify("runtime-embedding", [".github/workflows/platform-compat.yml"]) is True
-    assert module.classify("runtime-embedding", []) is True
+    assert [name for name in modules if not module.classify("runtime-platform", [name])] == []
 
 
 def test_diff_handles_renames_and_deletions_without_skipping(tmp_path):
@@ -133,27 +136,44 @@ def test_main_cli_fails_closed_when_git_diff_is_unavailable(tmp_path, capsys):
     assert capsys.readouterr().out.strip() == "true"
 
 
-def test_workflows_consult_the_trusted_scope_before_macos_jobs():
-    """Each native-sensitive workflow depends on and honors the trusted scope job."""
+def _workflow(name):
     from ruamel.yaml import YAML
 
-    parser = YAML(typ="safe").load
+    text = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
+    return YAML(typ="safe").load(text)
+
+
+def test_only_platform_compatibility_can_start_macos_for_a_pull_request():
+    """One macOS job follows the trusted scope; the others are weekly or manual."""
+    jobs = _workflow("platform-compat.yml")["jobs"]
+    mac = jobs["local-contracts-macos"]
+    assert mac["needs"] == "scope"
+    assert "needs.scope.outputs.native == 'true'" in mac["if"]
+    assert any("ci_platform_scope.py" in step.get("run", "") for step in jobs["scope"]["steps"])
+    for name, job in (
+        ("standalone.yml", "standalone-macos"),
+        ("local-embedding.yml", "cpu-model-macos"),
+    ):
+        workflow = _workflow(name)
+        assert {"schedule", "workflow_dispatch"} <= set(workflow["on"]), name
+        assert workflow["jobs"][job]["if"] == (
+            "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'"
+        ), name
+
+
+def test_macos_jobs_are_separate_from_unconditional_linux_and_windows_jobs():
+    """Limiting macOS must not make the Linux or Windows matrix conditional."""
     for name, generic_job, mac_job in (
         ("platform-compat.yml", "local-contracts", "local-contracts-macos"),
         ("standalone.yml", "standalone", "standalone-macos"),
         ("local-embedding.yml", "cpu-model", "cpu-model-macos"),
     ):
-        workflow = parser((ROOT / ".github/workflows" / name).read_text(encoding="utf-8"))
-        assert "scope" in workflow["jobs"], name
-        generic = workflow["jobs"][generic_job]
-        assert "macos-latest" not in generic["strategy"]["matrix"]["os"], name
+        jobs = _workflow(name)["jobs"]
+        generic = jobs[generic_job]
+        assert generic["strategy"]["matrix"]["os"] == ["ubuntu-24.04", "windows-latest"], name
         assert "if" not in generic, name
-        mac = workflow["jobs"][mac_job]
-        assert "scope" in mac.get("needs", []), name
-        assert "needs.scope" in mac["if"], name
+        mac = jobs[mac_job]
         assert "strategy" not in mac, name
         assert "macos-latest" in mac["name"], name
         assert mac["runs-on"] == "xcode-27", name
         assert "matrix." not in str(mac), name
-        scope_steps = workflow["jobs"]["scope"]["steps"]
-        assert any("ci_platform_scope.py" in step.get("run", "") for step in scope_steps), name

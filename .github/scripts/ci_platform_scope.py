@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Classify whether a change needs native platform qualification.
+"""Classify whether a change needs native macOS qualification.
 
 Pull-request workflows evaluate this policy from the trusted base commit so a
 contributor cannot change the policy and skip native checks in the same pull
@@ -13,61 +13,23 @@ import fnmatch
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any
 
-PROFILES: dict[str, dict[str, Any]] = {
-    "runtime-platform": {
-        "mode": "conservative",
-        "safe": (
-            "docs/**",
-            "README*",
-            "CHANGELOG*",
-            "CONTRIBUTING*",
-            "LICENSE*",
-            "SECURITY*",
-            "AGENTS.md",
-            "scripts/evaluate*.py",
-            "tests/quality/**",
-            "tests/test_quality_*.py",
-            "qdrant_memory/context_budget.py",
-            "qdrant_memory/credential_detector.py",
-            "qdrant_memory/dedupe.py",
-            "qdrant_memory/extraction.py",
-            "qdrant_memory/percentiles.py",
-            "qdrant_memory/policy_admin.py",
-            "qdrant_memory/quality_metrics.py",
-            "qdrant_memory/strategy.py",
-        ),
-        "native": (),
-    },
-    "runtime-embedding": {
-        "mode": "sensitive-only",
-        "safe": (),
-        "native": (
-            "pyproject.toml",
-            "requirements*.txt",
-            "uv.lock",
-            "plugin.yaml",
-            "qdrant_memory/plugin.yaml",
-            "qdrant_memory/embedding.py",
-            "qdrant_memory/local_embedding.py",
-            "qdrant_memory/local_model.py",
-            "qdrant_memory/provider.py",
-            "qdrant_memory/runtime.py",
-            "qdrant_memory/managed_setup.py",
-            "qdrant_memory/cli.py",
-            "qdrant_memory/config.py",
-            "qdrant_memory/config_schema.py",
-            "qdrant_memory/standalone.py",
-            "tests/local_model/**",
-            "tests/test_local_embedding*.py",
-            "tests/test_local_model*.py",
-            "tests/standalone/test_managed_setup.py",
-            "scripts/start_quality_ollama.sh",
-            ".github/workflows/**",
-            ".github/scripts/**",
-        ),
-    },
+# Pull requests need macOS only for code whose behavior depends on the operating
+# system: file locks, POSIX permissions, anchored paths and platform branches.
+# Everything else is covered by Linux and Windows, then by the macOS job that
+# runs on every push to main.
+PROFILES: dict[str, tuple[str, ...]] = {
+    "runtime-platform": (
+        ".github/scripts/ci_platform_scope.py",
+        ".github/workflows/platform-compat.yml",
+        "qdrant_memory/codex_memory.py",
+        "qdrant_memory/health.py",
+        "qdrant_memory/local_model.py",
+        "qdrant_memory/managed_setup.py",
+        "qdrant_memory/ownership.py",
+        "qdrant_memory/policy_admin.py",
+        "qdrant_memory/shared_security.py",
+    ),
 }
 
 
@@ -89,12 +51,7 @@ def classify(profile: str, files: list[str]) -> bool:
     normalized = [_normalize(path) for path in files if path]
     if not normalized:
         return True
-    config = PROFILES[profile]
-    if config["mode"] == "sensitive-only":
-        return any(_matches(path, config["native"]) for path in normalized)
-    if any(_matches(path, config["native"]) for path in normalized):
-        return True
-    return not all(_matches(path, config["safe"]) for path in normalized)
+    return any(_matches(path, PROFILES[profile]) for path in normalized)
 
 
 def _git_files(repo: Path, base: str, head: str) -> list[str]:

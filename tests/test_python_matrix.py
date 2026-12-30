@@ -177,7 +177,7 @@ def test_macos_matrix_workflows_drop_codex_push_dual_lane():
     parser = YAML(typ="safe")
     expected_group = "${{ github.event.pull_request.number || github.ref }}"
     prefixes = {
-        "standalone.yml": "standalone",
+        "standalone.yml": "standalone-${{ github.event_name }}",
         "platform-compat.yml": "platform-compat",
         "local-embedding.yml": "local-embedding",
     }

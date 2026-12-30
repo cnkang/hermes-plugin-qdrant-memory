@@ -26,7 +26,7 @@ For standalone changes, install the reviewed checkout with `python -m pip instal
 '.[mcp]' pytest` in an isolated environment and run
 `python -m pytest -q tests/standalone`. This acceptance suite needs no Hermes
 checkout or live model. It uses real embedded storage and a localhost fixture.
-The standalone CI matrix requires Linux and Windows Python 3.11/3.15 plus a representative macOS Python 3.15 job.
+The standalone CI matrix requires Linux and Windows Python 3.11/3.15. A macOS Python 3.15 job runs weekly and on manual dispatch.
 
 ## Checks that must pass
 

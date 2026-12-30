@@ -47,8 +47,8 @@ security lane.
   source checkout used by other contract jobs.
 - `mcp-coverage` runs both MCP SDK 1.x and 2.x on Python 3.15 on Linux.
 - `standalone.yml` uses Python `3.11` and `3.15` for the Linux full SDK matrix;
-  macOS remains a representative Python 3.15 / SDK 2.x native acceptance job
-  on native-sensitive changes, `main` pushes and manual dispatch.
+  macOS remains a representative Python 3.15 / SDK 2.x native acceptance job,
+  run weekly and on manual dispatch.
 - `platform-compat.yml` runs the Python 3.11 baseline on Linux/Windows and
   targeted macOS; `host-pins` checks the minimum host pin on Python 3.11.
 - Hermes host behavior tests stay on Python 3.11 because upstream Hermes
