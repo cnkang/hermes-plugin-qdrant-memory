@@ -29,8 +29,10 @@ from .recall_status import (
     RecallAttempt,
     RecallTracker,
     RenderedContext,
+    announced_injection,
     caller_can_read_status,
     host_limits,
+    injected_record_count,
     record_count,
 )
 from .reset import (
@@ -1003,13 +1005,14 @@ class QdrantMemoryProvider(MemoryProvider):
 
     def prefetch(self, query, *, session_id=""):
         """Return private cached recall and optionally fresh, authorized shared data."""
-        deadline, spill_limit, host_manager = host_limits(self)
+        deadline, spill_limit, host_manager, limits_known = host_limits(self)
         with self._condition:
             attempt = RecallAttempt(
                 session=session_id or getattr(self, "session_id", ""),
                 deadline=deadline,
                 spill_limit=spill_limit,
                 host_manager=host_manager,
+                limits_known=limits_known,
             )
             self._recall_tracker.begin(attempt)
         try:
@@ -1029,8 +1032,11 @@ class QdrantMemoryProvider(MemoryProvider):
                 ):
                     self._recall_tracker.fail(attempt)
                 else:
-                    if attempt.spill_limit is not None and len(context) > attempt.spill_limit:
-                        # Hermes injects only a preview; the full count would be misleading.
+                    if not attempt.limits_known or (
+                        attempt.spill_limit is not None and len(context) > attempt.spill_limit
+                    ):
+                        # Hermes injects only a preview, or the host layout is
+                        # unknown; an exact count would be misleading.
                         count = 0
                     self._recall_tracker.finish(attempt, count)
                 attempt.snapshot = None
@@ -1070,7 +1076,14 @@ class QdrantMemoryProvider(MemoryProvider):
             status_type = getattr(memory_provider, "RecallStatus", None)
             if status_type is None or self._recall_tracker.current() is not attempt:
                 return None
-            return status_type(provider_label="Qdrant Memory", count=attempt.count)
+            count = attempt.count
+            injected = announced_injection()
+            if injected is not None:
+                visible = injected_record_count(injected)
+                if visible == 0:
+                    return None
+                count = 0 if visible is None else visible
+            return status_type(provider_label="Qdrant Memory", count=count)
         except Exception:
             self._recall_tracker.fail(attempt)
             return None

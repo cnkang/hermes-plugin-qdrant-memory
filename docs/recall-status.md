@@ -8,7 +8,10 @@ searches do not change the indicator.
 The indicator is cleared when a new turn or prefetch starts and when the session
 ends or changes. Empty, denied, failed, and timed-out recalls show no indicator.
 If Hermes stores oversized recall output separately and injects only a preview,
-the indicator reports a generic recall without an exact count.
+the indicator reports a generic recall without an exact count. The same generic
+line is used when the host prefetch layout cannot be read. On Hermes main, the
+indicator is shown with the first request and counts only facts that request
+still injects after already-visible recall is left out.
 
 With `plugins.isolation: host`, the plugin runs in a separate process and does not
 receive the host's timeout or spill limit. In that mode, a late result can retain

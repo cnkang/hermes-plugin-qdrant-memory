@@ -21,6 +21,58 @@ from .test_provider import provider
 from .test_shared_recall import settings
 
 
+def set_host_timeout(manager, timeout):
+    """Set the host prefetch timeout on historical and current manager layouts."""
+    prefetch = getattr(manager, "_prefetch", None)
+    if prefetch is not None:
+        prefetch.timeout = timeout
+    else:
+        manager._external_prefetch_timeout = timeout
+
+
+def set_host_spill(manager, **updates):
+    """Enable a host spill preview on historical and current manager layouts."""
+    prefetch = getattr(manager, "_prefetch", None)
+    if prefetch is not None:
+        current = dict(prefetch.spill_config or {})
+        current.update(updates)
+        prefetch.spill_config = current
+        return
+    manager._external_prefetch_spill_config = {
+        **manager._external_prefetch_spill_config,
+        **updates,
+    }
+
+
+def announce_indicator(agent, manager, recall, history=()):
+    """Emit the host indicator using the announcement path of this Hermes version."""
+    emitted = agent._emit_status
+    captured = []
+    agent._emit_status = captured.append
+    try:
+        from agent.memory_context import TurnRecall, arm_recall_announcement
+    except ImportError:
+        indicator = manager.describe_recall()
+        if indicator:
+            captured.append(indicator)
+        agent._emit_status = emitted
+        return captured
+    if not hasattr(TurnRecall, "announce_first"):
+        indicator = manager.describe_recall()
+        if indicator:
+            captured.append(indicator)
+        agent._emit_status = emitted
+        return captured
+    turn_recall = TurnRecall()
+    agent.context_compressor = getattr(agent, "context_compressor", None)
+    agent._current_turn_timestamp = getattr(agent, "_current_turn_timestamp", None)
+    first = arm_recall_announcement(agent, turn_recall, recall, list(history), judge=True)
+    turn_recall.sends = bool(first)
+    turn_recall.announce_first()
+    agent._emit_status = emitted
+    return captured
+
+
 def seed(p, texts, monkeypatch, session="first"):
     """Populate background recall with deterministic synthetic search results."""
     monkeypatch.setattr(
@@ -207,10 +259,12 @@ def test_host_timeout_discards_late_status(host, monkeypatch):
         return original(snapshot)
 
     monkeypatch.setattr(p, "_private_prefetch", blocked)
-    manager._external_prefetch_timeout = 0.1
+    set_host_timeout(manager, 0.1)
+    started = time.monotonic()
     try:
         assert manager.prefetch_all("which animals are preferred", session_id="first") == ""
         assert entered.is_set()
+        assert time.monotonic() - started < 2
         assert manager.describe_recall() == ""
     finally:
         release.set()
@@ -219,7 +273,7 @@ def test_host_timeout_discards_late_status(host, monkeypatch):
             thread.join(5)
     assert p.recall_status() is None
     monkeypatch.setattr(p, "_private_prefetch", original)
-    manager._external_prefetch_timeout = 5
+    set_host_timeout(manager, 5)
     assert manager.prefetch_all("which animals are preferred", session_id="first")
     assert p.recall_status().count == 1
 
@@ -246,7 +300,7 @@ def test_late_host_deadline_still_discards_abandoned_status(host, monkeypatch):
 
     monkeypatch.setattr(p, "prefetch", delayed)
     monkeypatch.setattr(p, "_private_prefetch", blocked)
-    manager._external_prefetch_timeout = 0.1
+    set_host_timeout(manager, 0.1)
     try:
         assert manager.prefetch_all("which animals are preferred", session_id="first") == ""
         # A slow worker may still be inside the start delay when Hermes returns.
@@ -356,7 +410,8 @@ def test_independent_profiles_and_host_display(host, tmp_path, monkeypatch):
     )
     result = _memory_turn_start_and_prefetch(agent, "which animals are preferred", *args)
     assert "private cats" in result
-    assert emitted == ["🧠 Qdrant Memory — recalled 1 memory"]
+    shown = emitted or announce_indicator(agent, manager, result)
+    assert shown == ["🧠 Qdrant Memory — recalled 1 memory"]
 
     emitted.clear()
     agent._user_turn_count = 2
@@ -380,11 +435,7 @@ def test_host_spill_uses_generic_indicator(host, monkeypatch):
     """When Hermes replaces recall with a preview, avoid claiming an exact count."""
     p, manager = host
     seed(p, ["private cats " + "x" * 200, "private dogs"], monkeypatch)
-    manager._external_prefetch_spill_config = {
-        **manager._external_prefetch_spill_config,
-        "enabled": True,
-        "max_chars": 50,
-    }
+    set_host_spill(manager, enabled=True, max_chars=50)
     result = manager.prefetch_all("which animals are preferred", session_id="first")
     assert "truncated" in result
     assert p.recall_status().count == 0
@@ -535,3 +586,84 @@ def test_broken_caller_scope_dependency_hides_indicator(host, monkeypatch):
 
     monkeypatch.setattr(builtins, "__import__", broken)
     assert p.recall_status() is None
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_current_turn_status_matches_delivered_records(host, monkeypatch, enabled):
+    """The indicator counts the records current-turn recall actually returned."""
+    p, manager = host
+    if enabled:
+        p.cfg["search"]["current_turn"] = {
+            "enabled": True,
+            "timeout_seconds": 2.0,
+            "min_score": 0.0,
+        }
+        monkeypatch.setattr(
+            p.store,
+            "search",
+            lambda *args, **kwargs: [
+                SimpleNamespace(payload={"text": "private cats"}, score=0.99),
+                SimpleNamespace(payload={"text": "private dogs"}, score=0.98),
+            ],
+        )
+    else:
+        seed(p, ["private cats", "private dogs"], monkeypatch)
+    result = manager.prefetch_all("which animals are preferred", session_id="first")
+    assert "private cats" in result and "private dogs" in result
+    assert p.recall_status().count == 2
+    assert manager.describe_recall() == "🧠 Qdrant Memory — recalled 2 memories"
+
+
+def test_unknown_host_layout_uses_generic_indicator(host, monkeypatch):
+    """An unrecognized host prefetch layout never publishes a guessed count."""
+    p, manager = host
+    seed(p, ["private cats"], monkeypatch)
+    monkeypatch.setattr(
+        "qdrant_memory.provider.host_limits",
+        lambda provider: (None, None, None, False),
+    )
+    assert "private cats" in manager.prefetch_all("which animals are preferred", session_id="first")
+    assert p.recall_status().count == 0
+    assert manager.describe_recall() == "🧠 Qdrant Memory — recalled relevant memory"
+
+
+def test_already_visible_facts_do_not_overstate_injected_count(host, monkeypatch):
+    """A later turn counts only facts the host still injects after de-duplication."""
+    memory_context = pytest.importorskip("agent.memory_context")
+    drop_visible_recall = getattr(memory_context, "drop_visible_recall", None)
+    build_memory_context_block = getattr(memory_context, "build_memory_context_block", None)
+    if drop_visible_recall is None or build_memory_context_block is None:
+        pytest.skip("This Hermes host does not drop already visible recall facts")
+
+    p, manager = host
+    seed(p, ["private cats", "private dogs"], monkeypatch)
+    first = manager.prefetch_all("which animals are preferred", session_id="first")
+    assert p.recall_status().count == 2
+    history = [
+        {
+            "role": "user",
+            "content": "which animals are preferred",
+            "api_content": "which animals are preferred\n" + build_memory_context_block(first),
+        }
+    ]
+    seed(p, ["private cats"], monkeypatch)
+    second = manager.prefetch_all("which animals are preferred", session_id="first")
+    remaining = drop_visible_recall(second, history)
+    agent = SimpleNamespace(
+        _memory_manager=manager,
+        _emit_status=lambda value: None,
+        context_compressor=None,
+        _current_turn_timestamp=None,
+        api_mode=None,
+    )
+    shown = announce_indicator(agent, manager, second, history)
+    if not remaining:
+        assert shown == []
+    else:
+        visible = remaining.count("\n- ") + (1 if remaining.startswith("- ") else 0)
+        assert shown == [
+            "🧠 Qdrant Memory — recalled 1 memory"
+            if visible == 1
+            else f"🧠 Qdrant Memory — recalled {visible} memories"
+        ]
+        assert p.recall_status().count == visible
