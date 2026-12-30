@@ -179,7 +179,7 @@ def test_macos_matrix_workflows_drop_codex_push_dual_lane():
     prefixes = {
         "standalone.yml": "standalone-${{ github.event_name }}",
         "platform-compat.yml": "platform-compat",
-        "local-embedding.yml": "local-embedding",
+        "local-embedding.yml": "local-embedding-${{ github.event_name }}",
     }
     for workflow_name, prefix in prefixes.items():
         document = parser.load((WORKFLOWS / workflow_name).read_text(encoding="utf-8"))

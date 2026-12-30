@@ -519,11 +519,13 @@ that Linux and Windows cannot.
 - Other changes, including dependency updates and new files, do not start macOS
   on a pull request. The `main` push runs the full local suite on macOS, so a
   regression there appears after the merge. `publish.yml` still requires that
-  exact-commit `Platform compatibility` run before a release.
+  exact-commit `Platform compatibility` run before a release. Several quick
+  merges cancel the older runs, so only the newest commit is sure to get one.
 - `tests/test_ci_platform_scope.py` fails when a Runtime module starts using one
   of these primitives without being listed in the policy.
 - `Standalone compatibility` and `Optional local embedding` start their macOS
-  jobs weekly and on manual dispatch. Before a release that changes the optional
+  jobs weekly and on manual dispatch. A push to `main` does not cancel those
+  runs. Before a release that changes the optional
   CPU dependencies, dispatch `Optional local embedding`: no push checks their
   macOS wheels.
 - Linux and Windows matrices are unconditional and unchanged. macOS jobs are not
