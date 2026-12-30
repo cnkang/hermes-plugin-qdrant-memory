@@ -279,6 +279,69 @@ def test_revoked_owner_prevents_query_egress(memory, monkeypatch):
         memory._native_owner = None
 
 
+@pytest.mark.parametrize("current_turn_enabled", [False, True])
+def test_revoked_owner_prevents_background_and_shared_query_egress(
+    memory, monkeypatch, current_turn_enabled
+):
+    """Do not query storage or shared recall endpoints after the Owner revokes access."""
+    monkeypatch.setenv("HERMES_HOME", str(memory.home))
+    if current_turn_enabled:
+        enable(memory)
+        assert "cats" in memory.prefetch("cats")
+        assert memory.recall_status() is not None
+    else:
+        memory.queue_prefetch("cats")
+        assert memory.wait_idle(5)
+        assert "cats" in memory.prefetch("cats")
+        assert memory.recall_status() is not None
+    native = SimpleNamespace(owner=SimpleNamespace(blocked=False), can_read=lambda scope: False)
+    shared = SimpleNamespace(
+        settings={},
+        search=lambda *args, **kwargs: pytest.fail("revoked recall queried shared endpoint"),
+        render=lambda *args, **kwargs: "",
+        close=lambda: None,
+    )
+    memory._native_owner = native
+    memory._shared_recall = shared
+
+    def unexpected(*args, **kwargs):
+        """Fail if a revoked background prefetch reaches storage or embeddings."""
+        pytest.fail("revoked background prefetch performed a search")
+
+    monkeypatch.setattr(memory.store, "search", unexpected)
+    try:
+        memory.queue_prefetch("cats")
+        assert memory.wait_idle(5)
+        assert memory.prefetch("cats") == ""
+        assert memory.recall_status() is None
+    finally:
+        memory._native_owner = None
+        memory._shared_recall = None
+
+
+def test_mid_search_revocation_prevents_background_cache_write(memory, monkeypatch):
+    """Recheck native read grant outside locks before publishing background recall to _cache."""
+    state = {"allowed": True}
+    native = SimpleNamespace(
+        owner=SimpleNamespace(blocked=False), can_read=lambda scope: state["allowed"]
+    )
+    memory._native_owner = native
+    original = memory.store.search
+
+    def revoke_during_search(*args, **kwargs):
+        hits = original(*args, **kwargs)
+        state["allowed"] = False
+        return hits
+
+    monkeypatch.setattr(memory.store, "search", revoke_during_search)
+    try:
+        memory.queue_prefetch("cats")
+        assert memory.wait_idle(5)
+        assert memory.session_id not in memory._cache
+    finally:
+        memory._native_owner = None
+
+
 def test_concurrent_sessions_keep_their_own_scopes(memory):
     """Serialize bounded searches while isolating two users sharing one Runtime."""
     enable(memory)
