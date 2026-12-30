@@ -287,6 +287,12 @@ class Ledger:
                 ):
                     continue
                 self.db.execute(f"DELETE FROM {table} WHERE collection=?", (self.collection,))
+            self.db.execute(
+                "DELETE FROM ledger_meta WHERE collection=? "
+                "AND (substr(key, 1, 18)='capture_operation:' "
+                "OR substr(key, 1, 17)='legacy_operation:')",
+                (self.collection,),
+            )
             self._resumable_operation_keys = set()
 
     def unattributed_sessions(self):
@@ -979,7 +985,8 @@ class Ledger:
         column = {"events": "event_id", "operations": "idempotency_key"}[table]
         with self.lock, self.db:
             self.db.execute(
-                f"UPDATE {table} SET attempts=attempts+?,last_error=?,status=? WHERE {column}=?",
+                f"UPDATE {table} SET attempts=attempts+?,last_error=?,status=? "
+                f"WHERE {column}=? AND status IN ('PENDING','FAILED')",
                 (
                     int(count_attempt),
                     json.dumps(safe_error(exc)),

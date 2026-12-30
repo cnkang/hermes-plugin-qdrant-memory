@@ -372,15 +372,21 @@ class Runtime:
         )
 
     def _record_group_failures(self, group, exc):
-        """Record one sanitized failure per affected operation and attempt."""
+        """Record one sanitized failure per affected pending operation and attempt."""
         if isinstance(exc, WorkDeferred):
             return
         for row in group:
+            current = self.ledger.row("operations", row["idempotency_key"])
+            if current and current["status"] != "PENDING":
+                continue
             self.ledger.failure("operations", row["idempotency_key"], exc)
 
     def _fail_group_terminally(self, group, exc):
-        """Close every operation in a group that exhausted its retry budget."""
+        """Close pending operations in a group that exhausted its retry budget."""
         for row in group:
+            current = self.ledger.row("operations", row["idempotency_key"])
+            if current and current["status"] != "PENDING":
+                continue
             self.ledger.failure(
                 "operations", row["idempotency_key"], exc, terminal=True, count_attempt=False
             )
@@ -467,8 +473,10 @@ class Runtime:
         return not self.ledger.legacy_explicit_shared_operation(key)
 
     def _unattributed_legacy_delete(self, row):
-        """Hold a legacy deletion of an Owner record when its authority is unknown."""
+        """Hold a deletion when its authorizing event is missing or terminal."""
         key = row["idempotency_key"]
+        if self.ledger.bound_event_id(key) is not None:
+            return True
         if not self.ledger.operation_is_legacy(key):
             return False
         if self.ledger.operation_is_explicit(key) or self.ledger.legacy_explicit_shared_operation(
