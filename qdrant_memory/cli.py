@@ -1138,7 +1138,14 @@ _ERROR_DETAILS = (
         "qdrant-memory delete-all with --confirm to resume it before using "
         "this destination.",
     ),
-    (ScopeDeleteLegacyIntentError, "scope_delete_legacy_intent", _EXCEPTION_TEXT),
+    (
+        ScopeDeleteLegacyIntentError,
+        "scope_delete_legacy_intent",
+        "A pre-versioned scoped-deletion intent is pending; its recorded form cannot "
+        "distinguish a single-agent deletion of agent '*' from an all-agents deletion, "
+        "so automatic recovery is refused. Rerun delete-all with --resolve-legacy to "
+        "resolve it explicitly.",
+    ),
     (
         ScopeDeleteRefusedError,
         "scope_delete_refused",
@@ -1185,44 +1192,120 @@ _ERROR_DETAILS = (
 )
 
 
+def _service_from_traceback(exc):
+    """Identify embedding vs Qdrant using only code-object module names."""
+    traceback = exc.__traceback__
+    service = None
+    while traceback is not None:
+        module = traceback.tb_frame.f_globals.get("__name__", "")
+        if module in {f"{__package__}.embedding", f"{__package__}.local_embedding"}:
+            service = "embedding"
+        elif module == "qdrant_client" or module.startswith("qdrant_client."):
+            service = "qdrant"
+        traceback = traceback.tb_next
+    return service
+
+
+def _http_status(exc):
+    """Extract an integer HTTP status code from known client exceptions."""
+    status = getattr(exc, "status_code", None)
+    if status is None:
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+    return status if isinstance(status, int) and not isinstance(status, bool) else None
+
+
+def _is_tls_error(exc):
+    """Detect SSL/TLS failures without reading exception message text."""
+    import ssl
+
+    seen = set()
+    current = exc
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if isinstance(current, ssl.SSLError):
+            return True
+        current = current.__cause__ or current.__context__
+    return False
+
+
+def _service_error_detail(service, command, exc):
+    """Return a sanitized service-attributed error detail for diagnostic commands."""
+    label = "embedding service" if service == "embedding" else "Qdrant"
+    if retryable(exc):
+        return {
+            "code": f"{service}_unavailable",
+            "service": service,
+            "message": (
+                f"The {label} is unreachable or unavailable. "
+                f"Check that the configured {label} is running and reachable, "
+                f"then rerun {command}."
+            ),
+        }
+    status = _http_status(exc)
+    if status in {401, 403}:
+        return {
+            "code": f"{service}_auth_failed",
+            "service": service,
+            "message": (
+                f"The {label} rejected the request (HTTP {status}). "
+                f"Check the configured credentials and rerun {command}."
+            ),
+        }
+    if status == 404:
+        return {
+            "code": f"{service}_not_found",
+            "service": service,
+            "message": (
+                f"The {label} returned HTTP 404. "
+                f"Check the configured model, collection or endpoint and rerun {command}."
+            ),
+        }
+    if status is not None and 400 <= status < 500:
+        return {
+            "code": f"{service}_request_rejected",
+            "service": service,
+            "message": (
+                f"The {label} rejected the request (HTTP {status}). "
+                f"Check the configured settings and rerun {command}."
+            ),
+        }
+    if _is_tls_error(exc):
+        return {
+            "code": f"{service}_tls_error",
+            "service": service,
+            "message": (
+                f"TLS verification failed while contacting the {label}. "
+                f"Check the endpoint certificate configuration and rerun {command}."
+            ),
+        }
+    if isinstance(exc, ValueError):
+        return {
+            "code": f"{service}_invalid_response",
+            "service": service,
+            "message": (
+                f"The {label} returned an invalid response. "
+                f"Check the configured endpoint and model compatibility, then rerun {command}."
+            ),
+        }
+    return {}
+
+
 def _error_detail(exc, command=None):
     """Return the stable error code and operator message for a known failure."""
     for error_type, code, message in _ERROR_DETAILS:
         if isinstance(exc, error_type):
             text = str(exc) if message is _EXCEPTION_TEXT else message
+            if isinstance(exc, UpgradeRefusedError) and text.startswith(
+                "Payload indexes are still incomplete after creation:"
+            ):
+                text = "Payload indexes are still incomplete after creation."
             return {"code": code, "message": text}
-    if command in {"doctor", "stats", "verify"} and retryable(exc):
-        # Use only code locations to identify the service. Exception messages,
-        # request objects and local variables can contain private data.
-        traceback = exc.__traceback__
-        service = None
-        while traceback is not None:
-            module = traceback.tb_frame.f_globals.get("__name__", "")
-            if module in {f"{__package__}.embedding", f"{__package__}.local_embedding"}:
-                service = "embedding"
-            elif module == "qdrant_client" or module.startswith("qdrant_client."):
-                service = "qdrant"
-            traceback = traceback.tb_next
-        if service == "embedding":
-            return {
-                "code": "embedding_unavailable",
-                "service": "embedding",
-                "message": (
-                    "The embedding service is unreachable or unavailable. "
-                    "Check that the configured embedding service is running and reachable, "
-                    f"then rerun {command}."
-                ),
-            }
-        if service == "qdrant":
-            return {
-                "code": "qdrant_unavailable",
-                "service": "qdrant",
-                "message": (
-                    "Qdrant is unreachable or unavailable. "
-                    "Check that the configured Qdrant service is running and reachable, "
-                    f"then rerun {command}."
-                ),
-            }
+    if command in {"doctor", "stats", "verify"}:
+        # Use only code locations and numeric status codes to identify the service.
+        # Exception messages, request objects and local variables can contain private data.
+        service = _service_from_traceback(exc)
+        if service is not None:
+            return _service_error_detail(service, command, exc)
     return {}
 
 
