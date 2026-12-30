@@ -98,7 +98,7 @@ native acceptance scripts.
 
 `scripts/hermes_native_versions.py` resolves the stable release automatically.
 It accepts only published immutable releases with a stable semantic-version tag,
-rejects versions older than the reviewed floor 1.1.1, and verifies the tag,
+rejects versions older than the reviewed floor 1.1.2, and verifies the tag,
 release metadata and ancestry from the minimum host through upstream `main`.
 Hermes release tags are currently unsigned; this check relies on the official
 repository's immutable GitHub releases and does not claim a cryptographic
@@ -132,6 +132,10 @@ These are custom source installs, not Catalog approvals. If Hermes requires
 interactive trust review, the run shows `BLOCKED` and does not pass this
 qualification. The check does not disable the scanner or use `--force`.
 It is separate from the required security checks and cannot authorize a release.
+A red `latest-main` or `canary` native lane writes the repair note into the step
+summary and emits a warning annotation. The same maintainer repair path applies:
+reproduce the recorded Hermes SHA, then fix plugin compatibility or wait for
+upstream and rerun.
 
 The [historical Hermes 0.21.5 run](https://github.com/cnkang/hermes-plugin-qdrant-memory/actions/runs/49997705623/job/154116204641)
 reported `BLOCKED` for both custom-source install paths. Moving the native
@@ -263,6 +267,16 @@ targeting `main`; their `monitor` steps run only on pushes. The minimum supporte
 v1.0.1 (`1432f26`) and the verified latest stable release are blocking.
 The `main` ref moves, and each run records its checked-out SHA in the run summary.
 The latest-main behavior and host-pin lanes are nonblocking early warnings.
+A red latest-main or canary lane stays visible in the job log, the step summary
+and a `::warning::` annotation. `continue-on-error` keeps that failure from
+failing the workflow run. `scripts/ci_gate.py` still requires `tests` and
+`host-pins` to report success: GitHub maps a failed continue-on-error matrix
+leg to success for `needs`, while a minimum or latest-stable failure,
+cancellation or skip still fails the aggregate job and the gate. A repository
+maintainer owns the repair: inspect the recorded Hermes SHA, reproduce against
+that SHA, then land a plugin compatibility fix or wait for an upstream Hermes
+fix and rerun. The repository does not auto-file issues for a red early-warning
+lane.
 A separately pinned PM prepares dependency
 environments independently of the host revision under test. Each lane runs a
 digest-pinned Qdrant v1.15.5 service and requires REST/gRPC integration,
@@ -297,8 +311,11 @@ The `Required security scan gate` runs even after workflow cancellation.
 It rejects failed, skipped, or cancelled prerequisites.
 It requires successful lint, tests, MCP protocol coverage, Codex Windows security,
 host pin compatibility, dependency lock, workflow security, secret scanning and,
-on pull requests, dependency review. It requires SonarCloud on trusted trees and
-requires the Snyk jobs on `main`.
+on pull requests, dependency review. The `tests` and `host-pins` results are
+aggregate matrix results: a failed latest-main early-warning leg does not fail
+those aggregates, while a minimum or latest-stable failure, cancellation or skip
+does. It requires SonarCloud on trusted trees and requires the Snyk jobs on
+`main`.
 [GitHub permits a merge when a required job skips execution](https://docs.github.com/en/pull-requests/reference/status-checks).
 The gate uses `always()` and reads `toJSON(needs)` through `scripts/ci_gate.py`.
 It accepts a skip only for a named credential-gated job in the one context that
