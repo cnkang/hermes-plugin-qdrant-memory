@@ -94,3 +94,51 @@ def test_manifest_v2_uses_independent_format_and_deterministic_digest():
     assert manifest["fault_model"]["require_target_exercised"] is True
     assert set(manifest["fault_model"]["stages"]) == VALID_STAGES
     assert manifest_sha256(manifest) == manifest_sha256(dict(manifest))
+
+
+def test_startup_probe_is_never_classified_as_capture_embedding():
+    """qdrant_store.initialize dimension probes must not consume capture_embedding faults."""
+    from scripts.natural_eval_stage_faults import classify_embed_stage
+
+    assert (
+        classify_embed_stage(
+            [("qdrant_memory.qdrant_store", "initialize")],
+            texts=["embedding dimension probe"],
+        )
+        == "startup_probe"
+    )
+    assert (
+        classify_embed_stage(
+            [("qdrant_memory.embedding", "embed_documents")],
+            texts=["embedding dimension probe"],
+        )
+        == "startup_probe"
+    )
+    assert (
+        classify_embed_stage(
+            [("qdrant_memory.qdrant_store", "initialize")],
+            texts=["some other text"],
+        )
+        == "startup_probe"
+    )
+    assert (
+        classify_embed_stage(
+            [("qdrant_memory.current_recall", "search")],
+            texts=["What is my favorite color?"],
+        )
+        == "recall_embedding"
+    )
+    assert (
+        classify_embed_stage(
+            [("qdrant_memory.runtime", "_run_recall")],
+            texts=["prefetch"],
+        )
+        == "background_prefetch"
+    )
+    assert (
+        classify_embed_stage(
+            [("qdrant_memory.runtime", "_run_event")],
+            texts=["Atlas uses PostgreSQL."],
+        )
+        == "capture_embedding"
+    )
