@@ -1,5 +1,7 @@
 # Qdrant Memory for Hermes
 
+Runtime 0.9.0 is under qualification. See the [candidate compatibility and rollback notes](docs/releases/0.9.0.md) before testing an upgrade.
+
 **One Memory. Multiple Agents. No Lock-in.**
 
 [![PyPI](https://img.shields.io/pypi/v/hermes-plugin-qdrant-memory)](https://pypi.org/project/hermes-plugin-qdrant-memory/) [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/) [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)

@@ -6,6 +6,8 @@
 
 # Adopt a Qdrant policy with the upgrade commands
 
+Runtime 0.9.0 is under qualification. See the [candidate compatibility and rollback notes](releases/0.9.0.md) before testing an upgrade.
+
 The upgrade commands separate three things that used to be implicit:
 
 - the **target** policy derived from the profile configuration;

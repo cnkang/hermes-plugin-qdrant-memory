@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.9.0 (candidate)
+
+See the [qualification and rollback notes](docs/releases/0.9.0.md).
+
 - Gate native Hermes CI on the minimum supported release v1.0.1 and the latest
   stable release, currently at least v1.1.2. Upstream `main` is a nonblocking
   early warning; a red main lane stays visible and a maintainer repairs it.
