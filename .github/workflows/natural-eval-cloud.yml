@@ -1,0 +1,252 @@
+name: Cloud natural-conversation evaluation
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_openrouter:
+        description: Run OpenRouter free chat + local Ollama qwen3-embedding:0.6b evaluation
+        type: boolean
+        default: true
+      run_qdrant_cloud:
+        description: Run deterministic focused scenarios + NC108 against Qdrant Cloud
+        type: boolean
+        default: true
+      chat_model:
+        description: OpenRouter free chat model slug (must end with :free)
+        type: string
+        default: google/gemma-4-26b-a4b-it:free
+
+permissions:
+  contents: read
+
+concurrency:
+  group: natural-eval-cloud-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  openrouter-natural-eval:
+    name: OpenRouter free natural-conversation evaluation
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'cnkang/hermes-plugin-qdrant-memory' && inputs.run_openrouter == true
+    runs-on: ubuntu-24.04
+    environment: model-quality
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: NousResearch/hermes-agent
+          ref: 4787e4d56fc8d9265d4c7d3c0fe5accee86b4078
+          path: .host
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.11'
+      - name: Validate free chat model slug
+        env:
+          CHAT_MODEL_INPUT: ${{ inputs.chat_model }}
+        run: |
+          python - <<'PY'
+          import os
+          from scripts.run_natural_eval_cloud import validate_free_chat_model
+          validate_free_chat_model(os.environ["CHAT_MODEL_INPUT"])
+          PY
+      - name: Derive Ollama cache keys from frozen profile
+        id: ollama-keys
+        run: |
+          python - <<'PY'
+          import hashlib, json, os
+          profiles = json.load(open("tests/quality/model-profiles.json"))
+          embed_model = "qwen3-embedding:0.6b"
+          embed_digest = profiles["profiles"]["hosted-ollama"]["local_models"][embed_model]
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              print("archive=" + profiles["ollama"]["archive_sha256"], file=out)
+              print("version=" + profiles["ollama"]["version"], file=out)
+              print("model=" + hashlib.sha256(f"{embed_model}:{embed_digest}".encode()).hexdigest(), file=out)
+              print("digest=" + embed_digest, file=out)
+          PY
+      - name: Restore pinned Ollama archive
+        id: ollama-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}/nateval-ollama/ollama.tar.zst
+          key: quality-ollama-archive-${{ runner.os }}-${{ runner.arch }}-${{ steps.ollama-keys.outputs.archive }}
+      - name: Restore qwen3-embedding model cache
+        id: model-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}/nateval-ollama/models
+          key: nateval-embed-${{ runner.os }}-${{ runner.arch }}-${{ steps.ollama-keys.outputs.model }}
+      - name: Install evaluation dependencies
+        env:
+          HERMES_HOME: ${{ runner.temp }}/nateval-or-home
+          HERMES_RUNTIME_DIR: ${{ runner.temp }}/nateval-or-runtime
+        run: |
+          python -m pip install '.[remote]' 'httpx>=0.27,<1' 'portalocker>=2.7,<4'
+      - name: Start isolated Ollama embedding server
+        env:
+          OLLAMA_VERSION: ${{ steps.ollama-keys.outputs.version }}
+          OLLAMA_ARCHIVE_SHA: ${{ steps.ollama-keys.outputs.archive }}
+          OLLAMA_EMBED_DIGEST: ${{ steps.ollama-keys.outputs.digest }}
+        run: |
+          set -euo pipefail
+          ollama_root="$RUNNER_TEMP/nateval-ollama"
+          mkdir -p "$ollama_root/models"
+          if [ ! -f "$ollama_root/ollama.tar.zst" ]; then
+            curl --fail --location --retry 3 --output "$ollama_root/ollama.tar.zst" \
+              "https://github.com/ollama/ollama/releases/download/v${OLLAMA_VERSION}/ollama-linux-amd64.tar.zst"
+          fi
+          python - "$ollama_root/ollama.tar.zst" "$OLLAMA_ARCHIVE_SHA" <<'PY'
+          import hashlib, sys
+          with open(sys.argv[1], "rb") as fh:
+              actual = hashlib.file_digest(fh, "sha256").hexdigest()
+          if actual != sys.argv[2]:
+              raise SystemExit("Ollama archive checksum mismatch")
+          PY
+          tar --zstd -xf "$ollama_root/ollama.tar.zst" -C "$ollama_root"
+          export OLLAMA_HOST=127.0.0.1:19134
+          export OLLAMA_MODELS="$ollama_root/models"
+          export OLLAMA_NUM_PARALLEL=1
+          export OLLAMA_MAX_LOADED_MODELS=1
+          "$ollama_root/bin/ollama" serve > "$ollama_root/server.log" 2>&1 &
+          echo "$!" > "$ollama_root/pid"
+          python - "$ollama_root/bin/ollama" "$OLLAMA_EMBED_DIGEST" <<'PY'
+          import json, subprocess, sys, time, urllib.request
+          url = "http://127.0.0.1:19134"
+          opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+          deadline = time.monotonic() + 60
+          while True:
+              try:
+                  with opener.open(url + "/api/version", timeout=5) as resp:
+                      if resp.status == 200:
+                          break
+              except Exception:
+                  if time.monotonic() >= deadline:
+                      raise SystemExit("Private Ollama did not start")
+                  time.sleep(1)
+          subprocess.run([sys.argv[1], "pull", "qwen3-embedding:0.6b"], check=True)
+          with opener.open(url + "/api/tags", timeout=10) as resp:
+              tags = json.loads(resp.read(1024 * 1024))
+          match = [m for m in tags.get("models", []) if m.get("name") == "qwen3-embedding:0.6b"]
+          if not match or not str(match[0].get("digest", "")).startswith(sys.argv[2][:12]):
+              raise SystemExit("Unexpected qwen3-embedding:0.6b digest")
+          req = urllib.request.Request(
+              url + "/api/embed",
+              data=json.dumps({"model": "qwen3-embedding:0.6b", "input": "warmup"}).encode(),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          with opener.open(req, timeout=180) as resp:
+              assert resp.status == 200
+          PY
+      - name: Save verified Ollama archive
+        if: steps.ollama-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}/nateval-ollama/ollama.tar.zst
+          key: ${{ steps.ollama-cache.outputs.cache-primary-key }}
+      - name: Save verified embedding model cache
+        if: steps.model-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}/nateval-ollama/models
+          key: ${{ steps.model-cache.outputs.cache-primary-key }}
+      - name: Run OpenRouter free natural-conversation evaluation
+        env:
+          PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/.host
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          CHAT_MODEL_INPUT: ${{ inputs.chat_model }}
+          EVAL_RUN_ID: ${{ github.run_id }}_${{ github.run_attempt }}
+          EVAL_OUTPUT: ${{ runner.temp }}/natural-eval-openrouter
+        run: |
+          python scripts/run_natural_eval_cloud.py openrouter \
+            --host "$GITHUB_WORKSPACE/.host" \
+            --output "$EVAL_OUTPUT" \
+            --run-id "$EVAL_RUN_ID" \
+            --chat-model "$CHAT_MODEL_INPUT" \
+            --ollama-url http://127.0.0.1:19134
+      - name: Stop isolated Ollama server
+        if: always()
+        run: |
+          python - <<'PY'
+          import os, signal
+          from pathlib import Path
+          pid_file = Path(os.environ["RUNNER_TEMP"]) / "nateval-ollama/pid"
+          if pid_file.is_file():
+              try:
+                  os.kill(int(pid_file.read_text(encoding="utf-8").strip()), signal.SIGTERM)
+              except (ProcessLookupError, ValueError):
+                  pass
+          PY
+      - name: Upload OpenRouter natural-eval summary
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: natural-eval-openrouter
+          path: |
+            ${{ runner.temp }}/natural-eval-openrouter/summary.json
+            ${{ runner.temp }}/natural-eval-openrouter/summary.sha256
+          if-no-files-found: warn
+      - name: Remove temporary evaluation files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/nateval-or-home" "$RUNNER_TEMP/nateval-or-runtime" "$RUNNER_TEMP/nateval-ollama/server.log"
+
+  qdrant-cloud-natural-eval:
+    name: Qdrant Cloud natural-conversation evaluation
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'cnkang/hermes-plugin-qdrant-memory' && inputs.run_qdrant_cloud == true
+    runs-on: ubuntu-24.04
+    environment: qdrant-cloud
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: NousResearch/hermes-agent
+          ref: 4787e4d56fc8d9265d4c7d3c0fe5accee86b4078
+          path: .host
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.11'
+      - name: Install evaluation dependencies
+        run: |
+          python -m pip install '.[remote]' 'httpx>=0.27,<1' 'portalocker>=2.7,<4'
+      - name: Run focused fixture + NC108 against Qdrant Cloud
+        env:
+          PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/.host
+          QDRANT_CLOUD_URL: ${{ secrets.QDRANT_CLOUD_URL }}
+          QDRANT_CLOUD_API_KEY: ${{ secrets.QDRANT_CLOUD_API_KEY }}
+          EVAL_PREFIX: qm_nateval_${{ github.run_id }}_${{ github.run_attempt }}_
+          EVAL_RUN_ID: ${{ github.run_id }}_${{ github.run_attempt }}
+          EVAL_OUTPUT: ${{ runner.temp }}/natural-eval-qdrant-cloud
+        run: |
+          python scripts/run_natural_eval_cloud.py qdrant-cloud \
+            --host "$GITHUB_WORKSPACE/.host" \
+            --output "$EVAL_OUTPUT" \
+            --run-id "$EVAL_RUN_ID" \
+            --prefix "$EVAL_PREFIX"
+      - name: Safety cleanup for prefixed Qdrant Cloud collections
+        if: always()
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          QDRANT_CLOUD_URL: ${{ secrets.QDRANT_CLOUD_URL }}
+          QDRANT_CLOUD_API_KEY: ${{ secrets.QDRANT_CLOUD_API_KEY }}
+          EVAL_PREFIX: qm_nateval_${{ github.run_id }}_${{ github.run_attempt }}_
+        run: |
+          python scripts/run_natural_eval_cloud.py cleanup --prefix "$EVAL_PREFIX"
+      - name: Upload Qdrant Cloud natural-eval summary
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: natural-eval-qdrant-cloud
+          path: |
+            ${{ runner.temp }}/natural-eval-qdrant-cloud/summary.json
+            ${{ runner.temp }}/natural-eval-qdrant-cloud/summary.sha256
+            ${{ runner.temp }}/natural-eval-qdrant-cloud/cleanup_report.json
+          if-no-files-found: warn
+      - name: Remove temporary evaluation files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/nateval-qc-config"
