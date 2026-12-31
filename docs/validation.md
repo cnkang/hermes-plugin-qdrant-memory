@@ -47,11 +47,17 @@ it does not mean the version is still unpublished.
 ## Unreleased development `main` evaluations
 
 - [Phase 7 validation summary](validation/phase7-validation-summary.md):
-  frozen baseline `0c4571e` (current post-SonarCloud `main`: `7d56992`),
-  separating deterministic fixture vs real Ollama (`qwen3-embedding:4b` dim=2560
-  + `qwen3:4b-instruct`), embedded vs Docker Qdrant `v1.20.1`, v1 vs v2 scoring,
-  `F-combined` regressions (`NC035/036/037/038/040`), NC108 shim root cause, and
-  `BLOCKED` cloud lanes.
+  frozen baseline `0c4571e` (initial post-SonarCloud `main`: `7d56992`; latest
+  evaluated unreleased `main`: `8be54da`), separating deterministic fixture vs
+  real Ollama (`qwen3-embedding:4b` dim=2560 + `qwen3:4b-instruct`), embedded vs
+  Docker Qdrant `v1.20.1`, v1 vs v2 scoring, and post-baseline updates: PR `#267`
+  (`f85a5a7`) fixed all 5 `F-combined` regressions (`NC035/036/037/038/040`) and
+  isolated `NC108` `startup_probe`; PRs `#268` (`441b220`) and `#270` (`8be54da`)
+  cleared live SonarCloud `OPEN` + `CONFIRMED` (`159 → 0`) and Snyk Code
+  (`0 HIGH`); GitHub Actions `cloud-smoke.yml`, `owner-model-quality.yml`, and
+  `natural-eval-cloud.yml` (Qdrant Cloud `57/57`) passed, while the OpenRouter
+  31B natural-conversation job timed out on `C-default-NC036` and
+  `deepseek-v4.1-flash:cloud` remains unverified.
 - [Phase 4 recall root-cause analysis](validation/phase4-recall-root-cause-analysis.md):
   plugin-side A/B/C=0 revocation guarantee vs Hermes host D/E boundary, plus
   the verified upstream Hermes PR `#155772` comparison (`NC094`/`NC095a`/`NC095b`)

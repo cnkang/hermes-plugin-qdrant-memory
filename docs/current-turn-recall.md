@@ -47,5 +47,9 @@ the option or set `enabled` to `false` to restore the default behavior.
 
 See the [frozen experiment](validation/current-turn-v1/README.md) and the
 [Phase 7 validation summary](validation/phase7-validation-summary.md) for
-results, `F-combined` regressions (`NC035/036/037/038/040`), and limitations.
-This feature remains **experimental and default-OFF**.
+results and limitations. The 5 `F-combined` regressions (`NC035/036/037/038/040`)
+observed on frozen `0c4571e` were fixed in `f85a5a7` (PR `#267`) and matched
+`D-current-turn` on both the 110-scenario fixture re-evaluation and the Qdrant
+Cloud natural-conversation run (`53031003822`). This feature remains
+**experimental and default-OFF** (published Runtime is `0.8.1`; no `0.9.0`
+release has been published).
