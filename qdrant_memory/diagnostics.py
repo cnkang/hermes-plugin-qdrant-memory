@@ -96,6 +96,60 @@ def _yaml(path):
     return value
 
 
+def _resolve_backend_unavailable():
+    """Return a 1-tuple of ConfigBackendUnavailable when the host defines it."""
+    exc_type = getattr(
+        sys.modules.get("hermes_cli.config_backend"), "ConfigBackendUnavailable", None
+    )
+    if isinstance(exc_type, type) and issubclass(exc_type, BaseException):
+        return (exc_type,)
+    return ()
+
+
+def _read_user_memory_config(home, ignored):
+    """Read the user's profile config YAML, returning None when unreadable via symlink."""
+    if ignored:
+        return {}
+    path = home / _CONFIG_FILENAME
+    try:
+        # Hermes supports linking its own configuration to a dotfiles repository.
+        if path.is_symlink():
+            path = path.resolve(strict=True)
+        return _yaml(path)
+    except FileNotFoundError:
+        if (home / _CONFIG_FILENAME).is_symlink():
+            return None
+        return {}
+
+
+def _read_managed_memory_config():
+    """Load managed Hermes scope configuration without logging private contents."""
+    from hermes_cli.managed_scope import get_managed_dir, load_managed_config
+
+    if "strict" in inspect.signature(load_managed_config).parameters:
+        # Strict loading raises instead of logging parser errors that contain config text.
+        return load_managed_config(strict=True)
+    # Historical loaders log parser errors, so parse their managed file directly.
+    managed_dir = get_managed_dir()
+    if managed_dir is None:
+        return {}
+    managed_path = Path(managed_dir) / _CONFIG_FILENAME
+    if managed_path.exists():
+        return _yaml(managed_path.resolve(strict=True))
+    return {}
+
+
+def _classify_provider(provider, is_core_memory_provider):
+    """Classify the resolved Hermes memory provider value."""
+    if isinstance(provider, str) and "${" in provider:
+        return "unknown"
+    if provider == "qdrant-memory":
+        return "selected"
+    if provider is None or (isinstance(provider, str) and is_core_memory_provider(provider)):
+        return "builtin_only"
+    return "other_provider"
+
+
 def _selection(home, standalone):
     """Determine whether the selected Hermes profile enables this provider."""
     if standalone:
@@ -117,54 +171,22 @@ def _selection(home, standalone):
             ignored = os.environ.get("HERMES_IGNORE_USER_CONFIG") == "1"
         else:
             # An unavailable Hermes configuration backend raises a SystemExit subclass.
-            exc_type = getattr(
-                sys.modules.get("hermes_cli.config_backend"), "ConfigBackendUnavailable", None
-            )
-            if isinstance(exc_type, type) and issubclass(exc_type, BaseException):
-                backend_unavailable = (exc_type,)
+            backend_unavailable = _resolve_backend_unavailable()
             if not isinstance(get_config_backend(), FileBackend):
                 return "unknown"
             ignored = user_config_ignored()
-        path = home / _CONFIG_FILENAME
-        if ignored:
-            config = {}
-        else:
-            try:
-                # Hermes supports linking its own configuration to a dotfiles repository.
-                if path.is_symlink():
-                    path = path.resolve(strict=True)
-                config = _yaml(path)
-            except FileNotFoundError:
-                if (home / _CONFIG_FILENAME).is_symlink():
-                    return "unknown"
-                config = {}
+        config = _read_user_memory_config(home, ignored)
+        if config is None:
+            return "unknown"
         memory = config.get("memory") or {}
         if not isinstance(memory, dict):
             return "unknown"
         provider = memory.get("provider")
-        from hermes_cli.managed_scope import get_managed_dir, load_managed_config
-
-        if "strict" in inspect.signature(load_managed_config).parameters:
-            # Strict loading raises instead of logging parser errors that contain config text.
-            managed = load_managed_config(strict=True)
-        else:
-            # Historical loaders log parser errors, so parse their managed file directly.
-            managed_dir = get_managed_dir()
-            managed = {}
-            if managed_dir is not None:
-                managed_path = Path(managed_dir) / _CONFIG_FILENAME
-                if managed_path.exists():
-                    managed = _yaml(managed_path.resolve(strict=True))
+        managed = _read_managed_memory_config()
         managed_memory = managed.get("memory") if isinstance(managed, dict) else None
         if isinstance(managed_memory, dict) and "provider" in managed_memory:
             provider = managed_memory["provider"]
-        if isinstance(provider, str) and "${" in provider:
-            return "unknown"
-        if provider == "qdrant-memory":
-            return "selected"
-        if provider is None or (isinstance(provider, str) and is_core_memory_provider(provider)):
-            return "builtin_only"
-        return "other_provider"
+        return _classify_provider(provider, is_core_memory_provider)
     except backend_unavailable:
         return "unknown"
     except Exception:
@@ -232,19 +254,17 @@ def _error_type(value):
     return "unknown"
 
 
-def _ledger_report(db, namespace):
-    """Aggregate destination-specific metadata without reading memory payloads."""
-    result = {"state": "available"}
-    count_queries = {
-        "events": "SELECT status,COUNT(*) FROM events WHERE collection=? GROUP BY status",
-        "operations": "SELECT status,COUNT(*) FROM operations WHERE collection=? GROUP BY status",
-    }
-    for table, query in count_queries.items():
-        counts = {}
-        for status, count in db.execute(query, (namespace,)):
-            key = status if status in _STATES else "OTHER"
-            counts[key] = counts.get(key, 0) + count
-        result[table] = counts
+def _count_table_states(db, query, namespace):
+    """Aggregate row counts per known status for one ledger table."""
+    counts = {}
+    for status, count in db.execute(query, (namespace,)):
+        key = status if status in _STATES else "OTHER"
+        counts[key] = counts.get(key, 0) + count
+    return counts
+
+
+def _latest_committed_write(db, namespace):
+    """Return the latest committed operation timestamp in ISO format, if any."""
     latest = None
     for (value,) in db.execute(
         "SELECT committed_at FROM operations WHERE collection=? AND status='COMMITTED' "
@@ -254,65 +274,88 @@ def _ledger_report(db, namespace):
         normalized = _timestamp(value)
         if latest is None or normalized > latest:
             latest = normalized
-    result["last_committed_write"] = latest.isoformat() if latest is not None else None
-    result["retrying"] = db.execute(
-        """SELECT
-           (SELECT COUNT(*) FROM events WHERE collection=? AND status='PENDING'
-                AND last_error IS NOT NULL)
-         + (SELECT COUNT(*) FROM operations WHERE collection=? AND status='PENDING'
-                AND last_error IS NOT NULL)""",
-        (namespace, namespace),
-    ).fetchone()[0]
-    failures = set()
-    for (value,) in db.execute(
-        """SELECT last_error FROM events WHERE collection=?
-                AND status IN ('PENDING','FAILED','QUARANTINED') AND last_error IS NOT NULL
-           UNION
-           SELECT last_error FROM operations WHERE collection=?
-                AND status IN ('PENDING','FAILED','QUARANTINED') AND last_error IS NOT NULL""",
-        (namespace, namespace),
-    ):
-        failures.add(_error_type(value))
-    result["outstanding_error_types"] = sorted(failures)
-    tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    recovery = []
-    for table, name, query in (
-        (
-            "qdrant_reset_intents",
-            "reset",
-            "SELECT 1 FROM qdrant_reset_intents WHERE collection=? LIMIT 1",
-        ),
-        (
-            "qdrant_scope_deletes",
-            "scoped_deletion",
-            "SELECT 1 FROM qdrant_scope_deletes WHERE collection=? LIMIT 1",
-        ),
-    ):
-        if table in tables and db.execute(query, (namespace,)).fetchone():
-            recovery.append(name)
-    result["pending_recovery"] = recovery
-    from .shared_state import pending_shared
+    return latest.isoformat() if latest is not None else None
 
-    result["pending_shared"] = pending_shared(db, namespace)
+
+def _other_destinations_exist(db, namespace, tables):
+    """Report whether this ledger holds records for any other destination namespace."""
     other_queries = [
         "SELECT 1 FROM events WHERE collection<>? LIMIT 1",
         "SELECT 1 FROM operations WHERE collection<>? LIMIT 1",
     ]
-    if "shared_requests_v1" in tables:
-        other_queries.append(
-            "SELECT 1 FROM shared_requests_v1 WHERE collection<>? AND done=0 LIMIT 1"
-        )
-    if "owner_events_v1" in tables:
-        other_queries.append(
-            "SELECT 1 FROM owner_events_v1 WHERE collection<>? AND event_json!='{}' LIMIT 1"
-        )
-    if "qdrant_reset_intents" in tables:
-        other_queries.append("SELECT 1 FROM qdrant_reset_intents WHERE collection<>? LIMIT 1")
-    if "qdrant_scope_deletes" in tables:
-        other_queries.append("SELECT 1 FROM qdrant_scope_deletes WHERE collection<>? LIMIT 1")
-    result["other_destinations_recorded"] = any(
-        db.execute(query, (namespace,)).fetchone() for query in other_queries
+    optional = (
+        (
+            "shared_requests_v1",
+            "SELECT 1 FROM shared_requests_v1 WHERE collection<>? AND done=0 LIMIT 1",
+        ),
+        (
+            "owner_events_v1",
+            "SELECT 1 FROM owner_events_v1 WHERE collection<>? AND event_json!='{}' LIMIT 1",
+        ),
+        ("qdrant_reset_intents", "SELECT 1 FROM qdrant_reset_intents WHERE collection<>? LIMIT 1"),
+        ("qdrant_scope_deletes", "SELECT 1 FROM qdrant_scope_deletes WHERE collection<>? LIMIT 1"),
     )
+    for table, query in optional:
+        if table in tables:
+            other_queries.append(query)
+    return any(db.execute(query, (namespace,)).fetchone() for query in other_queries)
+
+
+def _ledger_report(db, namespace):
+    """Aggregate destination-specific metadata without reading memory payloads."""
+    result = {
+        "state": "available",
+        "events": _count_table_states(
+            db, "SELECT status,COUNT(*) FROM events WHERE collection=? GROUP BY status", namespace
+        ),
+        "operations": _count_table_states(
+            db,
+            "SELECT status,COUNT(*) FROM operations WHERE collection=? GROUP BY status",
+            namespace,
+        ),
+        "last_committed_write": _latest_committed_write(db, namespace),
+        "retrying": db.execute(
+            """SELECT
+               (SELECT COUNT(*) FROM events WHERE collection=? AND status='PENDING'
+                    AND last_error IS NOT NULL)
+             + (SELECT COUNT(*) FROM operations WHERE collection=? AND status='PENDING'
+                    AND last_error IS NOT NULL)""",
+            (namespace, namespace),
+        ).fetchone()[0],
+    }
+    failures = {
+        _error_type(value)
+        for (value,) in db.execute(
+            """SELECT last_error FROM events WHERE collection=?
+                    AND status IN ('PENDING','FAILED','QUARANTINED') AND last_error IS NOT NULL
+               UNION
+               SELECT last_error FROM operations WHERE collection=?
+                    AND status IN ('PENDING','FAILED','QUARANTINED') AND last_error IS NOT NULL""",
+            (namespace, namespace),
+        )
+    }
+    result["outstanding_error_types"] = sorted(failures)
+    tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    result["pending_recovery"] = [
+        name
+        for table, name, query in (
+            (
+                "qdrant_reset_intents",
+                "reset",
+                "SELECT 1 FROM qdrant_reset_intents WHERE collection=? LIMIT 1",
+            ),
+            (
+                "qdrant_scope_deletes",
+                "scoped_deletion",
+                "SELECT 1 FROM qdrant_scope_deletes WHERE collection=? LIMIT 1",
+            ),
+        )
+        if table in tables and db.execute(query, (namespace,)).fetchone()
+    ]
+    from .shared_state import pending_shared
+
+    result["pending_shared"] = pending_shared(db, namespace)
+    result["other_destinations_recorded"] = _other_destinations_exist(db, namespace, tables)
     return result
 
 
@@ -347,6 +390,74 @@ def _add(findings, code, message):
     findings.append({"code": code, "message": message})
 
 
+def _record_selection_finding(findings, selection):
+    """Add a provider-selection finding when Qdrant Memory is inactive or unknown."""
+    if selection in {"builtin_only", "other_provider"}:
+        _add(
+            findings,
+            "provider_not_selected",
+            "This profile does not select Qdrant Memory. Check hermes memory status; "
+            "switch providers only if you intend to change the active memory provider.",
+        )
+    elif selection == "unknown":
+        _add(
+            findings,
+            "provider_selection_unknown",
+            "Could not determine the selected provider. Run hermes memory status.",
+        )
+
+
+def _populate_local_details(home, cfg, details, findings):
+    """Inspect local collection metadata and read-only ledger state."""
+    from copy import deepcopy
+
+    cfg = deepcopy(cfg)
+    q = cfg["qdrant"]
+    emb = embedding_config(cfg)
+    details["configuration"] = {
+        "storage_mode": q["mode"],
+        "collection": _label(q["collection"]),
+        "extraction_mode": cfg["llm"]["mode"],
+        "embedding_provider": emb["provider"],
+        "embedding_model": _label(emb["model"]),
+        "embedding_dimensions": emb["dimensions"],
+    }
+    storage = Path(q.get("path") or "qdrant-memory/qdrant").expanduser()
+    q["path"] = str((storage if storage.is_absolute() else home / storage).resolve())
+    details["collection"] = _embedded_collection(cfg)
+    if q["mode"] != "embedded" and not q.get("url"):
+        details["ledger"] = {"state": "destination_unresolved"}
+        _add(
+            findings,
+            "destination_unresolved",
+            "The remote endpoint comes from a secret reference or the server default. "
+            "This offline check did not resolve it; use doctor to check the destination.",
+        )
+        return
+    namespace = ledger_namespace(cfg)
+    try:
+        with _ledger(home) as db:
+            details["ledger"] = (
+                {"state": "missing"} if db is None else _ledger_report(db, namespace)
+            )
+    except _ERRORS:
+        details["ledger"] = {"state": "unavailable"}
+
+
+def _apply_detailed_status(result, findings):
+    """Update top-level status and next step from collected diagnostic findings."""
+    blocking = {"recovery_required", "collection_incompatible", "ledger_unavailable"}
+    if any(f["code"] in blocking for f in findings):
+        result.update(ok=False, status="blocked")
+    elif (
+        any(f["code"] != "other_destinations" for f in findings)
+        and result["status"] == "configured"
+    ):
+        result["status"] = "degraded"
+    if findings:
+        result["next_step"] = findings[0]["message"]
+
+
 def detailed_report(home, *, config_loader=None):
     """Extend offline health with local configuration, queue and recovery evidence."""
     home = Path(home)
@@ -364,22 +475,7 @@ def detailed_report(home, *, config_loader=None):
         "findings": findings,
     }
     result["details"] = details
-
-    selection = details["provider_selection"]
-    if selection in {"builtin_only", "other_provider"}:
-        _add(
-            findings,
-            "provider_not_selected",
-            "This profile does not select Qdrant Memory. Check hermes memory status; "
-            "switch providers only if you intend to change the active memory provider.",
-        )
-    elif selection == "unknown":
-        _add(
-            findings,
-            "provider_selection_unknown",
-            "Could not determine the selected provider. Run hermes memory status.",
-        )
-
+    _record_selection_finding(findings, details["provider_selection"])
     if not result["ok"]:
         _add(findings, "settings_invalid", result["next_step"])
         return result
@@ -394,38 +490,7 @@ def detailed_report(home, *, config_loader=None):
         return result
 
     try:
-        from copy import deepcopy
-
-        cfg = deepcopy(cfg)
-        q = cfg["qdrant"]
-        emb = embedding_config(cfg)
-        details["configuration"] = {
-            "storage_mode": q["mode"],
-            "collection": _label(q["collection"]),
-            "extraction_mode": cfg["llm"]["mode"],
-            "embedding_provider": emb["provider"],
-            "embedding_model": _label(emb["model"]),
-            "embedding_dimensions": emb["dimensions"],
-        }
-        storage = Path(q.get("path") or "qdrant-memory/qdrant").expanduser()
-        q["path"] = str((storage if storage.is_absolute() else home / storage).resolve())
-        details["collection"] = _embedded_collection(cfg)
-        if q["mode"] != "embedded" and not q.get("url"):
-            details["ledger"] = {"state": "destination_unresolved"}
-            _add(
-                findings,
-                "destination_unresolved",
-                "The remote endpoint comes from a secret reference or the server default. "
-                "This offline check did not resolve it; use doctor to check the destination.",
-            )
-        else:
-            namespace = ledger_namespace(cfg)
-            try:
-                with _ledger(home) as db:
-                    ledger = {"state": "missing"} if db is None else _ledger_report(db, namespace)
-                details["ledger"] = ledger
-            except _ERRORS:
-                details["ledger"] = {"state": "unavailable"}
+        _populate_local_details(home, cfg, details, findings)
     except _ERRORS:
         _add(
             findings,
@@ -434,16 +499,7 @@ def detailed_report(home, *, config_loader=None):
         )
 
     _explain(details)
-    blocking = {"recovery_required", "collection_incompatible", "ledger_unavailable"}
-    if any(f["code"] in blocking for f in findings):
-        result.update(ok=False, status="blocked")
-    elif (
-        any(f["code"] != "other_destinations" for f in findings)
-        and result["status"] == "configured"
-    ):
-        result["status"] = "degraded"
-    if findings:
-        result["next_step"] = findings[0]["message"]
+    _apply_detailed_status(result, findings)
     return result
 
 

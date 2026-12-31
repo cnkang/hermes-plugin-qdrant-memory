@@ -30,38 +30,52 @@ def _instant(value):
     return datetime.fromisoformat(timestamp(value).replace("Z", "+00:00"))
 
 
+def _validate_confidence(value):
+    """Validate an optional finite confidence score in [0, 1]."""
+    try:
+        valid = (
+            isinstance(value, (int, float))
+            and not isinstance(value, bool)
+            and math.isfinite(value)
+            and 0 <= value <= 1
+        )
+    except OverflowError:
+        valid = False
+    if not valid:
+        raise ValueError("confidence must be between zero and one")
+
+
+def _validate_nonempty_field(result, key):
+    """Ensure an optional string metadata field is nonempty when provided."""
+    value = result.get(key)
+    if value is not None and (not isinstance(value, str) or not value.strip()):
+        raise ValueError(f"{key} must be a nonempty string")
+
+
 def validate_metadata(metadata):
     """Validate recognized optional annotations and preserve all other metadata."""
     if not isinstance(metadata, dict):
         raise ValueError("metadata must be an object")
     result = deepcopy(metadata)
     for key in ("valid_from", "valid_until", "last_confirmed_at"):
-        if key in result and result[key] is not None:
+        if result.get(key) is not None:
             _instant(result[key])
             result[key] = timestamp(result[key])
-    if result.get("valid_from") is not None and result.get("valid_until") is not None:
-        if _instant(result["valid_from"]) >= _instant(result["valid_until"]):
-            raise ValueError("valid_until must be later than valid_from")
-    if "confidence" in result and result["confidence"] is not None:
-        value = result["confidence"]
-        try:
-            valid = (
-                isinstance(value, (int, float))
-                and not isinstance(value, bool)
-                and math.isfinite(value)
-                and 0 <= value <= 1
-            )
-        except OverflowError:
-            valid = False
-        if not valid:
-            raise ValueError("confidence must be between zero and one")
+    if (
+        result.get("valid_from") is not None
+        and result.get("valid_until") is not None
+        and _instant(result["valid_from"]) >= _instant(result["valid_until"])
+    ):
+        raise ValueError("valid_until must be later than valid_from")
+    if result.get("confidence") is not None:
+        _validate_confidence(result["confidence"])
     for key in ("project", "supersedes"):
-        if key in result and result[key] is not None:
-            if not isinstance(result[key], str) or not result[key].strip():
-                raise ValueError(f"{key} must be a nonempty string")
-    if "source_type" in result and result["source_type"] is not None:
-        if not isinstance(result["source_type"], str) or result["source_type"] not in SOURCE_TYPES:
-            raise ValueError("Invalid source_type")
+        _validate_nonempty_field(result, key)
+    source_type = result.get("source_type")
+    if source_type is not None and (
+        not isinstance(source_type, str) or source_type not in SOURCE_TYPES
+    ):
+        raise ValueError("Invalid source_type")
     return result
 
 

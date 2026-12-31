@@ -107,6 +107,67 @@ def host_still_waiting(manager) -> bool:
         return True
 
 
+def _match_prefetch_run_frame(frame):
+    """Return whether a frame matches a supported prefetch runner, or None."""
+    code = frame.f_code
+    if code.co_name != "_run":
+        return None
+    module = frame.f_globals.get("__name__")
+    for mod, qual, is_prefetch_obj in _PREFETCH_RUN_SITES:
+        if code.co_qualname == qual and module == mod:
+            return is_prefetch_obj
+    return None
+
+
+def _prefetch_deadline(target, local, matched):
+    """Read the host prefetch deadline or compute one from its timeout."""
+    gate = getattr(target, "gate", None) if matched else getattr(target, "_PREFETCH_GATE", None)
+    calls = getattr(gate, "calls", {})
+    entry = calls.get(local.get("key"), {}).get(local.get("thread"))
+    if isinstance(entry, tuple) and len(entry) == 2:
+        return entry[1]
+    timeout = (
+        getattr(target, "timeout", None)
+        if matched
+        else getattr(target, "_external_prefetch_timeout", None)
+    )
+    if isinstance(timeout, (int, float)):
+        # Historical hosts expose only the timeout duration.
+        # The manager's join started before this call, so the
+        # finish path also checks whether that wait is still open.
+        return time.monotonic() + timeout
+    return None
+
+
+def _prefetch_spill_limit(target, matched):
+    """Read the active spill character limit configured on a prefetch host."""
+    spill = (
+        getattr(target, "spill_config", None)
+        if matched
+        else getattr(target, "_external_prefetch_spill_config", None)
+    )
+    if isinstance(spill, dict) and spill.get("enabled", True):
+        value = spill.get("max_chars")
+        if isinstance(value, int) and value > 0:
+            return value
+    return None
+
+
+def _extract_host_limits(provider, frame, matched):
+    """Copy deadline, spill limit, and wait target from a matched runner frame."""
+    local = frame.f_locals
+    target = local.get("self")
+    if target is None and local.get("provider") is provider:
+        target = _historical_manager(provider)
+    if local.get("provider") is not provider or target is None:
+        return None, None, None
+    return (
+        _prefetch_deadline(target, local, matched),
+        _prefetch_spill_limit(target, matched),
+        target,
+    )
+
+
 def host_limits(provider) -> tuple[float | None, int | None, Any]:
     """Read the calling Hermes prefetch deadline, spill limit, and wait target.
 
@@ -120,55 +181,9 @@ def host_limits(provider) -> tuple[float | None, int | None, Any]:
         for _ in range(6):
             if frame is None:
                 break
-            code = frame.f_code
-            module = frame.f_globals.get("__name__")
-            matched = next(
-                (
-                    is_prefetch_obj
-                    for mod, qual, is_prefetch_obj in _PREFETCH_RUN_SITES
-                    if code.co_name == "_run" and code.co_qualname == qual and module == mod
-                ),
-                None,
-            )
+            matched = _match_prefetch_run_frame(frame)
             if matched is not None:
-                local = frame.f_locals
-                target = local.get("self")
-                if target is None and local.get("provider") is provider:
-                    target = _historical_manager(provider)
-                if local.get("provider") is not provider or target is None:
-                    return None, None, None
-                deadline = None
-                gate = (
-                    getattr(target, "gate", None)
-                    if matched
-                    else getattr(target, "_PREFETCH_GATE", None)
-                )
-                calls = getattr(gate, "calls", {})
-                entry = calls.get(local.get("key"), {}).get(local.get("thread"))
-                if isinstance(entry, tuple) and len(entry) == 2:
-                    deadline = entry[1]
-                else:
-                    timeout = (
-                        getattr(target, "timeout", None)
-                        if matched
-                        else getattr(target, "_external_prefetch_timeout", None)
-                    )
-                    if isinstance(timeout, (int, float)):
-                        # Historical hosts expose only the timeout duration.
-                        # The manager's join started before this call, so the
-                        # finish path also checks whether that wait is still open.
-                        deadline = time.monotonic() + timeout
-                spill = (
-                    getattr(target, "spill_config", None)
-                    if matched
-                    else getattr(target, "_external_prefetch_spill_config", None)
-                )
-                limit = None
-                if isinstance(spill, dict) and spill.get("enabled", True):
-                    value = spill.get("max_chars")
-                    if isinstance(value, int) and value > 0:
-                        limit = value
-                return deadline, limit, target
+                return _extract_host_limits(provider, frame, matched)
             frame = frame.f_back
         return None, None, None
     except Exception:

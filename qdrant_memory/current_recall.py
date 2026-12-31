@@ -109,77 +109,76 @@ class SearchAttempt:
         self.result = ("", "")
 
 
-def deliver(provider, snapshot, query, options):
-    """Reuse a matching valid cache or perform one bounded, authorized current search."""
-    from agent.memory_provider import spawn_context_thread
-
-    session, native, scope, generation, runtime, revision = snapshot
-    deadline = time.monotonic() + options.get("timeout_seconds", DEFAULT_TIMEOUT)
-    with provider._condition:
-        if not provider._recall_still_valid(*snapshot):
-            return "", ""
-        cached = provider._cache.get(session)
-        reusable = (
-            cached is not None
-            and cached[0] == scope
-            and cached[2] == revision
-            and (
-                getattr(cached, "query_digest", None) == query_digest(query)
-                or normalized(query) in FOLLOWUPS
-            )
+def _cache_is_reusable(cached, scope, revision, query):
+    """Return whether a cached recall entry matches the current scope, revision, and query."""
+    return (
+        cached is not None
+        and cached[0] == scope
+        and cached[2] == revision
+        and (
+            getattr(cached, "query_digest", None) == query_digest(query)
+            or normalized(query) in FOLLOWUPS
         )
-    if reusable:
-        return provider._private_prefetch(snapshot)
-    if not normalized(query):
-        return "", ""
+    )
 
-    attempt = SearchAttempt()
 
-    def run():
-        """Search without closing or replacing the single writer and fence publication."""
-        result = ("", "")
-        try:
-            if native is not None and not native.can_read(scope):
-                return
-            if time.monotonic() >= deadline:
-                return
-            if not runtime.lock.acquire(blocking=False):
-                return
-            try:
-                with provider._condition:
-                    if (
-                        attempt.cancelled
-                        or time.monotonic() >= deadline
-                        or not provider._recall_still_valid(*snapshot)
-                    ):
-                        return
-                hits = runtime.store.search(query, scope)
-                result = render(hits, options, runtime.cfg["search"]["top_k"])
-            finally:
-                runtime.lock.release()
-            if native is not None and not native.can_read(scope):
-                result = ("", "")
-                return
-            with provider._condition:
-                if (
-                    not attempt.cancelled
-                    and time.monotonic() <= deadline
-                    and provider._recall_still_valid(*snapshot)
-                ):
-                    provider._cache[session] = RecallCache(scope, result, revision, query)
-                else:
-                    result = ("", "")
-        except Exception as exc:
+def _search_under_lock(provider, snapshot, query, options, deadline, attempt):
+    """Run one store search while holding the runtime lock without blocking writers."""
+    _, _, scope, _, runtime, _ = snapshot
+    if not runtime.lock.acquire(blocking=False):
+        return None
+    try:
+        with provider._condition:
+            if (
+                attempt.cancelled
+                or time.monotonic() >= deadline
+                or not provider._recall_still_valid(*snapshot)
+            ):
+                return None
+        hits = runtime.store.search(query, scope)
+        return render(hits, options, runtime.cfg["search"]["top_k"])
+    finally:
+        runtime.lock.release()
+
+
+def _execute_search_attempt(provider, snapshot, query, options, deadline, attempt):
+    """Search without closing or replacing the single writer and fence publication."""
+    session, native, scope, _, _, revision = snapshot
+    result = ("", "")
+    try:
+        if (native is not None and not native.can_read(scope)) or time.monotonic() >= deadline:
+            return
+        rendered = _search_under_lock(provider, snapshot, query, options, deadline, attempt)
+        if rendered is None:
+            return
+        result = rendered
+        if native is not None and not native.can_read(scope):
             result = ("", "")
-            logger.warning("qdrant-memory current recall failure %s", safe_error(exc))
-        finally:
-            with provider._condition:
-                attempt.result = result
-                if getattr(provider, "_current_recall", None) is attempt:
-                    provider._current_recall = None
-                attempt.done.set()
-                provider._condition.notify_all()
+            return
+        with provider._condition:
+            if (
+                not attempt.cancelled
+                and time.monotonic() <= deadline
+                and provider._recall_still_valid(*snapshot)
+            ):
+                provider._cache[session] = RecallCache(scope, result, revision, query)
+            else:
+                result = ("", "")
+    except Exception as exc:
+        result = ("", "")
+        logger.warning("qdrant-memory current recall failure %s", safe_error(exc))
+    finally:
+        with provider._condition:
+            attempt.result = result
+            if getattr(provider, "_current_recall", None) is attempt:
+                provider._current_recall = None
+            attempt.done.set()
+            provider._condition.notify_all()
 
+
+def _acquire_recall_slot(provider, snapshot, deadline, attempt):
+    """Wait until no other current-turn recall is active and reserve the slot."""
+    session, _, _, generation, _, _ = snapshot
     with provider._condition:
         # A first turn may precede any queued prefetch. Register its generation so
         # switching sessions invalidates this in-flight search as well.
@@ -187,20 +186,17 @@ def deliver(provider, snapshot, query, options):
         while getattr(provider, "_current_recall", None) is not None:
             remaining = deadline - time.monotonic()
             if remaining <= 0 or not provider._recall_still_valid(*snapshot):
-                return "", ""
+                return False
             provider._condition.wait(remaining)
         if time.monotonic() >= deadline or not provider._recall_still_valid(*snapshot):
-            return "", ""
+            return False
         provider._current_recall = attempt
-        try:
-            thread = spawn_context_thread(run, name="qdrant-memory-current-recall")
-            thread.start()
-        except Exception as exc:
-            provider._current_recall = None
-            provider._condition.notify_all()
-            logger.warning("qdrant-memory current recall could not start %s", safe_error(exc))
-            return "", ""
+        return True
 
+
+def _await_recall_result(provider, snapshot, deadline, attempt):
+    """Wait up to deadline for attempt and re-verify read authorization before returning."""
+    _, native, scope, _, _, _ = snapshot
     completed = attempt.done.wait(max(0.0, deadline - time.monotonic()))
     with provider._condition:
         if not completed:
@@ -217,3 +213,36 @@ def deliver(provider, snapshot, query, options):
         if not provider._recall_still_valid(*snapshot):
             return "", ""
     return result
+
+
+def deliver(provider, snapshot, query, options):
+    """Reuse a matching valid cache or perform one bounded, authorized current search."""
+    from agent.memory_provider import spawn_context_thread
+
+    session, _, scope, _, _, revision = snapshot
+    deadline = time.monotonic() + options.get("timeout_seconds", DEFAULT_TIMEOUT)
+    with provider._condition:
+        if not provider._recall_still_valid(*snapshot):
+            return "", ""
+        reusable = _cache_is_reusable(provider._cache.get(session), scope, revision, query)
+    if reusable:
+        return provider._private_prefetch(snapshot)
+    if not normalized(query):
+        return "", ""
+
+    attempt = SearchAttempt()
+    if not _acquire_recall_slot(provider, snapshot, deadline, attempt):
+        return "", ""
+    try:
+        thread = spawn_context_thread(
+            lambda: _execute_search_attempt(provider, snapshot, query, options, deadline, attempt),
+            name="qdrant-memory-current-recall",
+        )
+        thread.start()
+    except Exception as exc:
+        with provider._condition:
+            provider._current_recall = None
+            provider._condition.notify_all()
+        logger.warning("qdrant-memory current recall could not start %s", safe_error(exc))
+        return "", ""
+    return _await_recall_result(provider, snapshot, deadline, attempt)
