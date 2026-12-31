@@ -21,7 +21,7 @@ def _require_version(distribution, floor):
         installed = version(distribution)
     except PackageNotFoundError:
         raise ModernMCPEnvironmentError(problem) from None
-    match = re.fullmatch(r"([0-9]+)\.([0-9]+)\.([0-9]+)(?:\.post[0-9]+)?", installed)
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:\.post\d+)?", installed, re.ASCII)
     if not match or not floor <= tuple(map(int, match.groups())) < (3, 0, 0):
         raise ModernMCPEnvironmentError(problem)
 

@@ -357,3 +357,42 @@ def test_preextracted_owner_candidate_requires_source_in_guarded_mode(tmp_path, 
     finally:
         rt.store.close()
         rt.ledger.close()
+
+
+def test_segments_linear_time_and_clause_splitting():
+    """Segment splitting preserves clause boundaries without quadratic backtracking."""
+    import time
+
+    from qdrant_memory.admission import _segments
+
+    assert _segments("Alpha. Beta; Gamma！Delta；Epsilon\nZeta") == [
+        "Alpha.",
+        "Beta;",
+        "Gamma！",
+        "Delta",
+        "Epsilon",
+        "Zeta",
+    ]
+    assert _segments("Alpha；   but Beta") == ["Alpha", "but Beta"]
+    assert _segments("Atlas uses SQLite but Beta uses Postgres") == [
+        "Atlas uses SQLite",
+        "Beta uses Postgres",
+    ]
+    assert _segments("Alpha. but Beta") == ["Alpha.", "but Beta"]
+    assert _segments("Alpha   \n   but Beta") == ["Alpha", "Beta"]
+    assert _segments("Alpha   \nbut Beta") == ["Alpha", "Beta"]
+    assert _segments("   but leading") == ["leading"]
+    assert _segments("Alpha\nbut\nBeta") == ["Alpha", "but", "Beta"]
+    assert _segments("Alpha\n\nbut\nBeta") == ["Alpha", "but", "Beta"]
+    assert _segments("No split on button or rebuttal.") == ["No split on button or rebuttal."]
+
+    adversarial_cases = [
+        "alpha " + " " * 50_000 + "beta",
+        "alpha" + " " * 50_000 + "but" + " " * 50_000,
+        " " * 50_000 + "x",
+        "alpha. " + " " * 50_000 + "but beta",
+    ]
+    for sample in adversarial_cases:
+        started = time.perf_counter()
+        _segments(sample)
+        assert time.perf_counter() - started < 0.05

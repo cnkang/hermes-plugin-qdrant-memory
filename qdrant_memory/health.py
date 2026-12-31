@@ -174,7 +174,7 @@ def offline_report(home, *, config_loader=None, _capture=None):
             return values
 
         cfg = _validate_snapshot(home, config_loader, read_snapshot)
-        if not isinstance(cfg, dict) or not DEFAULTS.keys() <= cfg.keys():
+        if not isinstance(cfg, dict) or not all(key in cfg for key in DEFAULTS):
             raise ValueError("Loader must return validated settings")
         validate(cfg)
         deferred_reason = _offline_destination(cfg)

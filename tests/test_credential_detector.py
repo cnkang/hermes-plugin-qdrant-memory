@@ -121,3 +121,13 @@ def test_hermes_scan_accepts_credential_detector():
 def test_credential_detector_assigns_only_a_stable_reason(text, reason):
     """The caller receives a reason code without the matched literal."""
     assert credential_reason(text) == reason
+
+
+def test_additional_provider_prefix_is_ascii_only():
+    """Provider prefix prefilter accepts ASCII tokens and rejects non-ASCII digits/letters."""
+    from qdrant_memory.credential_detector import _ADDITIONAL_PROVIDER_PREFIX
+
+    assert _ADDITIONAL_PROVIDER_PREFIX.search("xapp-1-A") is not None
+    assert _ADDITIONAL_PROVIDER_PREFIX.search("SG." + "A" * 22 + ".") is not None
+    assert _ADDITIONAL_PROVIDER_PREFIX.search("xapp-٢-A") is None
+    assert _ADDITIONAL_PROVIDER_PREFIX.search("SG." + "٢" * 22 + ".") is None

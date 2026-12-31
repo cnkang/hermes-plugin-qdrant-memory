@@ -110,6 +110,15 @@ def test_detailed_health_does_not_create_missing_profile(tmp_path):
     assert report["details"]["ledger"]["state"] == "missing"
 
 
+def test_error_type_rejects_non_ascii_characters():
+    """Only ASCII exception identifiers are reported from stored failure JSON."""
+    from qdrant_memory.diagnostics import _error_type
+
+    assert _error_type(json.dumps({"type": "ReadTimeout_1"})) == "ReadTimeout_1"
+    assert _error_type(json.dumps({"type": "Err٢"})) == "unknown"
+    assert _error_type(json.dumps({"type": "Err_α"})) == "unknown"
+
+
 def test_detailed_health_detects_destination_and_recovery(tmp_path):
     """Report another destination's history and block on interrupted recovery."""
     home, _, namespace = _profile(tmp_path)

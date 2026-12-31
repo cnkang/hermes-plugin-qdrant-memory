@@ -101,6 +101,27 @@ def test_version_probe_preserves_mismatch_warning_without_remote_details(monkeyp
         client.close()
 
 
+def test_version_probe_rejects_non_ascii_digits(monkeypatch):
+    """Non-ASCII digits must never match the numeric Qdrant version series."""
+    output = []
+    warned = Event()
+
+    def warning(message):
+        output.append(message)
+        warned.set()
+
+    monkeypatch.setattr("qdrant_memory.qdrant_store.LOG.warning", warning)
+    client = _remote(
+        monkeypatch,
+        lambda _: httpx.Response(200, json={"title": "Qdrant", "version": "١.٢٠.٠"}),
+    )
+    try:
+        assert warned.wait(5)
+        assert output == ["Unable to check Qdrant client-server compatibility"]
+    finally:
+        client.close()
+
+
 def test_invalid_qdrant_version_is_not_sent_to_sdk_logging(monkeypatch, caplog):
     """Version diagnostics must not echo malformed response content."""
     warned = Event()

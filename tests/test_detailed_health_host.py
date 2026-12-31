@@ -94,3 +94,29 @@ def test_native_detailed_health_historical_host(tmp_path, monkeypatch, caplog):
     (managed / "config.yaml").write_text("memory: [SYNTH_PRIVATE_MANAGED\n")
     assert detailed_report(home)["details"]["provider_selection"] == "unknown"
     assert "SYNTH_PRIVATE_MANAGED" not in caplog.text
+
+
+def test_native_detailed_health_config_backend_unavailable_and_real_system_exit(
+    tmp_path, monkeypatch
+):
+    """Catch ConfigBackendUnavailable without swallowing real SystemExit."""
+    from hermes_cli import config_backend
+
+    from qdrant_memory.diagnostics import detailed_report
+
+    home = tmp_path / "home"
+    home.mkdir()
+
+    def unavailable():
+        raise config_backend.ConfigBackendUnavailable("backend offline")
+
+    def real_exit():
+        raise SystemExit(2)
+
+    monkeypatch.setattr(config_backend, "get_config_backend", unavailable)
+    assert detailed_report(home)["details"]["provider_selection"] == "unknown"
+
+    monkeypatch.setattr(config_backend, "get_config_backend", real_exit)
+    with pytest.raises(SystemExit) as excinfo:
+        detailed_report(home)
+    assert excinfo.value.code == 2
