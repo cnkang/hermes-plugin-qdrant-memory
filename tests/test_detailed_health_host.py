@@ -100,23 +100,37 @@ def test_native_detailed_health_config_backend_unavailable_and_real_system_exit(
     tmp_path, monkeypatch
 ):
     """Catch ConfigBackendUnavailable without swallowing real SystemExit."""
-    from hermes_cli import config_backend
+    import sys
+    import types
 
     from qdrant_memory.diagnostics import detailed_report
+
+    class ConfigBackendUnavailable(SystemExit):
+        pass
+
+    class FileBackend:
+        pass
+
+    backend = types.ModuleType("hermes_cli.config_backend")
+    backend.ConfigBackendUnavailable = ConfigBackendUnavailable
+    backend.FileBackend = FileBackend
+    backend.user_config_ignored = lambda: False
+    backend.get_config_backend = FileBackend
+    monkeypatch.setitem(sys.modules, "hermes_cli.config_backend", backend)
 
     home = tmp_path / "home"
     home.mkdir()
 
     def unavailable():
-        raise config_backend.ConfigBackendUnavailable("backend offline")
+        raise ConfigBackendUnavailable("backend offline")
 
     def real_exit():
         raise SystemExit(2)
 
-    monkeypatch.setattr(config_backend, "get_config_backend", unavailable)
+    backend.get_config_backend = unavailable
     assert detailed_report(home)["details"]["provider_selection"] == "unknown"
 
-    monkeypatch.setattr(config_backend, "get_config_backend", real_exit)
+    backend.get_config_backend = real_exit
     with pytest.raises(SystemExit) as excinfo:
         detailed_report(home)
     assert excinfo.value.code == 2
