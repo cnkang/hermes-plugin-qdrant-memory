@@ -142,3 +142,26 @@ def test_startup_probe_is_never_classified_as_capture_embedding():
         )
         == "capture_embedding"
     )
+
+
+def test_diagnostic_search_and_unknown_frames_cannot_consume_capture_fault():
+    """Require a real capture frame even when an evaluation ends with a search."""
+    from scripts.natural_eval_stage_faults import classify_embed_stage
+
+    controller = StageFaultController([FaultSpec(stage="capture_embedding")])
+    search = ("qdrant_memory.qdrant_store", "search")
+    diagnostic = ("scripts.natural_eval.worker", "diagnostic")
+    for frames, expected in (
+        ([search, diagnostic], "diagnostic"),
+        ([("wrapper", "add"), search, diagnostic], "diagnostic"),
+        ([search], "unclassified"),
+        ([], "unclassified"),
+    ):
+        stage = classify_embed_stage(iter(frames))
+        assert stage == expected
+        assert stage not in VALID_STAGES
+    with pytest.raises(FaultNotExercisedError):
+        controller.assert_target_stages_exercised()
+    capture = classify_embed_stage([("qdrant_memory.runtime", "_run_event")])
+    assert controller.check(capture) is not None
+    controller.assert_target_stages_exercised()
