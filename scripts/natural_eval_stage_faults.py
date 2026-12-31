@@ -179,13 +179,18 @@ def classify_embed_stage(stack_frames, texts=None) -> str:
     """Classify an embedding call from ``(module_name, function_name)`` frames and texts.
 
     Startup dimension probes run during ``qdrant_store.initialize`` and must never
-    be attributed to ``capture_embedding``.
+    be attributed to ``capture_embedding``. Only pass results in VALID_STAGES to
+    the fault controller. Record other origins separately and always assert
+    target coverage after the run, including when no capture took place.
     """
     if texts and any(
         isinstance(text, str) and text.strip() == STARTUP_PROBE_TEXT for text in texts
     ):
         return "startup_probe"
-    for mod, fn in stack_frames:
+    frames = tuple(stack_frames)
+    if any(fn == "diagnostic" for _, fn in frames):
+        return "diagnostic"
+    for mod, fn in frames:
         if mod.endswith(".qdrant_store") and fn == "initialize":
             return "startup_probe"
         if mod.endswith(".current_recall") or fn in ("deliver", "_search_current"):
@@ -202,7 +207,7 @@ def classify_embed_stage(stack_frames, texts=None) -> str:
             "update",
         ):
             return "capture_embedding"
-    return "capture_embedding"
+    return "unclassified"
 
 
 def build_manifest_v2(
