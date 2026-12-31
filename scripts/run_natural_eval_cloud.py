@@ -282,11 +282,12 @@ def write_summary_with_digest(
     """Write ``summary.json`` and ``summary.sha256`` after verifying no secret leakage."""
     serialized = json.dumps(summary, sort_keys=True, ensure_ascii=False, indent=2) + "\n"
     assert_no_secrets(serialized, secret_values or [])
+    raw = serialized.encode("utf-8")
     output_dir.mkdir(parents=True, exist_ok=True)
     summary_path = output_dir / "summary.json"
-    summary_path.write_text(serialized, encoding="utf-8")
-    digest = hashlib.sha256(serialized.encode("utf-8")).hexdigest()
-    (output_dir / "summary.sha256").write_text(digest + "\n", encoding="utf-8")
+    summary_path.write_bytes(raw)
+    digest = hashlib.sha256(raw).hexdigest()
+    (output_dir / "summary.sha256").write_bytes((digest + "\n").encode("utf-8"))
     return summary_path, digest
 
 
@@ -655,7 +656,7 @@ def _cmd_qdrant_cloud(args: argparse.Namespace) -> int:
             output_dir.mkdir(parents=True, exist_ok=True)
             serialized_cleanup = json.dumps(cleanup_report, sort_keys=True, indent=2) + "\n"
             assert_no_secrets(serialized_cleanup, [qdrant_url, qdrant_key])
-            (output_dir / "cleanup_report.json").write_text(serialized_cleanup, encoding="utf-8")
+            (output_dir / "cleanup_report.json").write_bytes(serialized_cleanup.encode("utf-8"))
 
     summary = {
         "format": "natural-eval-cloud-v1",
