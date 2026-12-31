@@ -192,13 +192,61 @@ def _coverage(candidate, source):
     return len(wanted & terms(source)) / len(wanted)
 
 
+_SEGMENT_TOKENS = re.compile(r"[.!?;。！？]|；|\s+|[^\s.!?;。！？；]+")
+_SENTENCE_END_KEEP = frozenset(".!?;。！？")
+
+
+def _flush_segment(segments, current):
+    """Append a non-empty buffered clause and clear the buffer."""
+    part = "".join(current).strip()
+    if part:
+        segments.append(part)
+    current.clear()
+
+
+def _is_but_boundary(tokens, index):
+    """Report whether whitespace at index introduces a contrasting 'but' clause."""
+    tok = tokens[index]
+    return (
+        tok.strip("\n") != ""
+        and index + 2 < len(tokens)
+        and tokens[index + 1].casefold() == "but"
+        and tokens[index + 2][0].isspace()
+    )
+
+
 def _segments(text):
-    """Split statements into sentences and contrasting clauses."""
-    return [
-        part.strip()
-        for part in re.split(r"(?<=[.!?;。！？；])\s*|\n+|\s+\bbut\b\s+|；", text, flags=re.I)
-        if part and part.strip()
-    ]
+    """Split statements into sentences and contrasting clauses in linear time."""
+    tokens = _SEGMENT_TOKENS.findall(text)
+    segments = []
+    current = []
+    after_end = False
+    i = 0
+    while i < len(tokens):
+        tok = tokens[i]
+        if tok == "；":
+            _flush_segment(segments, current)
+            after_end = True
+        elif len(tok) == 1 and tok in _SENTENCE_END_KEEP:
+            current.append(tok)
+            _flush_segment(segments, current)
+            after_end = True
+        elif tok[0].isspace():
+            if after_end:
+                after_end = False
+            elif _is_but_boundary(tokens, i):
+                _flush_segment(segments, current)
+                i += 2
+            elif "\n" in tok:
+                _flush_segment(segments, current)
+            else:
+                current.append(tok)
+        else:
+            after_end = False
+            current.append(tok)
+        i += 1
+    _flush_segment(segments, current)
+    return segments
 
 
 def canonical(text):
@@ -387,11 +435,14 @@ def rejection_reason(event, candidate):
         if projects and not any(_fold(project) in _fold(text) for project in projects):
             return "project_scope"
         historical = [a or b for a, b in _HISTORICAL.findall(segment)]
-        if historical and not any(year in text for year in historical):
-            if re.search(
+        if (
+            historical
+            and not any(year in text for year in historical)
+            and re.search(
                 r"\b(?:was|were|used|had|lived|worked|preferred)\b|曾经|当时", segment, re.I
-            ):
-                return "time_scope"
+            )
+        ):
+            return "time_scope"
 
     # Cross-language extraction cannot be checked by lexical overlap.
     if user and direct_support < 0.25 and not (confirmed and untrusted_support >= 0.5):

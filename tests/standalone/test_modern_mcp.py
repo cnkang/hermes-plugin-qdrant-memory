@@ -21,6 +21,8 @@ from qdrant_memory.retry import retryable
         ("2.18.2.post1", True),
         ("2.19.0", True),
         ("3.0.0", False),
+        ("٢.١٨.٢", False),
+        ("2.18.2.post١", False),
     ],
 )
 def test_floor_rejects_old_and_unqualified_versions(monkeypatch, installed, allowed):

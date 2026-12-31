@@ -825,7 +825,7 @@ class Runtime:
         self.ledger.increment("admission_" + reason)
         self._count_decision("SKIP")
 
-    def _guarded_candidate(self, event, scope, candidate, filters, accepted):
+    def _guarded_candidate(self, event, candidate, accepted):
         """Apply optional admission rules and return a candidate or a rejection reason."""
         from .admission import correction_supported, equivalent, rejection_reason
 
@@ -925,9 +925,7 @@ class Runtime:
         for index, candidate in enumerate(event["candidates"]):
             self.check_active()
             if guarded:
-                candidate, reason = self._guarded_candidate(
-                    event, scope, candidate, filters, accepted
-                )
+                candidate, reason = self._guarded_candidate(event, candidate, accepted)
                 if reason:
                     self._reject_candidate(event, index, reason)
                     continue

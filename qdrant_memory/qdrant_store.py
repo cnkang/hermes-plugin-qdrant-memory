@@ -71,7 +71,7 @@ def _start_qdrant_version_probe(client):
             server_version = client.http.service_api.root().version
             # The SDK may debug-log invalid version strings. Supply only the
             # numeric major/minor values it compares.
-            server_series = re.match(r"([0-9]{1,8}\.[0-9]{1,8})(?:\.|$)", server_version)
+            server_series = re.match(r"(\d{1,8}\.\d{1,8})(?:\.|$)", server_version, re.ASCII)
             if not server_series:
                 raise ValueError("Qdrant version is invalid")
             if not is_compatible(version("qdrant-client"), server_series[1]):

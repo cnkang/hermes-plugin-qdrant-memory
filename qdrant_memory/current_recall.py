@@ -65,14 +65,13 @@ def validate_current_turn(cfg):
     ):
         raise ValueError("search.current_turn.timeout_seconds must be greater than 0 and at most 2")
     threshold = value.get("min_score")
-    if threshold is not None or enabled:
-        if (
-            isinstance(threshold, bool)
-            or not isinstance(threshold, (int, float))
-            or not math.isfinite(threshold)
-            or not -1 <= threshold <= 1
-        ):
-            raise ValueError("search.current_turn requires min_score between -1 and 1")
+    if (threshold is not None or enabled) and (
+        isinstance(threshold, bool)
+        or not isinstance(threshold, (int, float))
+        or not math.isfinite(threshold)
+        or not -1 <= threshold <= 1
+    ):
+        raise ValueError("search.current_turn requires min_score between -1 and 1")
     if enabled:
         from .config import embedding_config
 

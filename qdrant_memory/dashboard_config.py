@@ -214,13 +214,13 @@ def _destination(cfg, home=None):
     mode = q["mode"]
     collection = q["collection"]
     if mode == "embedded":
-        return ("embedded", str(_embedded_path(cfg, home)), collection)
+        return ("embedded", str(_embedded_path(cfg, home)), None, collection)
     url_env = q.get("url_env") or "QDRANT_URL"
     raw_url = q.get("url") or secret(url_env)
     if mode == "server" and not raw_url:
         raw_url = "http://127.0.0.1:6333"
     if raw_url:
-        return (mode, _normalize_endpoint(raw_url), collection)
+        return (mode, _normalize_endpoint(raw_url), None, collection)
     return (mode, None, url_env, collection)
 
 

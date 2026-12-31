@@ -197,6 +197,27 @@ def test_health_rejects_invalid_loader_return(tmp_path, invalid):
     )
 
 
+def test_health_rejects_incomparable_loader_keys(tmp_path):
+    """A loader dropping a required key while adding an extra key must stay blocked."""
+    from qdrant_memory.config import DEFAULTS
+
+    (tmp_path / "qdrant-memory.json").write_text('{"qdrant":{"mode":"embedded"}}')
+    missing_key = next(iter(DEFAULTS))
+    incomparable = {k: v for k, v in DEFAULTS.items() if k != missing_key}
+    incomparable["unexpected_extra_key"] = True
+
+    def loader(home, *, resolve_secrets, json_reader):
+        json_reader(None)
+        return incomparable
+
+    assert (
+        cli.run(argparse.Namespace(qdrant_command="health"), home=tmp_path, config_loader=loader)[
+            "status"
+        ]
+        == "blocked"
+    )
+
+
 def test_health_converts_cache_expand_failure_to_redacted_block(tmp_path, monkeypatch):
     """An unavailable home expansion must not escape the health JSON contract."""
     from pathlib import Path

@@ -264,3 +264,47 @@ def test_provider_partial_update_and_clear_without_web_router(dashboard):
     with pytest.raises(ValueError):
         provider.write_config_fields({"embedding_dimensions": 0}, home)
     assert path.read_bytes() == original
+
+
+def test_destination_returns_uniform_four_tuple(tmp_path, monkeypatch):
+    """Every destination mode returns (mode, target, url_env_or_none, collection)."""
+    from qdrant_memory.dashboard_config import _destination
+
+    monkeypatch.delenv("QDRANT_URL", raising=False)
+    monkeypatch.delenv("CUSTOM_QDRANT_URL", raising=False)
+
+    embedded = {"qdrant": {"mode": "embedded", "path": "data/q", "collection": "mem"}}
+    assert _destination(embedded, tmp_path) == (
+        "embedded",
+        str((tmp_path / "data" / "q").resolve()),
+        None,
+        "mem",
+    )
+
+    server_default = {"qdrant": {"mode": "server", "collection": "mem"}}
+    assert _destination(server_default, tmp_path) == (
+        "server",
+        "http://127.0.0.1:6333",
+        None,
+        "mem",
+    )
+
+    server_explicit = {
+        "qdrant": {"mode": "server", "url": "HTTPS://Example.Test:443/", "collection": "mem"}
+    }
+    assert _destination(server_explicit, tmp_path) == (
+        "server",
+        "https://example.test",
+        None,
+        "mem",
+    )
+
+    cloud_unresolved = {
+        "qdrant": {"mode": "cloud", "url_env": "CUSTOM_QDRANT_URL", "collection": "mem"}
+    }
+    assert _destination(cloud_unresolved, tmp_path) == (
+        "cloud",
+        None,
+        "CUSTOM_QDRANT_URL",
+        "mem",
+    )

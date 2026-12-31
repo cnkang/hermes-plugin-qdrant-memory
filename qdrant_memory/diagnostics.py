@@ -6,6 +6,7 @@ import os
 import re
 import sqlite3
 import stat
+import sys
 import time
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime
@@ -98,6 +99,7 @@ def _selection(home, standalone):
     """Determine whether the selected Hermes profile enables this provider."""
     if standalone:
         return "not_applicable"
+    backend_unavailable = ()
     try:
         from agent.memory_provider import is_core_memory_provider
 
@@ -113,6 +115,12 @@ def _selection(home, standalone):
             # Historical hosts read the profile's local configuration file.
             ignored = os.environ.get("HERMES_IGNORE_USER_CONFIG") == "1"
         else:
+            # An unavailable Hermes configuration backend raises a SystemExit subclass.
+            exc_type = getattr(
+                sys.modules.get("hermes_cli.config_backend"), "ConfigBackendUnavailable", None
+            )
+            if isinstance(exc_type, type) and issubclass(exc_type, BaseException):
+                backend_unavailable = (exc_type,)
             if not isinstance(get_config_backend(), FileBackend):
                 return "unknown"
             ignored = user_config_ignored()
@@ -156,9 +164,10 @@ def _selection(home, standalone):
         if provider is None or (isinstance(provider, str) and is_core_memory_provider(provider)):
             return "builtin_only"
         return "other_provider"
-    except (Exception, SystemExit):
+    except backend_unavailable:
+        return "unknown"
+    except Exception:
         # Host parser errors vary by version; never echo configuration contents.
-        # An unavailable Hermes configuration backend raises a SystemExit subclass.
         return "unknown"
 
 
@@ -217,7 +226,7 @@ def _error_type(value):
         name = parsed.get("type") if isinstance(parsed, dict) else None
     except (ValueError, TypeError):
         return "unknown"
-    if isinstance(name, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,79}", name):
+    if isinstance(name, str) and re.fullmatch(r"[A-Za-z]\w{0,79}", name, re.ASCII):
         return name
     return "unknown"
 
