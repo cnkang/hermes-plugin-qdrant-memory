@@ -24,6 +24,7 @@ PROFILES: dict[str, tuple[str, ...]] = {
         ".github/scripts/ci_platform_scope.py",
         ".github/workflows/platform-compat.yml",
         "qdrant_memory/codex_memory.py",
+        "qdrant_memory/config_schema.py",
         "qdrant_memory/health.py",
         "qdrant_memory/ledger.py",
         "qdrant_memory/local_model.py",
