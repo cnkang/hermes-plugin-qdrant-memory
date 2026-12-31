@@ -65,7 +65,8 @@ def test_abstention_queries_carry_no_labels(fixture):
 def test_fixture_stays_synthetic_and_portable(fixture):
     """No real personal data, local path or credential may enter a public fixture."""
     text = FIXTURE.read_text(encoding="utf-8")
-    assert "/Users/" not in text and "/Volumes/" not in text
+    assert "/Users/" not in text
+    assert "/Volumes/" not in text
     assert not re.search(r"sk-[A-Za-z0-9]{16}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20}", text)
     assert all(memory["text"].strip() for memory in fixture["memories"])
 

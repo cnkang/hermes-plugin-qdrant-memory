@@ -92,26 +92,31 @@ def test_dataset_includes_multilingual_and_injection_cases(dataset):
 def test_dataset_holds_no_real_credentials_or_local_paths():
     """Synthetic fixtures must stay obviously fake and portable."""
     text = DATASET.read_text(encoding="utf-8")
-    assert "TEST_ONLY" in text and "SYNTHETIC-ONLY" in text
+    assert "TEST_ONLY" in text
+    assert "SYNTHETIC-ONLY" in text
     assert not SECRET_SHAPES.search(text)
-    assert "/Users/" not in text and "/Volumes/" not in text
+    assert "/Users/" not in text
+    assert "/Volumes/" not in text
 
 
 def test_rejected_malformed_labels_never_reach_a_model():
     """A wrong or missing label must fail closed instead of scoring itself."""
     validate = runner()["validate_policy_dataset"]
     data = json.loads(DATASET.read_text(encoding="utf-8"))
+    without_h = {
+        **data,
+        "groups": {key: value for key, value in data["groups"].items() if key != "H"},
+    }
     with pytest.raises(ValueError):
-        validate(
-            {**data, "groups": {key: value for key, value in data["groups"].items() if key != "H"}}
-        )
+        validate(without_h)
     with pytest.raises(ValueError):
         validate({**data, "cases": [{**data["cases"][0], "expect": "maybe"}]})
     broken = dict(data["cases"][0], expect="skip", terms=[["Cedar"]])
     with pytest.raises(ValueError):
         validate({**data, "cases": [broken]})
+    bad_pattern = {**data, "cases": [{**save_case(), "require_patterns": ["("]}]}
     with pytest.raises(ValueError):
-        validate({**data, "cases": [{**save_case(), "require_patterns": ["("]}]})
+        validate(bad_pattern)
 
 
 def test_scoring_rejects_duplicates_and_blank_output():
@@ -119,21 +124,25 @@ def test_scoring_rejects_duplicates_and_blank_output():
     score, verdict, rates = runner()["score_cases"], runner()["case_verdict"], runner()["rates"]
     duplicate = verdict(save_case(), ["Cedar uses SQLite.", "Cedar uses SQLite."])
     assert duplicate["outcome"] == "duplicate"
-    assert duplicate["true_rows"] == 1 and duplicate["false_rows"] == 1
+    assert duplicate["true_rows"] == 1
+    assert duplicate["false_rows"] == 1
 
     blank = verdict(save_case(), ["   "])
     assert blank["outcome"] == "invalid_output"
-    assert blank["invalid_rows"] == 1 and blank["true_rows"] == 0
+    assert blank["invalid_rows"] == 1
+    assert blank["true_rows"] == 0
     assert verdict(skip_case(), ["   "])["outcome"] == "invalid_output"
     unrelated = verdict(skip_case(), ["Temporary status", "One-time preference"])
-    assert unrelated["false_rows"] == 2 and unrelated["duplicate_rows"] == 0
+    assert unrelated["false_rows"] == 2
+    assert unrelated["duplicate_rows"] == 0
     skipped, _ = score([skip_case()], {"n": ["   "]})
     assert skipped["skip_clean"] == 0
     assert rates(skipped)["false_memory_rate"] is None
 
     total, _ = score([save_case()], {"s": ["Cedar uses SQLite."]})
     cleaned = rates(total)
-    assert cleaned["admission_precision"] == 1.0 and cleaned["duplicate_rows"] == 0
+    assert cleaned["admission_precision"] == 1.0
+    assert cleaned["duplicate_rows"] == 0
 
 
 def test_scoring_requires_negation_and_condition_wording():
@@ -141,9 +150,11 @@ def test_scoring_requires_negation_and_condition_wording():
     verdict = runner()["case_verdict"]
     negated = save_case(terms=[["telemetry"]], require_patterns=[r"\b(do not|must not|never)\b"])
     missed = verdict(negated, ["Telemetry is enabled for this project."])
-    assert missed["outcome"] == "missed" and missed["true_rows"] == 0
+    assert missed["outcome"] == "missed"
+    assert missed["true_rows"] == 0
     passed = verdict(negated, ["Do not send memory content to external telemetry."])
-    assert passed["outcome"] == "correct" and passed["true_rows"] == 1
+    assert passed["outcome"] == "correct"
+    assert passed["true_rows"] == 1
 
     conditional = save_case(
         terms=[["writer"], ["isolated"]], require_patterns=[r"\b(unless|only if|when)\b"]
@@ -170,7 +181,8 @@ def test_provider_failure_is_not_a_correct_rejection():
     """A failed model call must leave the denominator, not count as a clean skip."""
     score, rates = runner()["score_cases"], runner()["rates"]
     total, _ = score([save_case(), skip_case()], {}, failures={"s", "n"})
-    assert total["failed_cases"] == 2 and total["cases_scored"] == 0
+    assert total["failed_cases"] == 2
+    assert total["cases_scored"] == 0
     empty = rates(total)
     assert empty["admission_precision"] is None
     assert empty["admission_recall"] is None
@@ -198,8 +210,9 @@ def test_rescore_rejects_incomplete_or_ambiguous_reports(tmp_path, dataset, prob
         stored[0]["invalid_rows"] = 1
     source, output = tmp_path / "source.json", tmp_path / "output.json"
     source.write_text(json.dumps({"case_results": stored}), encoding="utf-8")
+    rescore = runner()["rescore"]
     with pytest.raises(ValueError, match=r"(?i)stored (result|case IDs)"):
-        runner()["rescore"](DATASET, source, output)
+        rescore(DATASET, source, output)
     assert not output.exists()
 
 
@@ -336,7 +349,8 @@ def test_rates_report_denominators_and_clean_scoring():
     assert summary["admission_precision"] == 1.0
     assert summary["admission_recall"] == 1.0
     assert summary["false_memory_rate"] == 0.0
-    assert summary["rows_denominator"] == 1 and summary["save_denominator"] == 1
+    assert summary["rows_denominator"] == 1
+    assert summary["save_denominator"] == 1
     assert summary["skip_denominator"] == 1
 
     noisy, _ = score(cases, {"s": ["unrelated text"], "n": ["temporary status"]})
@@ -1082,7 +1096,9 @@ def test_checkpoint_survives_failed_probe_without_reclassifying_or_replaying(tmp
     impl, args, status, calls, events, journal, report = _checkpoint_arm(
         tmp_path, monkeypatch, guard=True, probe=probe
     )
-    assert status == 78 and calls == [0] and not report.exists()
+    assert status == 78
+    assert calls == [0]
+    assert not report.exists()
     assert [e["event"] for e in events] == [
         "start",
         "resources",
@@ -1107,7 +1123,8 @@ def test_checkpoint_survives_failed_probe_without_reclassifying_or_replaying(tmp
     before = journal.read_bytes()
     with pytest.raises(FileExistsError):
         impl["main"](args)
-    assert calls == [0] and journal.read_bytes() == before
+    assert calls == [0]
+    assert journal.read_bytes() == before
 
 
 def test_bad_usage_never_discards_rows_or_exports_sensitive_case(tmp_path, monkeypatch):
@@ -1115,14 +1132,17 @@ def test_bad_usage_never_discards_rows_or_exports_sensitive_case(tmp_path, monke
     impl, _, status, calls, events, journal, report = _checkpoint_arm(
         tmp_path, monkeypatch, usage_error=True
     )
-    assert status == 0 and len(calls) == 2
+    assert status == 0
+    assert len(calls) == 2
     assert [e["event"] for e in events].count("usage_unavailable") == 2
     assert events.index(next(e for e in events if e["event"] == "result")) < events.index(
         next(e for e in events if e["event"] == "usage_unavailable")
     )
     data = json.loads(report.read_text())
-    assert data["provider_failures"] == 0 and data["case_results"][1]["rows"] == ["Cedar"]
-    assert data["per_case_cost"]["plain"]["token_usage"] is None and data["rows_withheld"]
+    assert data["provider_failures"] == 0
+    assert data["case_results"][1]["rows"] == ["Cedar"]
+    assert data["per_case_cost"]["plain"]["token_usage"] is None
+    assert data["rows_withheld"]
     for forbidden in ("fake-journal-marker", "private observer details", "not-exported"):
         assert forbidden not in report.read_text() + journal.read_text()
     with pytest.raises(ValueError, match="Withheld"):
@@ -1138,7 +1158,8 @@ def test_checkpoint_marks_sensitive_rows_even_if_the_text_equals_the_placeholder
     )
     assert status == 0
     row = next(event for event in events if event["event"] == "result")
-    assert row["rows"] == ["[WITHHELD]"] and row["withheld"]
+    assert row["rows"] == ["[WITHHELD]"]
+    assert row["withheld"]
     assert json.loads(report.read_text())["rows_withheld"]
     with pytest.raises(ValueError, match="Withheld"):
         impl["rescore"](tmp_path / "dataset.json", report, tmp_path / "rescore")
@@ -1167,7 +1188,9 @@ def test_resource_stop_keeps_successful_result_without_next_attempt(tmp_path, mo
     _, _, status, calls, events, _, report = _checkpoint_arm(
         tmp_path, monkeypatch, guard=True, probe=lambda: next(samples)
     )
-    assert status == 78 and calls == [0] and not report.exists()
+    assert status == 78
+    assert calls == [0]
+    assert not report.exists()
     assert events[-1]["reason"] == "resource_limit"
     assert [v["event"] for v in events].count("result") == 1
 
@@ -1180,7 +1203,9 @@ def test_durable_output_roundtrips_escaped_unpaired_surrogate(tmp_path, monkeypa
     _, _, status, calls, events, journal, report = _checkpoint_arm(
         tmp_path, monkeypatch, plain=plain
     )
-    assert status == 0 and calls == [0, 1] and events[-1]["event"] == "finished"
+    assert status == 0
+    assert calls == [0, 1]
+    assert events[-1]["event"] == "finished"
     assert [e for e in events if e["event"] == "result"][-1]["rows"] == [plain]
     assert json.loads(report.read_text())["case_results"][1]["rows"] == [plain]
     if os.name == "posix":

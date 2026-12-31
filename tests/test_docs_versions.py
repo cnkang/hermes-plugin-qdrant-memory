@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
     "check_docs_versions", ROOT / "scripts" / "check_docs_versions.py"
 )
-assert SPEC and SPEC.loader
+assert SPEC
+assert SPEC.loader
 CHECKER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(CHECKER)
 
@@ -105,10 +106,11 @@ def test_detects_documentation_drift(checkout, name, kind, expected):
     assert any(expected in error for error in errors), errors
 
 
-def test_compares_optional_hermes_catalog(checkout, tmp_path_factory):
+def test_compares_optional_hermes_catalog(checkout, tmp_path):
     """An explicitly supplied Hermes checkout must contain the recorded Catalog pin."""
     data = _data(checkout)["hermes_catalog"]
-    host = tmp_path_factory.mktemp("hermes")
+    host = tmp_path / "hermes"
+    host.mkdir()
     catalog = host / "plugin-catalog" / "qdrant-memory.yaml"
     catalog.parent.mkdir()
     catalog.write_text(

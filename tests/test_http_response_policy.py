@@ -65,5 +65,6 @@ def _write_tree(tmp_path, relative, source):
 )
 def test_checker_rejects_copied_http_response_policy(tmp_path, relative, source, needle):
     """A reintroduced copy of the old per-call-site guard fails the check."""
+    tree = _write_tree(tmp_path, relative, source)
     with pytest.raises(MODULE.Failure, match=needle):
-        MODULE.check(_write_tree(tmp_path, relative, source))
+        MODULE.check(tree)

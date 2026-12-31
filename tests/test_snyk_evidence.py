@@ -137,16 +137,26 @@ def test_evidence_preserves_every_path_without_exporting_scanner_fields(tmp_path
     result = _record(tmp_path, report)
     assert result.returncode == 0, result.stderr
     raw = (tmp_path / "snyk-evidence.json").read_text()
-    assert "private-fixture" not in raw and "pkg@1" not in raw and "EXAMPLE-1" not in raw
+    assert "private-fixture" not in raw
+    assert "pkg@1" not in raw
+    assert "EXAMPLE-1" not in raw
     doc = json.loads(raw)
-    assert doc["run_id"] == "42" and doc["run_attempt"] == "3" and doc["sha"] == "a" * 40
-    assert doc["event_name"] == "push" and doc["ref"] == "refs/heads/main"
-    assert doc["repository"] == "owner/repo" and doc["workflow_sha"] == doc["sha"]
+    assert doc["run_id"] == "42"
+    assert doc["run_attempt"] == "3"
+    assert doc["sha"] == "a" * 40
+    assert doc["event_name"] == "push"
+    assert doc["ref"] == "refs/heads/main"
+    assert doc["repository"] == "owner/repo"
+    assert doc["workflow_sha"] == doc["sha"]
     base, cpu = doc["scans"]
-    assert base["exit_code"] == 1 and cpu["exit_code"] == 0 and not cpu["paths_sha256"]
-    assert base["target_file_reported"] is True and cpu["target_file_reported"] is False
+    assert base["exit_code"] == 1
+    assert cpu["exit_code"] == 0
+    assert not cpu["paths_sha256"]
+    assert base["target_file_reported"] is True
+    assert cpu["target_file_reported"] is False
     assert base["display_target_file_reported"] is cpu["display_target_file_reported"] is False
-    assert len(base["paths_sha256"]) == 3 and len(set(base["paths_sha256"])) == 2
+    assert len(base["paths_sha256"]) == 3
+    assert len(set(base["paths_sha256"])) == 2
     key = b'["EXAMPLE-1","pkg","1","high",["pkg@1"]]'
     assert base["paths_sha256"].count(hashlib.sha256(key).hexdigest()) == 2
     for scan, file in [(base, "requirements.txt"), (cpu, "requirements-local.txt")]:
@@ -237,17 +247,20 @@ def test_conflicting_or_invalid_target_never_exports_evidence(tmp_path, fields):
     """Never guess a target from a basename or accept a conflicting field."""
     result = _record(tmp_path, {**_report(), **fields})
     assert result.returncode == 1
-    assert "base: target" in result.stderr and "private-fixture" not in result.stderr
+    assert "base: target" in result.stderr
+    assert "private-fixture" not in result.stderr
     assert not (tmp_path / "snyk-evidence.json").exists()
 
 
 def test_report_errors_identify_stage_without_echoing_values(tmp_path):
     """Differentiate a CLI file problem from a report rejected by the parser."""
     missing = _record(tmp_path, None)
-    assert missing.returncode == 1 and "base: report file" in missing.stderr
+    assert missing.returncode == 1
+    assert "base: report file" in missing.stderr
     assert str(tmp_path) not in missing.stderr
     result = _record(tmp_path, _report(), cpu="private-fixture")
-    assert result.returncode == 1 and "cpu: JSON" in result.stderr
+    assert result.returncode == 1
+    assert "cpu: JSON" in result.stderr
     assert "private-fixture" not in result.stderr
     assert not (tmp_path / "snyk-evidence.json").exists()
 

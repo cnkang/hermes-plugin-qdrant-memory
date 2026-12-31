@@ -85,7 +85,8 @@ def test_health_cli(tmp_path, capsys, monkeypatch, native, contents, status, con
         "connected": "not_run",
         "verified": "not_run",
     }
-    assert report["reason"] and report["next_step"]
+    assert report["reason"]
+    assert report["next_step"]
     if contents is None:
         assert not home.exists()
     else:

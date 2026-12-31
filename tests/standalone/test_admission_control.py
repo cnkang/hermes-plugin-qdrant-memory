@@ -219,8 +219,9 @@ def test_windows_listener_fails_closed_without_exclusive_option(monkeypatch):
 
     monkeypatch.setattr(shared_service.os, "name", "nt")
     monkeypatch.delattr(shared_service.socket, "SO_EXCLUSIVEADDRUSE", raising=False)
+    sock = FakeSocket()
     with pytest.raises(RuntimeError):
-        shared_service._set_listener_reuse_option(FakeSocket())
+        shared_service._set_listener_reuse_option(sock)
 
 
 def test_listener_reuse_option_stays_reusable_on_posix(monkeypatch):
