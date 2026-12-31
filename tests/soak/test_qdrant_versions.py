@@ -3,7 +3,6 @@
 import io
 import runpy
 import shlex
-import sys
 import tomllib
 from importlib.metadata import version as installed_version
 from pathlib import Path
@@ -165,13 +164,11 @@ def test_public_declarations_share_one_runtime_range():
         ] == declared
 
 
-def test_upgrade_rehearsal_pins_both_server_versions():
+def test_upgrade_rehearsal_pins_both_server_versions(monkeypatch):
     """The patch-upgrade rehearsal keeps the previous image as a real fixture."""
-    sys.path.insert(0, str(ROOT))
-    try:
-        from scripts import qdrant_upgrade_rehearsal as rehearsal
-    finally:
-        sys.path.pop(0)
+    monkeypatch.syspath_prepend(str(ROOT))
+    from scripts import qdrant_upgrade_rehearsal as rehearsal
+
     assert rehearsal.CURRENT_IMAGE == QDRANT_IMAGE
     assert rehearsal.PREVIOUS_IMAGE == PREVIOUS_SERVER_IMAGE
     assert rehearsal.PREVIOUS_IMAGE != rehearsal.CURRENT_IMAGE

@@ -239,7 +239,8 @@ def test_concurrent_sessions_publish_only_latest_generations(memory, gate):
     assert memory.wait_idle()
 
     assert len(gate.calls) == 3
-    assert "cats 4" in gate.calls and "dogs 4" in gate.calls
+    assert "cats 4" in gate.calls
+    assert "dogs 4" in gate.calls
     assert "cats prefer silver tags" in memory.prefetch("cats", session_id="first")
     assert memory.prefetch("dogs", session_id="bob-session") == ""
     added = json.loads(
