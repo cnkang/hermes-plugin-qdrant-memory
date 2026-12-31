@@ -209,6 +209,47 @@ def _has_authorization_literal(match):
     return bool(delimiter and (username or password) and decoded.isprintable())
 
 
+def _matches_provider_token(text):
+    """Return True when text contains a recognized provider-specific token literal."""
+    if _STRUCTURED_TOKEN.search(text):
+        return True
+    if "_v1_" in text and _DIGITALOCEAN_TOKEN.search(text):
+        return True
+    if "xapp-" in text or "SG." in text:
+        return any(
+            _ADDITIONAL_PROVIDER_TOKEN.match(text, prefix.start())
+            for prefix in _ADDITIONAL_PROVIDER_PREFIX.finditer(text)
+        )
+    return False
+
+
+def _is_policy_prose_assignment(assignment_text, match, value, quoted):
+    """Return True for lowercase unquoted policy prose words rather than secrets."""
+    if not (match["prose"] and not quoted):
+        return False
+    if _POLICY_CLAUSE.match(assignment_text, match.start("value")):
+        return True
+    return bool(
+        value in _POLICY_PREDICATES
+        and match["value"] == value + "."
+        and _NEXT_SENTENCE.match(assignment_text, match.end())
+    )
+
+
+def _is_credential_assignment(assignment_text, match):
+    """Return True when a regex assignment match holds a plausible credential literal."""
+    value, quoted = _literal(match["value"])
+    if len(value) < (4 if quoted else 8):
+        return False
+    if match["aws_secret"] and _AWS_SECRET_VALUE.fullmatch(value):
+        return True
+    if len(value) >= 8 and value.isalpha() and value.islower():
+        return not _is_policy_prose_assignment(assignment_text, match, value, quoted)
+    if any(char.isdigit() or char in "_-+/!@#$%^&*" for char in value):
+        return True
+    return bool(quoted and (" " in value or (value.lower() != value and value.upper() != value)))
+
+
 def credential_reason(text):
     """Return a stable reason for a recognized literal, or None."""
     assignment_text = unicodedata.normalize("NFKC", text).translate(
@@ -217,41 +258,15 @@ def credential_reason(text):
     text = assignment_text.replace("`", "")
     if _PRIVATE_KEY.search(text):
         return "private_key"
-    if _STRUCTURED_TOKEN.search(text):
+    if _matches_provider_token(text):
         return "structured_token"
-    if "_v1_" in text and _DIGITALOCEAN_TOKEN.search(text):
-        return "structured_token"
-    if "xapp-" in text or "SG." in text:
-        for prefix in _ADDITIONAL_PROVIDER_PREFIX.finditer(text):
-            if _ADDITIONAL_PROVIDER_TOKEN.match(text, prefix.start()):
-                return "structured_token"
     if any(_literal(match["value"])[0] for match in _URL.finditer(text)):
         return "url_credentials"
     if any(_has_authorization_literal(match) for match in _AUTH.finditer(text)):
         return "authorization_header"
-    for match in _ASSIGNMENT.finditer(assignment_text):
-        value, quoted = _literal(match["value"])
-        if len(value) < (4 if quoted else 8):
-            continue
-        if match["aws_secret"] and _AWS_SECRET_VALUE.fullmatch(value):
-            return "credential_assignment"
-        if len(value) >= 8 and value.isalpha() and value.islower():
-            if (
-                match["prose"]
-                and not quoted
-                and (
-                    _POLICY_CLAUSE.match(assignment_text, match.start("value"))
-                    or (
-                        value in _POLICY_PREDICATES
-                        and match["value"] == value + "."
-                        and _NEXT_SENTENCE.match(assignment_text, match.end())
-                    )
-                )
-            ):
-                continue
-            return "credential_assignment"
-        if any(char.isdigit() or char in "_-+/!@#$%^&*" for char in value):
-            return "credential_assignment"
-        if quoted and (" " in value or (value.lower() != value and value.upper() != value)):
-            return "credential_assignment"
+    if any(
+        _is_credential_assignment(assignment_text, match)
+        for match in _ASSIGNMENT.finditer(assignment_text)
+    ):
+        return "credential_assignment"
     return None

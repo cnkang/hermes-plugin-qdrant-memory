@@ -146,6 +146,44 @@ def _memory_count(client, collection):
     ).count
 
 
+def _table_count(db, tables, table, namespace):
+    """Return row count for a collection-scoped table when present."""
+    if table not in tables:
+        return 0
+    return db.execute(f"SELECT COUNT(*) FROM {table} WHERE collection=?", (namespace,)).fetchone()[
+        0
+    ]
+
+
+def _read_write_watermark(db, tables, namespace):
+    """Read committed write watermark and reset epoch from the operations table."""
+    # A committed local operation is the durable evidence of a data
+    # mutation. The count catches a lower rowid that commits after a
+    # higher one, while the reset epoch catches a cleared Ledger whose
+    # rowids later restart at the same values. Neither failed nor
+    # merely admitted rows advance this boundary.
+    committed = db.execute(
+        "SELECT COALESCE(MAX(rowid),0),COUNT(*) FROM operations "
+        "WHERE collection=? AND status='COMMITTED'",
+        (namespace,),
+    ).fetchone()
+    epoch = 0
+    if "ledger_meta" in tables:
+        row = db.execute(
+            "SELECT value FROM ledger_meta WHERE collection=? AND key='reset_epoch'",
+            (namespace,),
+        ).fetchone()
+        try:
+            epoch = int(row[0]) if row else 0
+        except (TypeError, ValueError):
+            epoch = 0
+    return epoch, {
+        "max_rowid": committed[0],
+        "committed": committed[1],
+        "reset_epoch": epoch,
+    }
+
+
 def _ledger_snapshot(home, namespace, *, path=None, verify=False):
     """Read pending work and destructive intents from an existing ledger only."""
     path = (
@@ -181,41 +219,12 @@ def _ledger_snapshot(home, namespace, *, path=None, verify=False):
                         (namespace,),
                     )
                 )
-        if "qdrant_reset_intents" in tables:
-            snapshot["reset_intents"] = db.execute(
-                "SELECT COUNT(*) FROM qdrant_reset_intents WHERE collection=?", (namespace,)
-            ).fetchone()[0]
-        if "qdrant_scope_deletes" in tables:
-            snapshot["scope_deletes"] = db.execute(
-                "SELECT COUNT(*) FROM qdrant_scope_deletes WHERE collection=?", (namespace,)
-            ).fetchone()[0]
+        snapshot["reset_intents"] = _table_count(db, tables, "qdrant_reset_intents", namespace)
+        snapshot["scope_deletes"] = _table_count(db, tables, "qdrant_scope_deletes", namespace)
         if "operations" in tables:
-            # A committed local operation is the durable evidence of a data
-            # mutation. The count catches a lower rowid that commits after a
-            # higher one, while the reset epoch catches a cleared Ledger whose
-            # rowids later restart at the same values. Neither failed nor
-            # merely admitted rows advance this boundary.
-            committed = db.execute(
-                "SELECT COALESCE(MAX(rowid),0),COUNT(*) FROM operations "
-                "WHERE collection=? AND status='COMMITTED'",
-                (namespace,),
-            ).fetchone()
-            epoch = 0
-            if "ledger_meta" in tables:
-                row = db.execute(
-                    "SELECT value FROM ledger_meta WHERE collection=? AND key='reset_epoch'",
-                    (namespace,),
-                ).fetchone()
-                try:
-                    epoch = int(row[0]) if row else 0
-                except (TypeError, ValueError):
-                    epoch = 0
+            epoch, watermark = _read_write_watermark(db, tables, namespace)
             snapshot["reset_epoch"] = epoch
-            snapshot["write_watermark"] = {
-                "max_rowid": committed[0],
-                "committed": committed[1],
-                "reset_epoch": epoch,
-            }
+            snapshot["write_watermark"] = watermark
         snapshot.update(pending_shared(db, namespace))
         return snapshot
 
@@ -967,6 +976,58 @@ def _verify_backup_ledger(ctx, candidate):
         )
 
 
+def _is_candidate_backup_dir(candidate):
+    """Return True when candidate is a concrete non-partial backup directory."""
+    return not (
+        candidate.is_symlink() or not candidate.is_dir() or candidate.name.endswith(".partial")
+    )
+
+
+def _backup_candidates(root, prefixes, recorded):
+    """Yield deduplicated non-symlink, non-partial backup directories for matching prefixes."""
+    seen = set()
+    for prefix in prefixes:
+        candidates = sorted(root.glob(f"*-{prefix}"), reverse=True)
+        if recorded is not None and prefix == prefixes[-1]:
+            candidates.insert(0, recorded)
+        for candidate in candidates:
+            if candidate in seen:
+                continue
+            seen.add(candidate)
+            if _is_candidate_backup_dir(candidate):
+                yield prefix, candidate
+
+
+def _read_backup_marker(candidate, ctx, legacy, prefix):
+    """Load and validate the backup marker dict, or return None if ineligible."""
+    marker_path = candidate / BACKUP_MARKER
+    if marker_path.is_file():
+        marker = json.loads(marker_path.read_text(encoding="utf-8"))
+        if marker.get("instance_id") != ctx.state.get("instance_id"):
+            return None
+        identity = marker.get("identity")
+        if identity is not None and not isinstance(identity, dict):
+            return None
+        return marker
+    if legacy and prefix == ctx.state["plan_id"][:12]:
+        # A 0.7.0 backup has no marker.
+        return {}
+    return None
+
+
+def _backup_matches(marker, snapshot, ctx, checkpoint, expected_fingerprint):
+    """Return True when backup marker and snapshot match the plan checkpoint."""
+    checks = (
+        marker.get("plan_id") in (None, ctx.state["plan_id"]),
+        marker.get("collection") in (None, ctx.collection),
+        marker.get("points") in (None, snapshot["points"]),
+        _backup_fingerprint(marker) in (None, expected_fingerprint),
+        snapshot["points"] == checkpoint.get("points"),
+        _backup_fingerprint(snapshot) == expected_fingerprint,
+    )
+    return all(checks)
+
+
 def _recover_backup(ctx, *, recorded=None):
     """Adopt a verified backup that was copied before its step record landed."""
     root = Path(ctx.home).resolve() / "qdrant-memory" / "backups"
@@ -978,51 +1039,18 @@ def _recover_backup(ctx, *, recorded=None):
     if legacy:
         prefixes.append(ctx.state["plan_id"][:12])
     expected_fingerprint = _backup_fingerprint(checkpoint)
-    seen = set()
-    for prefix in prefixes:
-        candidates = sorted(root.glob(f"*-{prefix}"), reverse=True)
-        if recorded is not None and prefix == prefixes[-1]:
-            candidates.insert(0, recorded)
-        for candidate in candidates:
-            if candidate in seen:
+    for prefix, candidate in _backup_candidates(root, prefixes, recorded):
+        try:
+            marker = _read_backup_marker(candidate, ctx, legacy, prefix)
+            if marker is None:
                 continue
-            seen.add(candidate)
-            if candidate.is_symlink() or not candidate.is_dir():
-                continue
-            if candidate.name.endswith(".partial"):
-                continue
-            try:
-                marker_path = candidate / BACKUP_MARKER
-                if marker_path.is_file():
-                    marker = json.loads(marker_path.read_text(encoding="utf-8"))
-                    if marker.get("instance_id") != ctx.state.get("instance_id"):
-                        continue
-                    identity = marker.get("identity")
-                    if identity is not None and not isinstance(identity, dict):
-                        continue
-                elif not (legacy and prefix == ctx.state["plan_id"][:12]):
-                    continue
-                else:
-                    # A 0.7.0 backup has no marker.
-                    marker = {}
-                _verify_backup_ledger(ctx, candidate)
-                snapshot = _backup_snapshot(candidate / "qdrant", ctx.collection)
-            except _BackupStorageError:
-                raise
-            except Exception:
-                continue
-            if marker.get("plan_id") not in (None, ctx.state["plan_id"]):
-                continue
-            if marker.get("collection") not in (None, ctx.collection):
-                continue
-            if marker.get("points") not in (None, snapshot["points"]):
-                continue
-            if _backup_fingerprint(marker) not in (None, expected_fingerprint):
-                continue
-            if snapshot["points"] != checkpoint.get("points"):
-                continue
-            if _backup_fingerprint(snapshot) != expected_fingerprint:
-                continue
+            _verify_backup_ledger(ctx, candidate)
+            snapshot = _backup_snapshot(candidate / "qdrant", ctx.collection)
+        except _BackupStorageError:
+            raise
+        except Exception:
+            continue
+        if _backup_matches(marker, snapshot, ctx, checkpoint, expected_fingerprint):
             return str(candidate.relative_to(Path(ctx.home).resolve()))
     return None
 
@@ -1063,25 +1091,30 @@ DETECTORS = {
 }
 
 
+def _verify_completed_step(ctx, name):
+    """Re-verify durable backup or activation records for a step already marked done."""
+    if name == "backup" and ctx.backend == "embedded":
+        detail = _backup_done(ctx)
+        if detail is None:
+            raise UpgradeStateError(
+                "The recorded backup is missing or invalid and cannot be recovered; "
+                "run `upgrade plan --replace`."
+            )
+        if detail:
+            ctx.mark(name, "done", detected=True, **detail)
+    if name == "activate" and _activate_done(ctx) is None:
+        raise UpgradeStateError(
+            "The committed policy record no longer matches the saved plan; "
+            "run `upgrade plan --replace`."
+        )
+
+
 def _run_steps(ctx):
     """Run every step once, skipping recorded and detectable completions."""
     for name in STEPS:
         record = ctx.state["steps"].get(name, {"status": "pending"})
         if record.get("status") == "done":
-            if name == "backup" and ctx.backend == "embedded":
-                detail = _backup_done(ctx)
-                if detail is None:
-                    raise UpgradeStateError(
-                        "The recorded backup is missing or invalid and cannot be recovered; "
-                        "run `upgrade plan --replace`."
-                    )
-                if detail:
-                    ctx.mark(name, "done", detected=True, **detail)
-            if name == "activate" and _activate_done(ctx) is None:
-                raise UpgradeStateError(
-                    "The committed policy record no longer matches the saved plan; "
-                    "run `upgrade plan --replace`."
-                )
+            _verify_completed_step(ctx, name)
             continue
         detector = DETECTORS[name]
         detail = detector(ctx) if detector is not None else None
@@ -1281,6 +1314,40 @@ def _saved_state(home, cfg):
     return None, namespace
 
 
+def _plan_staleness(state, home, cfg, namespace):
+    """Return (stale, stale_reason, watermark) without failing on missing secrets/endpoint."""
+    if not namespace:
+        return False, None, None
+    try:
+        snapshot = _ledger_snapshot(home, namespace)
+        watermark = snapshot.get("write_watermark")
+        if _plan_is_stale(state, cfg, namespace):
+            return True, "destination", watermark
+        if state.get("phase") != PHASE_READY:
+            stale_reason = _watermark_stale(state, snapshot)
+            return stale_reason is not None, stale_reason, watermark
+        # A completed plan stays complete; later writes are normal.
+        return False, None, watermark
+    except Exception:
+        # Status must stay readable without resolved secrets or a reachable endpoint.
+        return None, None, None
+
+
+def _next_status_command(phase, stale):
+    """Return the operator command suggested for the current phase and staleness."""
+    if phase == PHASE_READY:
+        return None
+    if stale:
+        return _UPGRADE_REPLACE_CMD
+    if stale is False and phase in {PHASE_PLANNED, PHASE_FAILED}:
+        return "qdrant-memory upgrade apply --plan <plan_id>"
+    if stale is False and phase in {PHASE_APPLYING, PHASE_VERIFYING}:
+        return "qdrant-memory upgrade resume --plan <plan_id>"
+    if stale is False:
+        return _UPGRADE_REPLACE_CMD
+    return "qdrant-memory upgrade status"
+
+
 def status(home, cfg):
     """Report the saved plan and checkpoint without opening the destination."""
     state, namespace = _saved_state(home, cfg)
@@ -1295,39 +1362,8 @@ def status(home, cfg):
             "effective": effective["status"],
             "next": "qdrant-memory upgrade plan",
         }
-    stale_reason = None
-    watermark = None
-    try:
-        if namespace:
-            snapshot = _ledger_snapshot(home, namespace)
-            watermark = snapshot.get("write_watermark")
-            if _plan_is_stale(state, cfg, namespace):
-                stale = True
-                stale_reason = "destination"
-            elif state.get("phase") != PHASE_READY:
-                stale_reason = _watermark_stale(state, snapshot)
-                stale = stale_reason is not None
-            else:
-                # A completed plan stays complete; later writes are normal.
-                stale = False
-        else:
-            stale = False
-    except Exception:
-        # Status must stay readable without resolved secrets or a reachable endpoint.
-        stale = None
+    stale, stale_reason, watermark = _plan_staleness(state, home, cfg, namespace)
     phase = state.get("phase")
-    if phase == PHASE_READY:
-        next_command = None
-    elif stale:
-        next_command = _UPGRADE_REPLACE_CMD
-    elif stale is False and phase in {PHASE_PLANNED, PHASE_FAILED}:
-        next_command = "qdrant-memory upgrade apply --plan <plan_id>"
-    elif stale is False and phase in {PHASE_APPLYING, PHASE_VERIFYING}:
-        next_command = "qdrant-memory upgrade resume --plan <plan_id>"
-    elif stale is False:
-        next_command = _UPGRADE_REPLACE_CMD
-    else:
-        next_command = "qdrant-memory upgrade status"
     return {
         "phase": phase,
         "plan_id": state.get("plan_id"),
@@ -1346,7 +1382,7 @@ def status(home, cfg):
         "effective": effective["status"],
         "target": effective["target"],
         "requires_restart": phase == PHASE_READY,
-        "next": next_command,
+        "next": _next_status_command(phase, stale),
     }
 
 

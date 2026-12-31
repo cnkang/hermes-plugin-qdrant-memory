@@ -432,25 +432,8 @@ def _is_unsupported(user, text, direct_support, confirmed, untrusted_support):
     return user_cjk == text_cjk and bool(terms(text))
 
 
-def rejection_reason(event, candidate):
-    """Return a content-free reason to reject an automatic candidate, or None."""
-    invalid = structural_reason(candidate)
-    if invalid:
-        return invalid
-    text = candidate["text"]
-    if contains_credential(candidate):
-        return "credential"
-    screened = _screen_candidate_text(text)
-    if screened:
-        return screened
-
-    user = event.get("user")
-    assistant = event.get("assistant")
-    user = user if isinstance(user, str) else ""
-    assistant = assistant if isinstance(assistant, str) else ""
-    if not user.strip():
-        return "missing_source"
-
+def _source_rejection_reason(user, assistant, text):
+    """Check direct user support, privacy, untrusted origin, and clause grounding."""
     external = [match.group(0) for match in _TOOL.finditer(user)]
     direct = _TOOL.sub("\n", user)
     direct_segments = _segments(direct)
@@ -479,6 +462,28 @@ def rejection_reason(event, candidate):
     if _is_unsupported(user, text, direct_support, confirmed, untrusted_support):
         return "unsupported"
     return None
+
+
+def rejection_reason(event, candidate):
+    """Return a content-free reason to reject an automatic candidate, or None."""
+    invalid = structural_reason(candidate)
+    if invalid:
+        return invalid
+    text = candidate["text"]
+    if contains_credential(candidate):
+        return "credential"
+    screened = _screen_candidate_text(text)
+    if screened:
+        return screened
+
+    user = event.get("user")
+    assistant = event.get("assistant")
+    user = user if isinstance(user, str) else ""
+    assistant = assistant if isinstance(assistant, str) else ""
+    if not user.strip():
+        return "missing_source"
+
+    return _source_rejection_reason(user, assistant, text)
 
 
 _GENERIC_REPLACEMENT_TARGETS = frozenset(

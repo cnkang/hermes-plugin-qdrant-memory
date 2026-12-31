@@ -968,6 +968,39 @@ def _destination_policy(args):
     return policy["destination"]
 
 
+def _health_report(args, home, config_loader):
+    """Return the detailed or offline health report for the health command."""
+    if getattr(args, "details", False) or getattr(args, "text", False):
+        from .diagnostics import detailed_report
+
+        return detailed_report(home, config_loader=config_loader)
+    from .health import offline_report
+
+    return offline_report(home, config_loader=config_loader)
+
+
+def _run_discard_event(args, home, cfg, resources):
+    """Discard an unadmitted event under the caller's writer lease."""
+    if not (home / "qdrant-memory" / "state.db").is_file():
+        raise FileNotFoundError("No existing Native admission ledger")
+    ledger = Ledger(home, ledger_namespace(cfg))
+    resources.callback(ledger.close)
+    return ledger.discard_unadmitted_event(args.event_id)
+
+
+def _acquire_writer_lease(command, args, home, cfg, resources, progress):
+    """Acquire the destination writer lease for mutating commands."""
+    if command not in {"init", "migrate", "retry", "delete-all", "discard-unadmitted-event"}:
+        return
+    report(progress, "Acquiring writer lock")
+    lease = WriterLease.for_config(
+        home,
+        cfg,
+        destination_policy=_destination_policy(args) if command == "retry" else None,
+    )
+    resources.callback(lease.close)
+
+
 def _run(args, home=None, progress=None, *, config_loader=None, secret_reader=None):
     """Run maintenance with validated settings and reverse-order resource cleanup.
 
@@ -977,13 +1010,7 @@ def _run(args, home=None, progress=None, *, config_loader=None, secret_reader=No
     home = Path(home or active_home()).expanduser().absolute()
     command = args.qdrant_command
     if command == "health":
-        if getattr(args, "details", False) or getattr(args, "text", False):
-            from .diagnostics import detailed_report
-
-            return detailed_report(home, config_loader=config_loader)
-        from .health import offline_report
-
-        return offline_report(home, config_loader=config_loader)
+        return _health_report(args, home, config_loader)
     if command == "discard-unadmitted-event" and not getattr(args, "confirm_discard", False):
         raise ValueError("Explicit --confirm-discard is required")
     cfg = _command_config(args, home, config_loader, progress)
@@ -998,20 +1025,9 @@ def _run(args, home=None, progress=None, *, config_loader=None, secret_reader=No
         return _migration_preview(source[0], cfg, progress)
     pending_reset = _check_recovery(home, cfg, command)
     with ExitStack() as resources:
-        if command in {"init", "migrate", "retry", "delete-all", "discard-unadmitted-event"}:
-            report(progress, "Acquiring writer lock")
-            lease = WriterLease.for_config(
-                home,
-                cfg,
-                destination_policy=_destination_policy(args) if command == "retry" else None,
-            )
-            resources.callback(lease.close)
+        _acquire_writer_lease(command, args, home, cfg, resources, progress)
         if command == "discard-unadmitted-event":
-            if not (home / "qdrant-memory" / "state.db").is_file():
-                raise FileNotFoundError("No existing Native admission ledger")
-            ledger = Ledger(home, ledger_namespace(cfg))
-            resources.callback(ledger.close)
-            return ledger.discard_unadmitted_event(args.event_id)
+            return _run_discard_event(args, home, cfg, resources)
         if command in {"migrate", "delete-all"}:
             from .shared_state import require_no_pending_shared
 
