@@ -152,10 +152,35 @@ async def _require_https(request):
         raise LocalModelIntegrityError("Model downloads require HTTPS")
 
 
+async def _write_identity_stream(response, path, expected_size):
+    """Stream an identity-encoded download to disk while enforcing expected_size."""
+    received = 0
+    try:
+        chunks = aiter_identity_raw(
+            response,
+            encoding_error="Model download requires identity encoding",
+        )
+        with path.open("xb") as stream:
+            async for block in chunks:
+                received += len(block)
+                if received > expected_size:
+                    raise LocalModelIntegrityError("Model download exceeded its size limit")
+                stream.write(block)
+            stream.flush()
+            os.fsync(stream.fileno())
+    except ValueError as exc:
+        raise LocalModelIntegrityError(str(exc)) from None
+
+
+def _unlink_if_present(path):
+    """Remove a partial download artifact or symlink if it exists."""
+    if path.exists() or path.is_symlink():
+        path.unlink()
+
+
 async def _download(client, path, name, expected):
     """Cancel the entire network transfer, including headers and tiny fragments."""
     url = f"https://huggingface.co/{MODEL_REPOSITORY}/resolve/{MODEL_REVISION}/{name}"
-    received = 0
     try:
         async with asyncio.timeout(ARTIFACT_DOWNLOAD_SECONDS):
             # Follow only the redirect target. Automatic redirects consume the
@@ -170,23 +195,7 @@ async def _download(client, path, name, expected):
                             raise LocalModelIntegrityError("Unexpected model redirect credentials")
                         continue
                     response.raise_for_status()
-                    try:
-                        chunks = aiter_identity_raw(
-                            response,
-                            encoding_error="Model download requires identity encoding",
-                        )
-                        with path.open("xb") as stream:
-                            async for block in chunks:
-                                received += len(block)
-                                if received > expected[1]:
-                                    raise LocalModelIntegrityError(
-                                        "Model download exceeded its size limit"
-                                    )
-                                stream.write(block)
-                            stream.flush()
-                            os.fsync(stream.fileno())
-                    except ValueError as exc:
-                        raise LocalModelIntegrityError(str(exc)) from None
+                    await _write_identity_stream(response, path, expected[1])
                     break
     except TimeoutError as exc:
         raise LocalModelIntegrityError("Model download exceeded its time limit") from exc
@@ -201,18 +210,15 @@ async def _download_with_retry(client, staging, name, expected):
 
     path = staging / name
     for attempt in range(DOWNLOAD_ATTEMPTS):
-        if path.exists() or path.is_symlink():
-            path.unlink()
+        _unlink_if_present(path)
         try:
             await _download(client, path, name, expected)
             return
         except LocalModelIntegrityError:
-            if path.exists() or path.is_symlink():
-                path.unlink()
+            _unlink_if_present(path)
             raise
         except Exception as exc:
-            if path.exists() or path.is_symlink():
-                path.unlink()
+            _unlink_if_present(path)
             if not retryable(exc) or attempt + 1 == DOWNLOAD_ATTEMPTS:
                 raise
             cap = min(DOWNLOAD_RETRY_MAX_SECONDS, DOWNLOAD_RETRY_BASE_SECONDS * 2**attempt)

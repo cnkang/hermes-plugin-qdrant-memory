@@ -318,7 +318,7 @@ def _lookup(cfg, dotted):
     return value
 
 
-def legacy_effective(cfg):
+def legacy_effective():
     """Describe what a pre-policy destination keeps doing after the upgrade.
 
     A destination with no policy record continues to serve its existing dense
@@ -359,7 +359,7 @@ def effective_summary(home, namespace, cfg):
     if record is None:
         return {
             "status": "missing",
-            "effective": legacy_effective(cfg),
+            "effective": legacy_effective(),
             "target": target,
             "record": None,
         }
@@ -374,7 +374,7 @@ def effective_summary(home, namespace, cfg):
     status = "accepted" if matches_target(record, target) else "pending"
     return {
         "status": status,
-        "effective": policy or legacy_effective(cfg),
+        "effective": policy or legacy_effective(),
         "target": target,
         "record": {
             key: record.get(key)

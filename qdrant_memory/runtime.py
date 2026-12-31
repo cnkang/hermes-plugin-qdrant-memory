@@ -953,6 +953,52 @@ class Runtime:
             return start is None or newer(current, start)
         return False
 
+    def _plan_single_candidate(self, event, scope, filters, guarded, index, candidate, accepted):
+        """Return (identifier, old, value) for one candidate, or None when skipped/rejected."""
+        if guarded:
+            candidate, reason = self._guarded_candidate(event, candidate, accepted)
+            if reason:
+                self._reject_candidate(event, index, reason)
+                return None
+            self._admission_index = index
+        try:
+            return self._candidate_plan(event, scope, candidate, filters)
+        except PayloadLimitError:
+            if event.get("source") != "owner_lifecycle":
+                raise
+            self._skip_owner_payload()
+            return None
+
+    def _enqueue_one_proposal(self, identifier, choices):
+        """Queue one non-ambiguous UPSERT proposal and record SKIP/ADD/UPDATE counters."""
+        old, value = choices[0]
+        ambiguous = any(proposal != value for _, proposal in choices[1:])
+        if ambiguous:
+            self.ledger.increment("ambiguous_target_rejected")
+            for _ in choices:
+                self._count_decision("SKIP")
+            return None
+        for _ in choices[1:]:
+            self._count_decision("SKIP")
+        key = self.operation(
+            identifier,
+            "UPSERT",
+            value,
+            source_id=REPLACE if old else CREATE,
+            source_version=digest(old.payload) if old else "",
+        )
+        self._count_decision("UPDATE" if old else "ADD")
+        return key
+
+    def _enqueue_candidate_proposals(self, proposals):
+        """Queue non-ambiguous UPSERT operations and account for skipped duplicates/conflicts."""
+        keys = []
+        for identifier, choices in proposals.items():
+            key = self._enqueue_one_proposal(identifier, choices)
+            if key is not None:
+                keys.append(key)
+        return keys
+
     def _prepare_candidates(self, event, scope):
         """Reject competing edits to a single target without losing unrelated work."""
         proposals = {}
@@ -963,48 +1009,16 @@ class Runtime:
             event.pop("admission_rejections", None)
         for index, candidate in enumerate(event["candidates"]):
             self.check_active()
-            if guarded:
-                candidate, reason = self._guarded_candidate(event, candidate, accepted)
-                if reason:
-                    self._reject_candidate(event, index, reason)
-                    continue
-            try:
-                if guarded:
-                    self._admission_index = index
-                plan = self._candidate_plan(event, scope, candidate, filters)
-            except PayloadLimitError:
-                if event.get("source") != "owner_lifecycle":
-                    raise
-                self._skip_owner_payload()
-                continue
+            plan = self._plan_single_candidate(
+                event, scope, filters, guarded, index, candidate, accepted
+            )
             if plan:
                 identifier, old, value = plan
                 proposals.setdefault(identifier, []).append((old, value))
                 if guarded:
                     accepted.append(candidate["text"])
-
         self._require_capture(event)
-        keys = []
-        for identifier, choices in proposals.items():
-            old, value = choices[0]
-            ambiguous = any(proposal != value for _, proposal in choices[1:])
-            if ambiguous:
-                self.ledger.increment("ambiguous_target_rejected")
-            for _ in range(len(choices) if ambiguous else len(choices) - 1):
-                self._count_decision("SKIP")
-            if ambiguous:
-                continue
-            keys.append(
-                self.operation(
-                    identifier,
-                    "UPSERT",
-                    value,
-                    source_id=REPLACE if old else CREATE,
-                    source_version=digest(old.payload) if old else "",
-                )
-            )
-            self._count_decision("UPDATE" if old else "ADD")
-        return keys
+        return self._enqueue_candidate_proposals(proposals)
 
     def _check_previous_mirror(self, event, scope, old_id, previous_hash):
         """Do not remove a newer edit through an old builtin content reference."""

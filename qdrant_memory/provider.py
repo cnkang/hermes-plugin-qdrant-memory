@@ -933,6 +933,47 @@ class QdrantMemoryProvider(MemoryProvider):
         scope = self._scope(session)
         return scope if value["authors"] == {scope.user_id} else None
 
+    def _prepare_transcript_event(self, value):
+        """Attach resolved scope and extract flag to transcript events; return False to skip."""
+        scope = self._transcript_scope(value["session_id"])
+        if value["kind"] == "session_end" and scope is None:
+            return False
+        value["scope"] = (scope or Scope("__mixed__", None)).as_dict()
+        if value["kind"] == "checkpoint":
+            value["extract"] = self._primary and scope is not None
+        return True
+
+    def _admit_native_owner_events(self, value):
+        """Expand value through the native owner while recording terminal admission failures."""
+        try:
+            return self._native_owner.events(value)
+        except PermissionError as exc:
+            unadmitted = {**value, "source": "native_owner_unadmitted"}
+            key = self.ledger.enqueue_event(unadmitted)
+            self.ledger.failure("events", key, exc, terminal=True)
+            raise
+        except Exception as exc:
+            unadmitted = {**value, "source": "native_owner_unadmitted"}
+            key = self.ledger.enqueue_event(unadmitted)
+            self.ledger.failure("events", key, exc, terminal=True)
+            self._native_owner.owner.blocked = True
+            raise
+
+    def _enqueue_captured_events(self, values):
+        """Enqueue primary and shared captures, deferring non-primary backlog overflows."""
+        for index, captured in enumerate(values):
+            try:
+                self._enqueue_event(captured)
+            except OwnerBacklogFull:
+                if self._native_owner is None or index == 0:
+                    # The private capture is the turn's primary path; do not
+                    # silently drop it as if a shared rule were denied.
+                    raise
+                # The rule was authorized; only the durable backlog refused
+                # it. Count that separately from a policy denial and leave
+                # the capture out of the ledger, as before.
+                self._native_owner._defer_capture(index)
+
     def _event(self, value):
         """Persist a small immutable event transaction before enqueueing expensive work."""
         with self._condition:
@@ -940,42 +981,15 @@ class QdrantMemoryProvider(MemoryProvider):
             if contains_credential(value):
                 self.ledger.increment(CREDENTIAL_REJECTED)
                 return False
-            if value["kind"] in {"session_end", "checkpoint"}:
-                scope = self._transcript_scope(value["session_id"])
-                if value["kind"] == "session_end" and scope is None:
-                    return
-                value["scope"] = (scope or Scope("__mixed__", None)).as_dict()
-                if value["kind"] == "checkpoint":
-                    value["extract"] = self._primary and scope is not None
-            values = [value]
-            if self._native_owner is not None:
-                try:
-                    values = self._native_owner.events(value)
-                except PermissionError as exc:
-                    value = {**value, "source": "native_owner_unadmitted"}
-                    key = self.ledger.enqueue_event(value)
-                    self.ledger.failure("events", key, exc, terminal=True)
-                    raise
-                except Exception as exc:
-                    value = {**value, "source": "native_owner_unadmitted"}
-                    key = self.ledger.enqueue_event(value)
-                    self.ledger.failure("events", key, exc, terminal=True)
-                    self._native_owner.owner.blocked = True
-                    raise
-            for index, captured in enumerate(values):
-                try:
-                    self._enqueue_event(captured)
-                except OwnerBacklogFull:
-                    if self._native_owner is None:
-                        raise
-                    if index == 0:
-                        # The private capture is the turn's primary path; do not
-                        # silently drop it as if a shared rule were denied.
-                        raise
-                    # The rule was authorized; only the durable backlog refused
-                    # it. Count that separately from a policy denial and leave
-                    # the capture out of the ledger, as before.
-                    self._native_owner._defer_capture(index)
+            if value["kind"] in {
+                "session_end",
+                "checkpoint",
+            } and not self._prepare_transcript_event(value):
+                return
+            values = (
+                [value] if self._native_owner is None else self._admit_native_owner_events(value)
+            )
+            self._enqueue_captured_events(values)
 
     def _enqueue_event(self, value):
         """Queue an already-authorized durable event on the one existing worker."""

@@ -52,6 +52,35 @@ def _check_candidate(candidate):
     )
 
 
+def _valid_candidate_event(event, candidate_fields):
+    """Validate versioned candidate event shape and replacement_context rules."""
+    candidate_list = event.get("candidates")
+    valid = (
+        event.get("candidate_schema") == _CANDIDATE_SCHEMA
+        and isinstance(candidate_list, list)
+        and len(candidate_list) <= _MAX_CANDIDATES
+        and all(_check_candidate(item) for item in candidate_list)
+    )
+    if not valid:
+        return False
+    if any(item["replacement_intent"] for item in candidate_list):
+        context = event.get("replacement_context")
+        return (
+            candidate_fields == _CANDIDATE_CONTEXT_FIELDS
+            and isinstance(context, str)
+            and 0 < len(context.strip()) <= 2048
+        )
+    return candidate_fields == _CANDIDATE_FIELDS
+
+
+def _within_event_size_limit(event):
+    """Return True when the UTF-8 JSON encoding fits within the 128 KiB limit."""
+    try:
+        return len(json.dumps(event, ensure_ascii=False).encode("utf-8")) <= 131072
+    except UnicodeEncodeError:
+        return False
+
+
 def _check_turn(event):
     """Reject anything except a bounded raw turn or versioned candidate event."""
     if not isinstance(event, dict):
@@ -70,29 +99,8 @@ def _check_turn(event):
     if valid and raw_turn:
         valid = all(isinstance(event[key], str) for key in ("user", "assistant"))
     elif valid and candidates:
-        candidate_list = event.get("candidates")
-        valid = (
-            event.get("candidate_schema") == _CANDIDATE_SCHEMA
-            and isinstance(candidate_list, list)
-            and len(candidate_list) <= _MAX_CANDIDATES
-            and all(_check_candidate(item) for item in candidate_list)
-        )
-        has_replacement = valid and any(item["replacement_intent"] for item in candidate_list)
-        if has_replacement:
-            context = event.get("replacement_context")
-            valid = (
-                candidate_fields == _CANDIDATE_CONTEXT_FIELDS
-                and isinstance(context, str)
-                and 0 < len(context.strip()) <= 2048
-            )
-        else:
-            valid = valid and candidate_fields == _CANDIDATE_FIELDS
-    if valid:
-        try:
-            valid = len(json.dumps(event, ensure_ascii=False).encode("utf-8")) <= 131072
-        except UnicodeEncodeError:
-            valid = False
-    if not valid:
+        valid = _valid_candidate_event(event, candidate_fields)
+    if not (valid and _within_event_size_limit(event)):
         raise ValueError("Invalid lifecycle event")
 
 
@@ -341,46 +349,64 @@ class OwnerLifecycle:
                 "SELECT * FROM owner_events_v1 WHERE collection=? AND event_json!='{}'",
                 (rt.ledger.collection,),
             ).fetchall()
-            deferred = []
-            failures = 0
-            for row in rows:
-                try:
-                    rt.ledger.enqueue_event(json.loads(row["event_json"]))
-                except CredentialContentError:
-                    # Retain legacy receipts for explicit recovery, but replay unrelated work.
-                    failures += 1
-                except OwnerBacklogFull:
-                    # Keep the receipt for a later recovery instead of failing
-                    # Owner construction while the budget is full.
-                    deferred.append(row)
+            deferred, failures = _enqueue_receipts(rt.ledger, rows)
             failures += rt.recover()
             if deferred:
                 # Recovery may have committed queued work and released budget.
                 # Retry each deferred receipt exactly once; if the budget is
                 # still full, retain it for the next startup rather than spin.
-                for row in deferred:
-                    try:
-                        event_key = rt.ledger.enqueue_event(json.loads(row["event_json"]))
-                    except OwnerBacklogFull:
-                        continue
-                    except CredentialContentError:
-                        failures += 1
-                        continue
-                    try:
-                        rt.process_event(event_key)
-                    except EventQuarantined:
-                        continue
-                    except Exception:
-                        failures += 1
+                failures += _replay_deferred_receipts(rt, deferred)
             if failures:
                 self.owner.blocked = True
-            with rt.ledger.lock, rt.ledger.db:
-                rt.ledger.db.execute(
-                    "UPDATE owner_events_v1 SET event_json='{}' WHERE collection=? AND event_key IN "
-                    "(SELECT event_id FROM events WHERE collection=? AND status IN ('COMMITTED','CANCELLED'))",
-                    (rt.ledger.collection, rt.ledger.collection),
-                )
+            _clear_settled_receipts(rt.ledger)
             return failures
+
+
+def _replay_deferred_receipts(rt, deferred):
+    """Retry deferred owner receipts once after runtime recovery releases budget."""
+    failures = 0
+    for row in deferred:
+        try:
+            event_key = rt.ledger.enqueue_event(json.loads(row["event_json"]))
+        except OwnerBacklogFull:
+            continue
+        except CredentialContentError:
+            failures += 1
+            continue
+        try:
+            rt.process_event(event_key)
+        except EventQuarantined:
+            continue
+        except Exception:
+            failures += 1
+    return failures
+
+
+def _clear_settled_receipts(ledger):
+    """Scrub event_json for receipts whose ledger events committed or cancelled."""
+    with ledger.lock, ledger.db:
+        ledger.db.execute(
+            "UPDATE owner_events_v1 SET event_json='{}' WHERE collection=? AND event_key IN "
+            "(SELECT event_id FROM events WHERE collection=? AND status IN ('COMMITTED','CANCELLED'))",
+            (ledger.collection, ledger.collection),
+        )
+
+
+def _enqueue_receipts(ledger, rows):
+    """Re-enqueue persisted owner receipts, returning (deferred_rows, failure_count)."""
+    deferred = []
+    failures = 0
+    for row in rows:
+        try:
+            ledger.enqueue_event(json.loads(row["event_json"]))
+        except CredentialContentError:
+            # Retain legacy receipts for explicit recovery, but replay unrelated work.
+            failures += 1
+        except OwnerBacklogFull:
+            # Keep the receipt for a later recovery instead of failing
+            # Owner construction while the budget is full.
+            deferred.append(row)
+    return deferred, failures
 
 
 def record_filters(event):

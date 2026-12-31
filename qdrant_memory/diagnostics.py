@@ -97,13 +97,13 @@ def _yaml(path):
 
 
 def _resolve_backend_unavailable():
-    """Return a 1-tuple of ConfigBackendUnavailable when the host defines it."""
+    """Return ConfigBackendUnavailable when the host defines it, else None."""
     exc_type = getattr(
         sys.modules.get("hermes_cli.config_backend"), "ConfigBackendUnavailable", None
     )
     if isinstance(exc_type, type) and issubclass(exc_type, BaseException):
-        return (exc_type,)
-    return ()
+        return exc_type
+    return None
 
 
 def _read_user_memory_config(home, ignored):
@@ -171,7 +171,8 @@ def _selection(home, standalone):
             ignored = os.environ.get("HERMES_IGNORE_USER_CONFIG") == "1"
         else:
             # An unavailable Hermes configuration backend raises a SystemExit subclass.
-            backend_unavailable = _resolve_backend_unavailable()
+            exc_type = _resolve_backend_unavailable()
+            backend_unavailable = () if exc_type is None else (exc_type,)
             if not isinstance(get_config_backend(), FileBackend):
                 return "unknown"
             ignored = user_config_ignored()
