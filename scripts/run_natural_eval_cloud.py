@@ -27,9 +27,10 @@ import urllib.request
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import httpx
+if TYPE_CHECKING:
+    import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -43,7 +44,9 @@ from scripts.natural_eval.scoring_v2 import aggregate_v2  # noqa: E402
 from scripts.natural_eval.worker import (  # noqa: E402
     Driver,
     atomic_json,
+    ephemeral_owner_token,
     initial_trace,
+    install_network_guard,
     next_profile,
     prepare_profiles,
     read_json,
@@ -61,7 +64,7 @@ OLLAMA_EMBED_MODEL = "qwen3-embedding:0.6b"
 OLLAMA_EMBED_DIMENSIONS = 1024
 OLLAMA_EMBED_DIGEST = "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d"
 
-DEFAULT_CHAT_MODEL = "google/gemma-4-26b-a4b-it:free"
+DEFAULT_CHAT_MODEL = "google/gemma-4-31b-it:free"
 FREE_MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}:free$")
 COLLECTION_PREFIX_RE = re.compile(r"^qm_nateval_[0-9]+_[0-9]+_$")
 SAFE_SEGMENT_RE = re.compile(r"[^a-z0-9_]+")
@@ -223,7 +226,12 @@ def post_openrouter_chat(
     }
     url = f"{OPENROUTER_BASE_URL}/chat/completions"
     own_client = client is None
-    active = client or httpx.Client(trust_env=False, follow_redirects=False, timeout=timeout)
+    if own_client:
+        import httpx
+
+        active = httpx.Client(trust_env=False, follow_redirects=False, timeout=timeout)
+    else:
+        active = client
     try:
         for attempt in range(max_retries + 1):
             with active.stream("POST", url, json=payload, headers=headers) as response:
@@ -274,6 +282,46 @@ def assert_no_secrets(text: str, secret_values: list[str]) -> None:
     for secret in secret_values:
         if secret and len(secret) >= 6 and secret in text:
             raise RuntimeError("Refusing to write artifact containing a secret value")
+
+
+def _redact_text(text: str, secret_values: list[str], *, limit: int = 240) -> str:
+    """Replace secret values, collapse whitespace, and bound diagnostic length."""
+    cleaned = " ".join(str(text).split())
+    for secret in secret_values:
+        if secret and len(secret) >= 6 and secret in cleaned:
+            cleaned = cleaned.replace(secret, "[REDACTED]")
+    return cleaned[:limit]
+
+
+def _summarize_failures(
+    records: list[dict[str, Any]], secret_values: list[str]
+) -> list[dict[str, str]]:
+    """Collect concise redacted error diagnostics for any non-scored case records."""
+    failures: list[dict[str, str]] = []
+    for record in records:
+        if record.get("status") == "scored":
+            continue
+        err = (record.get("trace") or {}).get("error") or {}
+        failures.append(
+            {
+                "case": str(record.get("case", "")),
+                "arm": str(record.get("arm", "")),
+                "error_type": str(err.get("type", "Unknown")),
+                "message": _redact_text(err.get("message", ""), secret_values),
+            }
+        )
+    return failures
+
+
+def _arms_have_failures(arms_report: dict[str, Any]) -> bool:
+    """Return True if any arm scored zero valid cases or recorded any failure."""
+    if not arms_report:
+        return True
+    for arm_data in arms_report.values():
+        counts = (arm_data.get("v1") or {}).get("counts") or {}
+        if counts.get("validly_scored", 0) == 0 or counts.get("failed", 0) > 0:
+            return True
+    return False
 
 
 def write_summary_with_digest(
@@ -469,6 +517,7 @@ def _execute_arm_phase(*, host: Path, job: dict[str, Any], api_key: str | None) 
             "HERMES_HOME": str(home),
             "HERMES_RUNTIME_DIR": str(work / "runtime"),
             "TMPDIR": str(work / "tmp"),
+            "QM_NATURAL_EVAL_TOKEN": ephemeral_owner_token(work),
             "NO_PROXY": "127.0.0.1,localhost",
             "no_proxy": "127.0.0.1,localhost",
         }
@@ -477,12 +526,17 @@ def _execute_arm_phase(*, host: Path, job: dict[str, Any], api_key: str | None) 
         key_env = config.get("qdrant_key_env", "QDRANT_API_KEY")
         if os.environ.get(key_env):
             os.environ["QDRANT_API_KEY"] = os.environ[key_env]
+    port_file = work / "model-port.json"
+    if port_file.exists():
+        config = {**config, "_port": read_json(port_file)["port"]}
     service = (
         OpenRouterModelService(config, api_key=api_key or "")
         if config["model_mode"] == "real"
         else ModelService(config)
     )
     service.start()
+    if not port_file.exists():
+        atomic_json(port_file, {"port": service.server.server_port})
     service.phase = "recall" if trace.get("boundary_seen") else "capture"
     driver = _ArmDriver(job, service)
     result: dict[str, Any] = {"ok": False, "next": job["start"]}
@@ -506,7 +560,21 @@ def _execute_arm_phase(*, host: Path, job: dict[str, Any], api_key: str | None) 
     return result
 
 
-def _run_case_subprocess(payload_path: Path, out_path: Path, timeout: int = 300) -> dict[str, Any]:
+def _last_nonempty_line(text: str) -> str:
+    for line in reversed(text.splitlines()):
+        stripped = line.strip()
+        if stripped:
+            return stripped
+    return ""
+
+
+def _run_case_subprocess(
+    payload_path: Path,
+    out_path: Path,
+    timeout: int = 300,
+    *,
+    secret_values: list[str] | None = None,
+) -> dict[str, Any]:
     """Invoke a single case in an isolated Python process so state never leaks."""
     cmd = [
         sys.executable,
@@ -519,7 +587,9 @@ def _run_case_subprocess(payload_path: Path, out_path: Path, timeout: int = 300)
     ]
     proc = subprocess.run(cmd, check=False, timeout=timeout, capture_output=True, text=True)
     if proc.returncode != 0 or not out_path.exists():
-        raise RuntimeError(f"Isolated case worker failed (exit={proc.returncode})")
+        tail = _last_nonempty_line(proc.stderr or proc.stdout or "")
+        detail = _redact_text(tail, secret_values or []) if tail else "no output"
+        raise RuntimeError(f"Isolated case worker failed (exit={proc.returncode}): {detail}")
     return read_json(out_path)
 
 
@@ -530,6 +600,18 @@ def _preflight_ollama(url: str, model: str) -> None:
     names = {m.get("name") for m in tags.get("models", [])}
     if model not in names:
         raise RuntimeError(f"Ollama embedding model not installed: {model}")
+
+
+def _score_arm_with_failures(
+    records: list[dict[str, Any]],
+    cases_by_id: dict[str, dict[str, Any]],
+    secret_values: list[str],
+) -> dict[str, Any]:
+    report = score_lane_records(records, cases_by_id)
+    failures = _summarize_failures(records, secret_values)
+    if failures:
+        report["failures"] = failures
+    return report
 
 
 def _cmd_openrouter(args: argparse.Namespace) -> int:
@@ -546,6 +628,7 @@ def _cmd_openrouter(args: argparse.Namespace) -> int:
         "chat_url": OPENROUTER_BASE_URL,
         "chat_key_env": "OPENROUTER_API_KEY",
         "extraction": "hermes",
+        "extraction_url": OPENROUTER_BASE_URL,
         "extraction_model": chat_model,
         "embedding": "ollama",
         "embedding_url": args.ollama_url,
@@ -557,6 +640,7 @@ def _cmd_openrouter(args: argparse.Namespace) -> int:
         "drain_timeout": 60,
         "request_timeout": 90,
     }
+    secrets_list = [api_key]
     arms_report: dict[str, Any] = {}
     with tempfile.TemporaryDirectory(prefix="nateval-or-") as tmp:
         for arm in ARMS:
@@ -575,8 +659,10 @@ def _cmd_openrouter(args: argparse.Namespace) -> int:
                         "collection_name": None,
                     },
                 )
-                records.append(_run_case_subprocess(payload, out, timeout=300))
-            arms_report[arm["id"]] = score_lane_records(records, cases_by_id)
+                records.append(
+                    _run_case_subprocess(payload, out, timeout=300, secret_values=secrets_list)
+                )
+            arms_report[arm["id"]] = _score_arm_with_failures(records, cases_by_id, secrets_list)
     summary = {
         "format": "natural-eval-cloud-v1",
         "mode": "openrouter",
@@ -588,8 +674,8 @@ def _cmd_openrouter(args: argparse.Namespace) -> int:
         "cases": list(OPENROUTER_CASES),
         "arms": arms_report,
     }
-    write_summary_with_digest(Path(args.output), summary, secret_values=[api_key])
-    return 0
+    write_summary_with_digest(Path(args.output), summary, secret_values=secrets_list)
+    return 0 if not _arms_have_failures(arms_report) else 1
 
 
 def _cmd_qdrant_cloud(args: argparse.Namespace) -> int:
@@ -616,6 +702,7 @@ def _cmd_qdrant_cloud(args: argparse.Namespace) -> int:
         "drain_timeout": 60,
         "request_timeout": 90,
     }
+    secrets_list = [qdrant_url, qdrant_key]
     arms_report: dict[str, Any] = {}
     cleanup_report: dict[str, Any] = {
         "prefix": prefix,
@@ -645,17 +732,23 @@ def _cmd_qdrant_cloud(args: argparse.Namespace) -> int:
                             },
                         )
                         try:
-                            records.append(_run_case_subprocess(payload, out, timeout=300))
+                            records.append(
+                                _run_case_subprocess(
+                                    payload, out, timeout=300, secret_values=secrets_list
+                                )
+                            )
                         finally:
                             if client.collection_exists(cname):
                                 client.delete_collection(cname)
-                    arms_report[arm["id"]] = score_lane_records(records, cases_by_id)
+                    arms_report[arm["id"]] = _score_arm_with_failures(
+                        records, cases_by_id, secrets_list
+                    )
             nc108_report = run_nc108_stage_faults()
         finally:
             cleanup_report = cleanup_prefixed_collections(client, prefix)
             output_dir.mkdir(parents=True, exist_ok=True)
             serialized_cleanup = json.dumps(cleanup_report, sort_keys=True, indent=2) + "\n"
-            assert_no_secrets(serialized_cleanup, [qdrant_url, qdrant_key])
+            assert_no_secrets(serialized_cleanup, secrets_list)
             (output_dir / "cleanup_report.json").write_bytes(serialized_cleanup.encode("utf-8"))
 
     summary = {
@@ -668,8 +761,8 @@ def _cmd_qdrant_cloud(args: argparse.Namespace) -> int:
         "nc108_stage_faults": nc108_report,
         "cleanup": cleanup_report,
     }
-    write_summary_with_digest(output_dir, summary, secret_values=[qdrant_url, qdrant_key])
-    return 0 if cleanup_report["clean"] else 1
+    write_summary_with_digest(output_dir, summary, secret_values=secrets_list)
+    return 0 if cleanup_report["clean"] and not _arms_have_failures(arms_report) else 1
 
 
 def _cmd_cleanup(args: argparse.Namespace) -> int:
@@ -691,6 +784,7 @@ def _cmd_case(args: argparse.Namespace) -> int:
     config = dict(payload["config"])
     if config.get("storage") == "cloud" and not config.get("qdrant_url"):
         config["qdrant_url"] = os.environ.get("QDRANT_CLOUD_URL", "")
+    install_network_guard(config)
     api_key = os.environ.get("OPENROUTER_API_KEY") if config["model_mode"] == "real" else None
     record = _run_single_case(
         host=Path(payload["host"]),

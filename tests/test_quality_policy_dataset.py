@@ -413,8 +413,9 @@ def test_rescore_rejects_lost_provider_failure_marker(tmp_path, dataset, locatio
         report["execution"] = {"provider_failures": 1}
     source, output = tmp_path / "stored.json", tmp_path / "rescored.json"
     source.write_text(json.dumps(report))
+    rescore = runner()["rescore"]
     with pytest.raises(ValueError, match="provider failure count"):
-        runner()["rescore"](DATASET, source, output)
+        rescore(DATASET, source, output)
     assert not output.exists()
 
 
@@ -439,8 +440,9 @@ def test_rescore_rejects_contradictory_execution_coverage(tmp_path, dataset, sum
     stored = [{"id": case["id"], "rows": []} for case in dataset["cases"]]
     source, output = tmp_path / "stored.json", tmp_path / "rescored.json"
     source.write_text(json.dumps({"case_results": stored, **summary}))
+    rescore = runner()["rescore"]
     with pytest.raises(ValueError, match="execution"):
-        runner()["rescore"](DATASET, source, output)
+        rescore(DATASET, source, output)
     assert not output.exists()
 
 
@@ -452,10 +454,10 @@ def test_rescore_cli_rejects_lost_invalid_output_on_skip(tmp_path, dataset, evid
     next(row for row in stored if row["id"] == skip_id).update(evidence)
     source, output = tmp_path / "stored.json", tmp_path / "rescored.json"
     source.write_text(json.dumps({"case_results": stored}), encoding="utf-8")
+    main = runner()["main"]
+    argv = ["--dataset", str(DATASET), "--rescore", str(source), "--output", str(output)]
     with pytest.raises(SystemExit) as exc:
-        runner()["main"](
-            ["--dataset", str(DATASET), "--rescore", str(source), "--output", str(output)]
-        )
+        main(argv)
     assert exc.value.code == 2
     assert not output.exists()
 

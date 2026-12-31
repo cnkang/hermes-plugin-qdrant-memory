@@ -291,6 +291,26 @@ def test_workflow_security_invariants() -> None:
 
     qc_steps = jobs["qdrant-cloud-natural-eval"]["steps"]
     assert jobs["qdrant-cloud-natural-eval"]["environment"] == "qdrant-cloud"
+    assert any(
+        s.get("name") == "Build isolated dependencies through PM"
+        and s.get("working-directory") == ".host"
+        and "pm.build_env" in s.get("run", "")
+        for s in or_steps
+    )
+    assert any(
+        s.get("name") == "Build isolated dependencies through PM"
+        and s.get("working-directory") == ".host"
+        and "pm.build_env" in s.get("run", "")
+        for s in qc_steps
+    )
+    assert any(
+        '.test-env/bin/python" scripts/run_natural_eval_cloud.py openrouter' in s.get("run", "")
+        for s in or_steps
+    )
+    assert any(
+        '.test-env/bin/python" scripts/run_natural_eval_cloud.py qdrant-cloud' in s.get("run", "")
+        for s in qc_steps
+    )
     cleanup_steps = [
         s
         for s in qc_steps
@@ -299,6 +319,101 @@ def test_workflow_security_invariants() -> None:
     assert len(cleanup_steps) == 1
     assert cleanup_steps[0]["if"] == "always()"
     assert (
+        '.test-env/bin/python" scripts/run_natural_eval_cloud.py cleanup' in cleanup_steps[0]["run"]
+    )
+    assert (
         "qm_nateval_${{ github.run_id }}_${{ github.run_attempt }}_"
         in cleanup_steps[0]["env"]["EVAL_PREFIX"]
     )
+
+
+def test_failure_summary_redacts_secrets_and_flags_failed_arms() -> None:
+    """Failed records emit redacted error diagnostics and cause non-zero exit detection."""
+    secret_url = "https://example-cluster.cloud.qdrant.io:6333"
+    secret_key = "qdrant-super-secret-key"
+    records = [
+        {
+            "case": "NC031",
+            "arm": "C",
+            "status": "failed",
+            "trace": {
+                "error": {
+                    "type": "ModuleNotFoundError",
+                    "message": f"failed connecting to {secret_url}\nwith key {secret_key}",
+                }
+            },
+        }
+    ]
+    failures = runner._summarize_failures(records, [secret_url, secret_key])
+    assert len(failures) == 1
+    assert failures[0]["case"] == "NC031"
+    assert failures[0]["error_type"] == "ModuleNotFoundError"
+    assert secret_url not in failures[0]["message"]
+    assert secret_key not in failures[0]["message"]
+    assert "[REDACTED]" in failures[0]["message"]
+
+    assert runner._arms_have_failures({}) is True
+    assert runner._arms_have_failures({"C": {"v1": {"counts": {"validly_scored": 0, "failed": 0}}}})
+    assert runner._arms_have_failures({"C": {"v1": {"counts": {"validly_scored": 1, "failed": 1}}}})
+    assert not runner._arms_have_failures(
+        {"C": {"v1": {"counts": {"validly_scored": 1, "failed": 0}}}}
+    )
+
+
+def test_arm_driver_applies_prefixed_collection_name_matching_cleanup(tmp_path: Path) -> None:
+    """Remote collections use the run-scoped prefix so cleanup deletes every created one."""
+    prefix = "qm_nateval_77_2_"
+    cname = runner.build_collection_name(prefix, "C-default", "NC031")
+    home = tmp_path / "profiles" / "main"
+    home.mkdir(parents=True)
+    job = {
+        "run_id": "77_2",
+        "lane": {"id": "C-default", "arm": "C", "source": str(ROOT)},
+        "case": {"id": "NC031", "steps": []},
+        "config": {
+            "storage": "cloud",
+            "qdrant_url": "https://example.invalid:6333",
+            "chat_model": "fixture-chat-v1",
+            "extraction": "hermes",
+            "embedding": "fixture",
+            "embedding_model": "fixture-lexical-v1",
+            "embedding_dimensions": 128,
+            "collection_name": cname,
+            "plugin_overrides": {},
+        },
+        "work": str(tmp_path),
+        "profile": "main",
+        "trace": runner.initial_trace(),
+    }
+    fake_service = SimpleNamespace(url="http://127.0.0.1:1")
+    driver = runner._ArmDriver(job, fake_service)
+    driver.configure()
+    plugin_cfg = json.loads((home / "qdrant-memory.json").read_text(encoding="utf-8"))
+    created_name = plugin_cfg["qdrant"]["collection"]
+    assert created_name.startswith(prefix)
+
+    client = _FakeQdrantClient([created_name, "unrelated_collection"])
+    report = runner.cleanup_prefixed_collections(client, prefix)
+    assert report["clean"] is True
+    assert report["deleted"] == [created_name]
+    assert len(report["deleted"]) == 1
+
+
+def test_validate_free_chat_model_imports_without_httpx() -> None:
+    """Pre-install slug validation runs with stdlib only (no top-level httpx import)."""
+    import subprocess
+    import sys
+
+    code = (
+        "import sys; sys.path.insert(0, '.'); sys.modules['httpx'] = None; "
+        "from scripts.run_natural_eval_cloud import validate_free_chat_model; "
+        "print(validate_free_chat_model('google/gemma-4-31b-it:free'))"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=str(ROOT),
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert proc.stdout.strip() == "google/gemma-4-31b-it:free"

@@ -500,7 +500,7 @@ class Driver:
         params = inspect.signature(AIAgent.__init__).parameters
         kwargs = {
             "base_url": self.service.url + "/v1",
-            "api_key": "synthetic-evaluation-key",
+            "api_key": secrets.token_urlsafe(24),
             "provider": "custom",
             "api_mode": "chat_completions",
             "model": self.config["chat_model"],
