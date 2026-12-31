@@ -329,7 +329,8 @@ def test_official_mcp_client(profile, tmp_path):
             json.loads(line)
             for line in header_log.read_text(encoding="utf-8").splitlines()[len(prior_requests) :]
         ]
-        assert seen and all(agent.startswith("python-httpx2/") for agent, _ in seen)
+        assert seen
+        assert all(agent.startswith("python-httpx2/") for agent, _ in seen)
         assert all(encoding == "identity" for _, encoding in seen)
     assert not command(profile, "search", "--query", "MCP replacement")["memories"]
 

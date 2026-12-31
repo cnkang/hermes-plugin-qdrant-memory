@@ -167,11 +167,13 @@ def test_apply_requires_the_saved_plan(tmp_path):
     cfg = embedded_cfg(tmp_path)
     store = legacy_store(tmp_path, cfg)
     store.close()
+    args = plan_args(upgrade_action="apply", plan="0" * 64)
     with pytest.raises(upgrade.UpgradeStateError):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan="0" * 64))
+        upgrade.describe(tmp_path, cfg, args)
     _, state = run_plan(tmp_path, cfg)
+    args = plan_args(upgrade_action="apply", plan="1" * 64)
     with pytest.raises(upgrade.UpgradePlanStaleError):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan="1" * 64))
+        upgrade.describe(tmp_path, cfg, args)
     assert strategy.read(tmp_path, ledger_namespace(cfg)) is None
 
 
@@ -186,8 +188,9 @@ def test_plan_is_stale_after_the_collection_changes(tmp_path):
     store = QdrantStore(client, cfg, Embedder())
     seed(store, "-later")
     store.close()
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(upgrade.UpgradePlanStaleError):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
 
 
 def test_plan_refuses_a_different_embedding_pipeline(tmp_path):
@@ -316,8 +319,9 @@ def test_apply_rechecks_the_ledger_under_the_lease(tmp_path):
         begin_scope_delete(ledger, scope_delete_intent("alice", None))
     finally:
         ledger.close()
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(upgrade.UpgradeBlockedError) as blocked:
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
     assert "scope_delete_intent" in {item["code"] for item in blocked.value.blockers}
     assert strategy.read(tmp_path, ledger_namespace(cfg)) is None
 
@@ -347,10 +351,9 @@ def test_apply_refuses_to_publish_a_corrupt_ledger_backup(tmp_path, monkeypatch)
 
     with monkeypatch.context() as patch:
         patch.setattr(upgrade.shutil, "copy2", corrupt_ledger_copy)
+        args = plan_args(upgrade_action="apply", plan=state["plan_id"])
         with pytest.raises(upgrade.UpgradeRefusedError, match="corrupt local Ledger"):
-            upgrade.describe(
-                tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"])
-            )
+            upgrade.describe(tmp_path, cfg, args)
 
     assert strategy.read(tmp_path, namespace) is None
     assert not list(backups.glob(f"*/{upgrade.BACKUP_MARKER}"))
@@ -377,8 +380,9 @@ def test_apply_refuses_to_publish_a_backup_with_a_different_fingerprint(tmp_path
         return snapshot
 
     monkeypatch.setattr(upgrade, "_backup_snapshot", mismatched_snapshot)
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(upgrade.UpgradeRefusedError, match="planned embedding fingerprint"):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
 
     assert strategy.read(tmp_path, ledger_namespace(cfg)) is None
     backups = tmp_path / "qdrant-memory" / "backups"
@@ -468,8 +472,9 @@ def test_plan_is_stale_when_only_the_embedding_identity_moves(tmp_path):
     store.close()
     _, state = run_plan(tmp_path, cfg)
     moved = embedded_cfg(tmp_path, embedding={"send_dimensions": True})
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(upgrade.UpgradePlanStaleError):
-        upgrade.describe(tmp_path, moved, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, moved, args)
 
 
 def test_unreadable_policy_record_is_corrupt_not_missing(tmp_path, monkeypatch):
@@ -550,8 +555,9 @@ def test_failed_acquire_does_not_rewrite_the_checkpoint(tmp_path, monkeypatch):
         raise WriterBusyError("busy")
 
     monkeypatch.setattr(upgrade.WriterLease, "for_config", busy)
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(WriterBusyError):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
     after = strategy.read_state(tmp_path, ledger_namespace(cfg), upgrade.STATE_SUFFIX)
     assert after == before
 
@@ -595,8 +601,9 @@ def test_resume_completes_a_step_that_succeeded_before_its_record(tmp_path, monk
         return original(self, step, status, **detail)
 
     monkeypatch.setattr(upgrade._Context, "mark", interrupt)
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(RuntimeError):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
     assert strategy.read(tmp_path, ledger_namespace(cfg))["generation"] == 1
     failed = upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="status"))
     assert failed["phase"] == upgrade.PHASE_FAILED
@@ -637,8 +644,9 @@ def test_resume_reuses_the_backup_when_no_writer_touched_the_store(
         return original(self, step, status, **detail)
 
     monkeypatch.setattr(upgrade._Context, "mark", interrupt)
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(RuntimeError):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
     failed = strategy.read_state(tmp_path, ledger_namespace(cfg), upgrade.STATE_SUFFIX)
     backup = failed["steps"]["backup"]["path"]
     assert (tmp_path / backup).is_dir()
@@ -710,8 +718,9 @@ def test_resume_refuses_a_missing_recorded_backup(
         return original(self, step, status, **detail)
 
     monkeypatch.setattr(upgrade._Context, "mark", interrupt)
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(RuntimeError, match="simulated crash"):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
     namespace = ledger_namespace(cfg)
     failed = strategy.read_state(tmp_path, namespace, upgrade.STATE_SUFFIX)
     backup_record = failed["steps"]["backup"]
@@ -754,8 +763,9 @@ def test_resume_refuses_a_missing_recorded_backup(
         pytest.fail("target action ran after the recorded backup was lost")
 
     monkeypatch.setattr(upgrade, "ACTIONS", dict.fromkeys(upgrade.STEPS, unexpected_action))
+    args = plan_args(upgrade_action=action, plan=state["plan_id"])
     with pytest.raises(upgrade.UpgradeStateError, match="upgrade plan --replace"):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action=action, plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
     after = strategy.read_state(tmp_path, namespace, upgrade.STATE_SUFFIX)
     assert after["phase"] == upgrade.PHASE_FAILED
     assert after["steps"] == failed["steps"]
@@ -796,10 +806,9 @@ def test_resume_retries_the_same_backup_after_verification_runs_out_of_space(
 
     with monkeypatch.context() as patch:
         patch.setattr(upgrade._Context, "mark", interrupt)
+        args = plan_args(upgrade_action="apply", plan=state["plan_id"])
         with pytest.raises(RuntimeError, match="simulated crash after backup"):
-            upgrade.describe(
-                tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"])
-            )
+            upgrade.describe(tmp_path, cfg, args)
 
     failed = strategy.read_state(tmp_path, namespace, upgrade.STATE_SUFFIX)
     backup_record = failed["steps"]["backup"]
@@ -864,8 +873,9 @@ def test_resume_refuses_a_plan_after_a_real_local_write(tmp_path, monkeypatch):
         return original(self, step, status, **detail)
 
     monkeypatch.setattr(upgrade._Context, "mark", interrupt)
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(RuntimeError):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
     failed = strategy.read_state(tmp_path, ledger_namespace(cfg), upgrade.STATE_SUFFIX)
     backup = failed["steps"]["backup"]["path"]
     before = failed["plan"]["checkpoint"]["points"]
@@ -891,8 +901,9 @@ def test_resume_refuses_a_plan_after_a_real_local_write(tmp_path, monkeypatch):
     assert status["plan_stale"] is True
     assert status["plan_stale_reason"] == "write_since_plan"
     assert status["next"] == "qdrant-memory upgrade plan --replace"
+    args = plan_args(upgrade_action="resume", plan=state["plan_id"])
     with pytest.raises(upgrade.UpgradePlanStaleError, match="Local writes"):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="resume", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
     kept = strategy.read_state(tmp_path, ledger_namespace(cfg), upgrade.STATE_SUFFIX)
     assert kept["plan_id"] == state["plan_id"]
     assert kept["steps"]["backup"]["path"] == backup
@@ -909,8 +920,9 @@ def test_resume_refuses_a_plan_after_a_real_local_write(tmp_path, monkeypatch):
     replanned = upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="plan", replace=True))
     assert replanned["persisted"] is True
     assert replanned["plan_id"] != state["plan_id"]
+    args = plan_args(upgrade_action="resume", plan=state["plan_id"])
     with pytest.raises(upgrade.UpgradePlanStaleError, match="does not match the saved plan"):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="resume", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
     fresh = strategy.read_state(tmp_path, ledger_namespace(cfg), upgrade.STATE_SUFFIX)
     assert (
         fresh["ledger"]["write_watermark"]["committed"]
@@ -948,8 +960,9 @@ def test_failed_operation_is_unresolved_work_not_a_watermark_advance(tmp_path):
         store.close()
     snapshot = upgrade._ledger_snapshot(tmp_path, ledger_namespace(cfg))
     assert snapshot["write_watermark"] == state["ledger"]["write_watermark"]
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(upgrade.UpgradeBlockedError) as blocked:
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
     assert "failed_operations" in {item["code"] for item in blocked.value.blockers}
 
 
@@ -1058,8 +1071,9 @@ def test_old_plan_without_a_watermark_requires_replacement(tmp_path):
     status = upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="status"))
     assert status["plan_stale"] is True
     assert status["plan_stale_reason"] == "no_watermark"
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(upgrade.UpgradePlanStaleError, match="no local write watermark"):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
 
 
 def test_remote_apply_requires_isolation_and_a_recovery_point(tmp_path, monkeypatch):
@@ -1086,11 +1100,13 @@ def test_remote_apply_requires_isolation_and_a_recovery_point(tmp_path, monkeypa
     }
     strategy.write_state(tmp_path, ledger_namespace(cfg), upgrade.STATE_SUFFIX, state)
     saved = strategy.read_state(tmp_path, ledger_namespace(cfg), upgrade.STATE_SUFFIX)
+    args = plan_args()
     with pytest.raises(upgrade.UpgradeRefusedError) as denied:
-        upgrade._require_authorization(saved, cfg, plan_args())
+        upgrade._require_authorization(saved, cfg, args)
     assert "confirm-writers-isolated" in str(denied.value)
+    args = plan_args(confirm_writers_isolated=True)
     with pytest.raises(upgrade.UpgradeRefusedError) as no_backup:
-        upgrade._require_authorization(saved, cfg, plan_args(confirm_writers_isolated=True))
+        upgrade._require_authorization(saved, cfg, args)
     assert "accept-operator-backup" in str(no_backup.value)
 
 
@@ -1258,8 +1274,9 @@ def test_plan_preserves_an_interrupted_backup_and_resume_reuses_it(tmp_path, mon
     store.close()
     _, state = run_plan(tmp_path, cfg)
     original_mark = _interrupt_after_backup(monkeypatch)
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(RuntimeError):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
     failed = strategy.read_state(tmp_path, ledger_namespace(cfg), upgrade.STATE_SUFFIX)
     assert failed["phase"] == upgrade.PHASE_FAILED
     assert failed["steps"]["backup"]["status"] == "running"
@@ -1300,8 +1317,9 @@ def test_plan_replace_archives_the_interrupted_plan_and_backup_reference(tmp_pat
     store.close()
     _, state = run_plan(tmp_path, cfg)
     original_mark = _interrupt_after_backup(monkeypatch)
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(RuntimeError):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
     monkeypatch.setattr(upgrade._Context, "mark", original_mark)
     failed = strategy.read_state(tmp_path, ledger_namespace(cfg), upgrade.STATE_SUFFIX)
 
@@ -1349,8 +1367,9 @@ def test_apply_does_not_overwrite_a_plan_replaced_after_the_lease(tmp_path, monk
             """Release nothing."""
 
     monkeypatch.setattr(upgrade, "WriterLease", Lease)
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(upgrade.UpgradePlanStaleError):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
     assert strategy.read_state(tmp_path, namespace, upgrade.STATE_SUFFIX) == replacement
     assert len(list((tmp_path / "qdrant-memory" / "backups").glob("*"))) == 0
 
@@ -1366,8 +1385,9 @@ def test_plan_blocks_on_an_admitted_owner_receipt(tmp_path):
     assert result["ok"] is False
     assert "shared_owner_receipt" in {item["code"] for item in result["blockers"]}
     assert state["steps"] == {name: {"status": "pending"} for name in upgrade.STEPS}
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(upgrade.UpgradeBlockedError) as blocked:
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
     assert "shared_owner_receipt" in {item["code"] for item in blocked.value.blockers}
     assert strategy.read_state(tmp_path, ledger_namespace(cfg), upgrade.STATE_SUFFIX) == state
 
@@ -1380,8 +1400,9 @@ def test_owner_receipt_appearing_after_plan_blocks_apply_until_recovered(tmp_pat
     store.close()
     _, state = run_plan(tmp_path, cfg)
     _write_owner_receipt(tmp_path, ledger_namespace(cfg))
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(upgrade.UpgradeBlockedError) as blocked:
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
     assert {item["code"] for item in blocked.value.blockers} == {"shared_owner_receipt"}
     assert strategy.read(tmp_path, ledger_namespace(cfg)) is None
     assert strategy.read_state(tmp_path, ledger_namespace(cfg), upgrade.STATE_SUFFIX) == state
@@ -1401,12 +1422,14 @@ def test_resume_retries_the_interlock_after_owner_recovery(tmp_path, monkeypatch
     store.close()
     _, state = run_plan(tmp_path, cfg)
     original_mark = _interrupt_after_backup(monkeypatch)
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(RuntimeError):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
     monkeypatch.setattr(upgrade._Context, "mark", original_mark)
     _write_owner_receipt(tmp_path, ledger_namespace(cfg))
+    args = plan_args(upgrade_action="resume", plan=state["plan_id"])
     with pytest.raises(upgrade.UpgradeBlockedError) as blocked:
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="resume", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
     assert "shared_owner_receipt" in {item["code"] for item in blocked.value.blockers}
     interrupted = strategy.read_state(tmp_path, ledger_namespace(cfg), upgrade.STATE_SUFFIX)
     assert interrupted["phase"] == upgrade.PHASE_FAILED
@@ -1455,8 +1478,9 @@ def test_ready_apply_rechecks_an_owner_receipt(tmp_path):
     _, state = run_plan(tmp_path, cfg)
     upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
     _write_owner_receipt(tmp_path, ledger_namespace(cfg))
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(upgrade.UpgradeBlockedError) as blocked:
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
     assert "shared_owner_receipt" in {item["code"] for item in blocked.value.blockers}
     assert (
         strategy.read_state(tmp_path, ledger_namespace(cfg), upgrade.STATE_SUFFIX)["phase"]
@@ -1478,8 +1502,9 @@ def test_replace_keeps_every_archive_when_the_plan_identifier_is_stable(tmp_path
     store.close()
     _, state = run_plan(tmp_path, cfg)
     original_mark = _interrupt_after_backup(monkeypatch)
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(RuntimeError):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
     monkeypatch.setattr(upgrade._Context, "mark", original_mark)
 
     first = upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="plan", replace=True))
@@ -1539,8 +1564,9 @@ def test_failure_recording_does_not_mask_the_upgrade_error(tmp_path, monkeypatch
         return original_write(home, namespace, suffix, record)
 
     monkeypatch.setattr(upgrade.strategy, "write_state", failing)
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(RuntimeError, match="simulated crash"):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
 
 
 def test_replacement_does_not_adopt_a_backup_from_an_earlier_instance(tmp_path, monkeypatch):
@@ -1551,8 +1577,9 @@ def test_replacement_does_not_adopt_a_backup_from_an_earlier_instance(tmp_path, 
     store.close()
     _, state = run_plan(tmp_path, cfg)
     original_mark = _interrupt_after_backup(monkeypatch)
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(RuntimeError):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
     monkeypatch.setattr(upgrade._Context, "mark", original_mark)
     failed = strategy.read_state(tmp_path, ledger_namespace(cfg), upgrade.STATE_SUFFIX)
     old_instance = failed["instance_id"]
@@ -1594,8 +1621,9 @@ def test_legacy_backup_without_a_marker_is_adopted_on_first_resume(tmp_path, mon
     store.close()
     _, state = run_plan(tmp_path, cfg)
     original_mark = _interrupt_after_backup(monkeypatch)
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(RuntimeError):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
     monkeypatch.setattr(upgrade._Context, "mark", original_mark)
     backups = list((tmp_path / "qdrant-memory" / "backups").iterdir())
     assert len(backups) == 1
@@ -1625,8 +1653,9 @@ def test_reused_plan_reports_current_shared_blockers(tmp_path, monkeypatch):
     store.close()
     _, state = run_plan(tmp_path, cfg)
     original_mark = _interrupt_after_backup(monkeypatch)
+    args = plan_args(upgrade_action="apply", plan=state["plan_id"])
     with pytest.raises(RuntimeError):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="apply", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)
     monkeypatch.setattr(upgrade._Context, "mark", original_mark)
     _write_owner_receipt(tmp_path, ledger_namespace(cfg))
     reused = upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="plan"))
@@ -1646,5 +1675,6 @@ def test_resume_rejects_a_done_activation_without_the_policy_record(tmp_path):
     strategy.record_path(tmp_path, ledger_namespace(cfg)).unlink()
     ready["phase"] = upgrade.PHASE_APPLYING
     strategy.write_state(tmp_path, ledger_namespace(cfg), upgrade.STATE_SUFFIX, ready)
+    args = plan_args(upgrade_action="resume", plan=state["plan_id"])
     with pytest.raises(upgrade.UpgradeStateError):
-        upgrade.describe(tmp_path, cfg, plan_args(upgrade_action="resume", plan=state["plan_id"]))
+        upgrade.describe(tmp_path, cfg, args)

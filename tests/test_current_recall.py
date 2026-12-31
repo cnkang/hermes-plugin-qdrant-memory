@@ -418,7 +418,8 @@ def test_shutdown_waits_for_active_search_before_closing_storage(memory, monkeyp
         reader.join(5)
         if closer.ident is not None:
             closer.join(5)
-    assert not reader.is_alive() and not closer.is_alive()
+    assert not reader.is_alive()
+    assert not closer.is_alive()
     assert results == [""]
     assert memory.lifecycle_state == "STOPPED"
     assert memory.prefetch("cats") == ""

@@ -112,7 +112,8 @@ def test_diff_handles_renames_and_deletions_without_skipping(tmp_path):
         ["git", "-C", str(repo), "rev-parse", "HEAD"], check=True, capture_output=True, text=True
     ).stdout.strip()
     names = module._git_files(repo, base, head)
-    assert "old.txt" in names and "new.txt" in names
+    assert "old.txt" in names
+    assert "new.txt" in names
     assert module.classify("runtime-platform", module._git_files(repo, head, head)) is True
 
 

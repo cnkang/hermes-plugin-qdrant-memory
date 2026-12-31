@@ -159,8 +159,9 @@ def test_conflicting_index_blocks_instead_of_rebuilding(live, tmp_path):
             if entry["status"] == strategy.CONFLICT
         ]
         assert conflicted == ["user_id"]
+        args = remote_apply(result)
         with pytest.raises(upgrade.UpgradeBlockedError):
-            upgrade.describe(tmp_path, cfg, remote_apply(result))
+            upgrade.describe(tmp_path, cfg, args)
     finally:
         drop(cfg)
 

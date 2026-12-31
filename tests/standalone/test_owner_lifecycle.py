@@ -129,7 +129,8 @@ def test_preextracted_turn_uses_runtime_writer_and_replays_without_reextracting(
         assert lifecycle.submit(token, event) == result
         assert len(plans) == 2
         assert plans[0] == plans[1]
-        assert "user" not in plans[0] and "assistant" not in plans[0]
+        assert "user" not in plans[0]
+        assert "assistant" not in plans[0]
         assert rt.extractor.llm.calls == []
         rows = owner.call(token, "qdrant_memory_search", {"query": "DSH native adapter"})[
             "memories"
@@ -795,8 +796,9 @@ def test_collection_backlog_ceiling_bounds_all_authorities(tmp_path):
             "user": "cats",
             "assistant": "ack",
         }
+        authority = lifecycle._authority(token)
         with pytest.raises(OwnerBacklogFull, match="backlog is full"):
-            lifecycle._new_plan(rt.ledger, "request-a", "hash", lifecycle._authority(token), event)
+            lifecycle._new_plan(rt.ledger, "request-a", "hash", authority, event)
     finally:
         rt.ledger.close()
         rt.store.close()
@@ -829,7 +831,8 @@ def test_unattributed_native_rejections_do_not_consume_other_authority_budget(tm
             {"session_id": "session", "source": "native_owner_unadmitted"}
         )
         row = rt.ledger.row("events", rejected)
-        assert row is not None and row["status"] == "PENDING"
+        assert row is not None
+        assert row["status"] == "PENDING"
     finally:
         rt.ledger.close()
         rt.store.close()
@@ -941,7 +944,8 @@ def test_recover_keeps_a_still_full_receipt_without_spinning(tmp_path, monkeypat
             "SELECT event_json FROM owner_events_v1 WHERE collection=? AND request_key='receipt'",
             (rt.ledger.collection,),
         ).fetchone()
-        assert receipt is not None and receipt["event_json"] != "{}"
+        assert receipt is not None
+        assert receipt["event_json"] != "{}"
     finally:
         rt.ledger.close()
         rt.store.close()
@@ -1096,7 +1100,8 @@ def test_ledger_adds_owner_authority_to_an_older_events_table(tmp_path):
             "SELECT completed_at FROM ledger_backfills WHERE collection=?",
             (ledger.collection,),
         ).fetchone()
-        assert marker is not None and marker["completed_at"]
+        assert marker is not None
+        assert marker["completed_at"]
     finally:
         ledger.close()
 

@@ -677,7 +677,8 @@ def test_shared_capture_backlog_drop_keeps_the_private_event(tmp_path, monkeypat
             "SELECT value FROM counters WHERE name=? AND collection=?",
             ("native_shared_capture_backlog_full", p.ledger.collection),
         ).fetchone()
-        assert counter is not None and counter[0] == 1
+        assert counter is not None
+        assert counter[0] == 1
         assert native_owner.denied_captures == denied_before
     finally:
         p.shutdown()

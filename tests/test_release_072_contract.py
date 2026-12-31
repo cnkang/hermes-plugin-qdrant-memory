@@ -15,6 +15,7 @@ def test_072_release_history_and_scope_boundary():
 
     assert "another Runtime process" in english
     assert "It does not protect an entire Qdrant Cloud destination" in english
-    assert "其他客户端对" in chinese and "它不保护整个 Qdrant Cloud destination" in chinese
+    assert "其他客户端对" in chinese
+    assert "它不保护整个 Qdrant Cloud destination" in chinese
     assert "local Ledger write watermark" in release
     assert "watermark" not in unreleased

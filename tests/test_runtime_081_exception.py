@@ -238,7 +238,8 @@ class _Fixture:
 
 def _fixture_signature(payload, signature):
     """Keep metadata tests independent from the cryptographic implementation."""
-    assert payload["sha"] == SHA and signature == "fixture signature"
+    assert payload["sha"] == SHA
+    assert signature == "fixture signature"
 
 
 def _accept(p, fixture, approval):
@@ -451,8 +452,9 @@ def test_tag_annotation_never_authorizes_a_different_commit(policy):
         b"signed-record fixture",
     )
     replies[f"git/tags/{tag_id}"]["object"]["sha"] = "b" * 40
+    env = _tag_env(policy)
     with pytest.raises(policy.Denied, match="target"):
-        policy._tag_approval(SHA, replies.__getitem__, _tag_env(policy))
+        policy._tag_approval(SHA, replies.__getitem__, env)
 
 
 @pytest.mark.parametrize("mutation", [None, "bytes", "extra", "wrong_run", "wrong_digest"])
@@ -543,7 +545,8 @@ def test_publication_workflow_keeps_existing_boundaries():
     assert build["permissions"]["actions"] == publish["permissions"]["actions"] == "read"
     assert "python scripts/check_runtime_081_exception.py" in str(build["steps"])
     assert "actions/attest-build-provenance@" in str(build["steps"])
-    assert publish["needs"] == "build" and publish["environment"] == "pypi"
+    assert publish["needs"] == "build"
+    assert publish["environment"] == "pypi"
     steps = publish["steps"]
     upload = next(i for i, step in enumerate(steps) if step.get("uses", "").startswith("pypa/"))
     assert steps[upload - 1]["run"] == "python scripts/check_runtime_081_exception.py --upload"
@@ -940,7 +943,8 @@ def test_public_audit_never_treats_redirects_or_outages_as_absence(
 
     class Opener:
         def open(self, url, *, timeout):
-            assert url == expected and timeout == 30
+            assert url == expected
+            assert timeout == 30
             raise urllib.error.HTTPError(target or url, code, "fixture", None, None)
 
     def build_opener(handler):
