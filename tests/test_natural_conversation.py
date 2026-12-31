@@ -21,7 +21,9 @@ def test_dataset_has_independent_splits_and_core_smoke():
     assert len(evaluation.load_cases("smoke")) == 20
     development = {c["id"] for c in evaluation.load_cases("development")}
     holdout = {c["id"] for c in evaluation.load_cases("holdout")}
-    assert development and holdout and not development & holdout
+    assert development
+    assert holdout
+    assert not (development & holdout)
     assert all(not c["smoke"] for c in cases if c["split"] == "holdout")
     assert {c["category"] for c in cases if c["split"] == "holdout"} == {
         c["category"] for c in cases

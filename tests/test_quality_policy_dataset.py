@@ -317,11 +317,12 @@ def test_live_and_rescored_group_rates_require_a_complete_run(
     expected = (None, None, None) if problem else (1.0, 1.0, 0.0)
     for path in (live, rescored):
         group = json.loads(path.read_text(encoding="utf-8"))["by_group"]["A"]
-        assert (
+        actual = (
             group["admission_precision"],
             group["admission_recall"],
             group["false_memory_rate"],
-        ) == expected
+        )
+        assert actual == expected
         assert group["cases"] == 2
         assert group["true_rows"] == group["save_correct_cases"] == group["skip_clean_cases"] == 1
 

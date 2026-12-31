@@ -432,11 +432,9 @@ def test_batch_failure_does_not_overwrite_revoked_or_applied_operations(setup, m
         with pytest.raises(WorkDeferred):
             lifecycle.submit(TOKEN, event("e-revoked"))
         owner.blocked = False
+        second_event = {**event("e-second"), "user": "dogs are preferred"}
         with pytest.raises(WorkDeferred):
-            lifecycle.submit(
-                second_token,
-                {**event("e-second"), "user": "dogs are preferred"},
-            )
+            lifecycle.submit(second_token, second_event)
 
     owner.blocked = False
     op_revoked, op_second = runtime.ledger.rows("operations")

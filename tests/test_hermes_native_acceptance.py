@@ -148,8 +148,9 @@ def test_resolves_new_stable_release_and_optional_canary(snapshot):
 def test_rejects_untrusted_stable_releases(snapshot, field, value):
     """Drafts, prereleases, mutable releases, foreign releases and rollbacks fail closed."""
     api(snapshot, "releases/latest")[field] = value
+    metadata = versions.Metadata(snapshot)
     with pytest.raises(versions.ResolutionError):
-        versions.resolve(versions.Metadata(snapshot))
+        versions.resolve(metadata)
 
 
 @pytest.mark.parametrize("change", ["tag", "message", "ancestry", "missing"])
@@ -165,8 +166,9 @@ def test_rejects_inconsistent_or_missing_commit_evidence(snapshot, change):
         api(snapshot, key)["status"] = "diverged"
     else:
         del snapshot[versions.PREFIX + "releases/latest"]
+    metadata = versions.Metadata(snapshot)
     with pytest.raises(versions.ResolutionError):
-        versions.resolve(versions.Metadata(snapshot))
+        versions.resolve(metadata)
 
 
 def test_canary_failure_does_not_remove_primary_hosts(snapshot):

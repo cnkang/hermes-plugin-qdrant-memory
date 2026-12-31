@@ -85,8 +85,9 @@ def test_revocation_before_prepared_write_recovery(setup, monkeypatch, applied):
             patch.setattr(rt.ledger, "finish", finish)
         else:
             patch.setattr(rt, "commit", crash)
+        submitted_event = event()
         with pytest.raises(WorkDeferred):
-            lifecycle.submit(TOKEN, event())
+            lifecycle.submit(TOKEN, submitted_event)
 
     owner.blocked = False
     credential["revoked"] = True
@@ -126,6 +127,7 @@ def test_unavailable_policy_fails_closed(setup):
         return original(value)
 
     rt.extractor.extract = extract
+    submitted_event = event()
     with pytest.raises(PermissionError):
-        lifecycle.submit(TOKEN, event())
+        lifecycle.submit(TOKEN, submitted_event)
     assert list(rt.store.scroll()) == []
