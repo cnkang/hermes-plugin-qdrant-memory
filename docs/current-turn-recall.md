@@ -45,5 +45,7 @@ checks. Shared recall continues to check its grants on every request. The option
 requires no storage migration and does not change embedding fingerprints. Remove
 the option or set `enabled` to `false` to restore the default behavior.
 
-See the [frozen experiment](validation/current-turn-v1/README.md) for results and
-limitations.
+See the [frozen experiment](validation/current-turn-v1/README.md) and the
+[Phase 7 validation summary](validation/phase7-validation-summary.md) for
+results, `F-combined` regressions (`NC035/036/037/038/040`), and limitations.
+This feature remains **experimental and default-OFF**.
