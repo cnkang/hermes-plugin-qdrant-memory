@@ -20,6 +20,12 @@ UNKNOWN_TABLE_MESSAGE = "Unknown ledger table"
 OWNER_BACKLOG_PER_AUTHORITY = 128
 OWNER_BACKLOG_TOTAL = 1024
 _OWNER_AUTHORITY_BACKFILL = "owner_authority_v1"
+_CAPTURE_OPERATION_PREFIX = "capture_operation:"
+_LEGACY_OPERATION_PREFIX = "legacy_operation:"
+_SESSION_LINEAGE_PREFIX = "session_lineage:"
+_SELECT_LEDGER_META = "SELECT value FROM ledger_meta WHERE collection=? AND key=?"
+_UTC_OFFSET = "+00:00"
+_FAILED_EVENT_PLAN_INVALID = "Failed event operation plan is invalid"
 
 
 class OwnerBacklogFull(RuntimeError):
@@ -218,7 +224,7 @@ class Ledger:
                             AND status IN ('PENDING','FAILED'))""",
                         (
                             self.collection,
-                            "capture_operation:" + key,
+                            _CAPTURE_OPERATION_PREFIX + key,
                             row["event_id"],
                             self.collection,
                             key,
@@ -228,23 +234,23 @@ class Ledger:
             # can then avoid scanning event history for newly created operations.
             self.db.execute(
                 """INSERT OR IGNORE INTO ledger_meta(collection,key,value)
-                SELECT collection,'legacy_operation:' || idempotency_key,'1'
+                SELECT collection,? || idempotency_key,'1'
                 FROM operations o WHERE collection=? AND status IN ('PENDING','FAILED')
                 AND NOT EXISTS (
                     SELECT 1 FROM ledger_meta m WHERE m.collection=o.collection
-                    AND m.key='capture_operation:' || o.idempotency_key)""",
-                (self.collection,),
+                    AND m.key=? || o.idempotency_key)""",
+                (_LEGACY_OPERATION_PREFIX, self.collection, _CAPTURE_OPERATION_PREFIX),
             )
             # Previous versions did not retain continuation links. Existing
             # sessions therefore have unknown lineage until an explicit reset.
             self.db.execute(
                 """INSERT OR IGNORE INTO ledger_meta(collection,key,value)
-                SELECT ?, 'session_lineage:' || session_id, 'null' FROM (
+                SELECT ?, ? || session_id, 'null' FROM (
                     SELECT session_id FROM events WHERE collection=? AND session_id IS NOT NULL
                     UNION
                     SELECT session_id FROM session_provenance WHERE collection=?
                 ) WHERE session_id != ''""",
-                (self.collection, self.collection, self.collection),
+                (self.collection, _SESSION_LINEAGE_PREFIX, self.collection, self.collection),
             )
             self.db.execute(
                 "INSERT INTO ledger_backfills(name,collection,completed_at) VALUES(?,?,?)",
@@ -289,9 +295,14 @@ class Ledger:
                 self.db.execute(f"DELETE FROM {table} WHERE collection=?", (self.collection,))
             self.db.execute(
                 "DELETE FROM ledger_meta WHERE collection=? "
-                "AND (substr(key, 1, 18)='capture_operation:' "
-                "OR substr(key, 1, 17)='legacy_operation:')",
-                (self.collection,),
+                "AND (substr(key, 1, ?) = ? OR substr(key, 1, ?) = ?)",
+                (
+                    self.collection,
+                    len(_CAPTURE_OPERATION_PREFIX),
+                    _CAPTURE_OPERATION_PREFIX,
+                    len(_LEGACY_OPERATION_PREFIX),
+                    _LEGACY_OPERATION_PREFIX,
+                ),
             )
             self._resumable_operation_keys = set()
 
@@ -384,7 +395,7 @@ class Ledger:
                 )
             self.db.execute(
                 "DELETE FROM ledger_meta WHERE collection=? AND key=?",
-                (self.collection, "session_lineage:" + session_id),
+                (self.collection, _SESSION_LINEAGE_PREFIX + session_id),
             )
             return self._save_session_provenance(
                 session_id,
@@ -414,9 +425,9 @@ class Ledger:
                     "INSERT OR IGNORE INTO unattributed_sessions VALUES(?,?)",
                     (session_id, self.collection),
                 )
-            lineage_key = "session_lineage:" + session_id
+            lineage_key = _SESSION_LINEAGE_PREFIX + session_id
             previous = self.db.execute(
-                "SELECT value FROM ledger_meta WHERE collection=? AND key=?",
+                _SELECT_LEDGER_META,
                 (self.collection, lineage_key),
             ).fetchone()
             parents = json.loads(previous["value"]) if previous else []
@@ -536,7 +547,7 @@ class Ledger:
                         "INSERT OR IGNORE INTO ledger_meta(collection,key,value) VALUES(?,?,?)",
                         (
                             self.collection,
-                            "capture_operation:" + key,
+                            _CAPTURE_OPERATION_PREFIX + key,
                             event_id if event_id is not None else "",
                         ),
                     )
@@ -591,13 +602,13 @@ class Ledger:
                         return True
                     try:
                         event_time = datetime.fromisoformat(
-                            timestamp(admitted_at).replace("Z", "+00:00")
+                            timestamp(admitted_at).replace("Z", _UTC_OFFSET)
                         )
                         delete_time = row["source_version"] or row["created_at"]
                         if not delete_time:
                             return True
                         delete_at = datetime.fromisoformat(
-                            timestamp(delete_time).replace("Z", "+00:00")
+                            timestamp(delete_time).replace("Z", _UTC_OFFSET)
                         )
                         if event_time <= delete_at:
                             return True
@@ -623,8 +634,8 @@ class Ledger:
                     continue
                 seen.add(current)
                 lineage = self.db.execute(
-                    "SELECT value FROM ledger_meta WHERE collection=? AND key=?",
-                    (self.collection, "session_lineage:" + current),
+                    _SELECT_LEDGER_META,
+                    (self.collection, _SESSION_LINEAGE_PREFIX + current),
                 ).fetchone()
                 if lineage:
                     try:
@@ -645,7 +656,7 @@ class Ledger:
                 for row in rows:
                     try:
                         value = datetime.fromisoformat(
-                            timestamp(row["created_at"]).replace("Z", "+00:00")
+                            timestamp(row["created_at"]).replace("Z", _UTC_OFFSET)
                         )
                     except (TypeError, ValueError, OverflowError):
                         continue
@@ -659,8 +670,8 @@ class Ledger:
         """Find the unfinished event that prepared an operation."""
         with self.lock:
             binding = self.db.execute(
-                "SELECT value FROM ledger_meta WHERE collection=? AND key=?",
-                (self.collection, "capture_operation:" + operation_key),
+                _SELECT_LEDGER_META,
+                (self.collection, _CAPTURE_OPERATION_PREFIX + operation_key),
             ).fetchone()
             if binding:
                 if not binding["value"]:
@@ -674,7 +685,7 @@ class Ledger:
                 return None
             legacy = self.db.execute(
                 "SELECT 1 FROM ledger_meta WHERE collection=? AND key=?",
-                (self.collection, "legacy_operation:" + operation_key),
+                (self.collection, _LEGACY_OPERATION_PREFIX + operation_key),
             ).fetchone()
             if not legacy:
                 return None
@@ -697,8 +708,8 @@ class Ledger:
         """Return the indexed event identifier for an operation, if recorded."""
         with self.lock:
             row = self.db.execute(
-                "SELECT value FROM ledger_meta WHERE collection=? AND key=?",
-                (self.collection, "capture_operation:" + operation_key),
+                _SELECT_LEDGER_META,
+                (self.collection, _CAPTURE_OPERATION_PREFIX + operation_key),
             ).fetchone()
         return row["value"] if row and row["value"] else None
 
@@ -707,7 +718,7 @@ class Ledger:
         with self.lock:
             row = self.db.execute(
                 "SELECT 1 FROM ledger_meta WHERE collection=? AND key=?",
-                (self.collection, "legacy_operation:" + operation_key),
+                (self.collection, _LEGACY_OPERATION_PREFIX + operation_key),
             ).fetchone()
         return row is not None
 
@@ -715,8 +726,8 @@ class Ledger:
         """Return whether an operation was recorded as an explicit or maintenance write."""
         with self.lock:
             row = self.db.execute(
-                "SELECT value FROM ledger_meta WHERE collection=? AND key=?",
-                (self.collection, "capture_operation:" + operation_key),
+                _SELECT_LEDGER_META,
+                (self.collection, _CAPTURE_OPERATION_PREFIX + operation_key),
             ).fetchone()
         return bool(row and row["value"] == "")
 
@@ -971,8 +982,8 @@ class Ledger:
                     "DELETE FROM ledger_meta WHERE collection=? AND key IN (?,?)",
                     (
                         self.collection,
-                        "capture_operation:" + key,
-                        "legacy_operation:" + key,
+                        _CAPTURE_OPERATION_PREFIX + key,
+                        _LEGACY_OPERATION_PREFIX + key,
                     ),
                 )
             self._scrub_terminal_payloads(
@@ -1102,11 +1113,11 @@ class Ledger:
 
         operation_keys = value.get("operation_keys", [])
         if not isinstance(operation_keys, list):
-            raise ValueError("Failed event operation plan is invalid")
+            raise ValueError(_FAILED_EVENT_PLAN_INVALID)
         if any(not isinstance(item, str) or not item for item in operation_keys):
-            raise ValueError("Failed event operation plan is invalid")
+            raise ValueError(_FAILED_EVENT_PLAN_INVALID)
         if len(set(operation_keys)) != len(operation_keys):
-            raise ValueError("Failed event operation plan is invalid")
+            raise ValueError(_FAILED_EVENT_PLAN_INVALID)
         return operation_keys
 
     def _failed_event_operation_statuses(self, operation_keys):

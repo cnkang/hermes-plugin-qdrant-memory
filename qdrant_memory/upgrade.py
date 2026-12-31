@@ -39,6 +39,8 @@ LIVE_PHASES = {PHASE_PLANNED, PHASE_APPLYING, PHASE_VERIFYING, PHASE_FAILED}
 STEPS = ("backup", "indexes", "verify", "activate")
 STATE_SUFFIX = "upgrade"
 BACKUP_MARKER = "backup.complete.json"
+_STATE_DB_FILENAME = "state.db"
+_UPGRADE_REPLACE_CMD = "qdrant-memory upgrade plan --replace"
 
 REMOTE_BACKUP_NOTE = (
     "This Runtime does not hold Qdrant administrative backup rights. Take a "
@@ -149,7 +151,7 @@ def _ledger_snapshot(home, namespace, *, path=None, verify=False):
     path = (
         Path(path).resolve()
         if path is not None
-        else Path(home).resolve() / "qdrant-memory" / "state.db"
+        else Path(home).resolve() / "qdrant-memory" / _STATE_DB_FILENAME
     )
     snapshot = {
         "present": False,
@@ -505,7 +507,7 @@ def _existing_plan_result(state, cfg, namespace, current, snapshot):
         "plan_stale": stale,
         "plan_stale_reason": stale_reason,
         "write_watermark": snapshot.get("write_watermark"),
-        "next": "qdrant-memory upgrade plan --replace"
+        "next": _UPGRADE_REPLACE_CMD
         if stale
         else f"qdrant-memory upgrade resume --plan {state.get('plan_id')}",
     }
@@ -713,7 +715,7 @@ def _backup_embedded(ctx):
     try:
         shutil.copytree(storage, partial / "qdrant")
         ledger_dir = Path(ctx.home).resolve() / "qdrant-memory"
-        for name in ("state.db", "state.db-wal", "state.db-shm"):
+        for name in (_STATE_DB_FILENAME, "state.db-wal", "state.db-shm"):
             source = ledger_dir / name
             if source.is_file():
                 shutil.copy2(source, partial / name)
@@ -931,19 +933,19 @@ def _backup_done(ctx):
 
 def _verify_backup_ledger(ctx, candidate):
     """Validate a private Ledger copy without changing backup WAL or shared-memory files."""
-    if not (candidate / "state.db").is_file():
+    if not (candidate / _STATE_DB_FILENAME).is_file():
         if ctx.state.get("ledger", {}).get("present"):
             raise UpgradeRefusedError("The recovery point is missing the local Ledger.")
         return
     profile_storage = Path(ctx.home).resolve() / "qdrant-memory"
     try:
         with TemporaryDirectory(prefix=".upgrade-ledger-", dir=profile_storage) as scratch:
-            for name in ("state.db", "state.db-wal", "state.db-shm"):
+            for name in (_STATE_DB_FILENAME, "state.db-wal", "state.db-shm"):
                 source = candidate / name
                 if source.is_file():
                     shutil.copy2(source, Path(scratch) / name)
             snapshot = _ledger_snapshot(
-                ctx.home, ctx.namespace, path=Path(scratch) / "state.db", verify=True
+                ctx.home, ctx.namespace, path=Path(scratch) / _STATE_DB_FILENAME, verify=True
             )
     except (OSError, sqlite3.DatabaseError) as exc:
         if (
@@ -1317,13 +1319,13 @@ def status(home, cfg):
     if phase == PHASE_READY:
         next_command = None
     elif stale:
-        next_command = "qdrant-memory upgrade plan --replace"
+        next_command = _UPGRADE_REPLACE_CMD
     elif stale is False and phase in {PHASE_PLANNED, PHASE_FAILED}:
         next_command = "qdrant-memory upgrade apply --plan <plan_id>"
     elif stale is False and phase in {PHASE_APPLYING, PHASE_VERIFYING}:
         next_command = "qdrant-memory upgrade resume --plan <plan_id>"
     elif stale is False:
-        next_command = "qdrant-memory upgrade plan --replace"
+        next_command = _UPGRADE_REPLACE_CMD
     else:
         next_command = "qdrant-memory upgrade status"
     return {
