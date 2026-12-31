@@ -9,6 +9,7 @@ dependency required, zero skipped assertions).
 from __future__ import annotations
 
 import hashlib
+import inspect
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -175,14 +176,15 @@ def test_real_hermes_turn_context_separates_a_b_c_d_e(
         # Turn 1 (NC095 step 4 / NC094 step 4): build real Hermes wire request.
         turn1_user = {"role": "user", "content": "What is the Brook preferred editor?"}
         messages = [*history, turn1_user]
-        api_messages, _system = turn_context.build_api_messages(
-            agent,
-            messages,
-            current_turn_user_idx=len(messages) - 1,
-            ext_prefetch_cache=post_revoke_recall,
-            plugin_user_context="",
-            active_system_prompt="Reply only from the conversation and recalled memory.",
-        )
+        build_kwargs = {
+            "current_turn_user_idx": len(messages) - 1,
+            "ext_prefetch_cache": post_revoke_recall,
+            "plugin_user_context": "",
+            "active_system_prompt": "Reply only from the conversation and recalled memory.",
+        }
+        if "moa_config" in inspect.signature(turn_context.build_api_messages).parameters:
+            build_kwargs["moa_config"] = None
+        api_messages, _system = turn_context.build_api_messages(agent, messages, **build_kwargs)
         user_wire = [m for m in api_messages if m.get("role") == "user"]
         cat_c_new_injection = "Brook preferred editor is Neovim." in str(
             user_wire[-1].get("content", "")
