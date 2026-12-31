@@ -1,5 +1,7 @@
 # Hermes Native compatibility matrix
 
+Runtime 0.9.0 is under qualification. See the [candidate compatibility and rollback notes](releases/0.9.0.md) before testing an upgrade.
+
 This review covers Qdrant Memory development commit `ac38e4b` (release 0.8.1)
 and the recall-status and dashboard changes developed alongside this document.
 The Hermes revisions are:

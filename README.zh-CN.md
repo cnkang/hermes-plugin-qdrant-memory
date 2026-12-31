@@ -1,5 +1,7 @@
 # Qdrant Memory for Hermes
 
+0.9.0 尚在验证中。升级前请阅读[候选版兼容性与回滚说明](docs/releases/0.9.0.md)。
+
 **一份记忆，多个智能体，换平台也能带走。**
 
 [![PyPI](https://img.shields.io/pypi/v/hermes-plugin-qdrant-memory)](https://pypi.org/project/hermes-plugin-qdrant-memory/) [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/) [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)

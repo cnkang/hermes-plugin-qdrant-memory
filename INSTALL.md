@@ -1,5 +1,7 @@
 # Qdrant Memory installation
 
+Runtime 0.9.0 is under qualification. See the [candidate compatibility and rollback notes](docs/releases/0.9.0.md) before testing an upgrade.
+
 Copy this prompt to your Agent:
 
 > Please read the [Qdrant Memory installation guide](https://github.com/cnkang/hermes-plugin-qdrant-memory/blob/main/INSTALL.md). First identify my Agent, active profile, and existing memory provider or data. Tell me which installation route you chose. Install only within the scope I authorize, then verify one real write and recall from a new session. Do not migrate or overwrite existing memories.
