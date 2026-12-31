@@ -150,6 +150,30 @@ def _classify_provider(provider, is_core_memory_provider):
     return "other_provider"
 
 
+def _config_backend_state():
+    """Return (ignored, backend_unavailable_tuple), or (None, unavailable) if non-file/unavailable."""
+    try:
+        from hermes_cli.config_backend import (
+            FileBackend,
+            get_config_backend,
+            user_config_ignored,
+        )
+    except ModuleNotFoundError as exc:
+        if exc.name != "hermes_cli.config_backend":
+            raise
+        # Historical hosts read the profile's local configuration file.
+        return os.environ.get("HERMES_IGNORE_USER_CONFIG") == "1", ()
+    # An unavailable Hermes configuration backend raises a SystemExit subclass.
+    exc_type = _resolve_backend_unavailable()
+    unavailable = () if exc_type is None else (exc_type,)
+    try:
+        if not isinstance(get_config_backend(), FileBackend):
+            return None, unavailable
+        return user_config_ignored(), unavailable
+    except unavailable:
+        return None, unavailable
+
+
 def _selection(home, standalone):
     """Determine whether the selected Hermes profile enables this provider."""
     if standalone:
@@ -158,24 +182,9 @@ def _selection(home, standalone):
     try:
         from agent.memory_provider import is_core_memory_provider
 
-        try:
-            from hermes_cli.config_backend import (
-                FileBackend,
-                get_config_backend,
-                user_config_ignored,
-            )
-        except ModuleNotFoundError as exc:
-            if exc.name != "hermes_cli.config_backend":
-                raise
-            # Historical hosts read the profile's local configuration file.
-            ignored = os.environ.get("HERMES_IGNORE_USER_CONFIG") == "1"
-        else:
-            # An unavailable Hermes configuration backend raises a SystemExit subclass.
-            exc_type = _resolve_backend_unavailable()
-            backend_unavailable = () if exc_type is None else (exc_type,)
-            if not isinstance(get_config_backend(), FileBackend):
-                return "unknown"
-            ignored = user_config_ignored()
+        ignored, backend_unavailable = _config_backend_state()
+        if ignored is None:
+            return "unknown"
         config = _read_user_memory_config(home, ignored)
         if config is None:
             return "unknown"
