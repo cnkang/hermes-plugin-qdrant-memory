@@ -63,7 +63,8 @@ def test_all_five_stages_are_isolated_and_nth_mode_targets_exact_call():
     )
     assert controller.check("qdrant_query") is None
     second = controller.check("qdrant_query")
-    assert second is not None and second.error_code == "qdrant_timeout"
+    assert second is not None
+    assert second.error_code == "qdrant_timeout"
     assert controller.check("qdrant_query") is None
     assert controller.check("capture_embedding") is None
     assert controller.check("persistent_write") is not None
