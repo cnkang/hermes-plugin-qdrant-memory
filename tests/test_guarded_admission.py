@@ -302,6 +302,101 @@ def test_invalid_annotations_do_not_write(rt, metadata):
 
 
 @pytest.mark.parametrize(
+    "user,candidate_text,supported",
+    [
+        (
+            "As of this month, Indigo release day is Thursday. "
+            "This replaces the previous Indigo release day.",
+            "Indigo release day is Thursday.",
+            True,
+        ),
+        (
+            "As of this month, Jasper hosting provider is Hetzner. "
+            "This replaces the previous Jasper hosting provider.",
+            "Jasper hosting provider is Hetzner.",
+            True,
+        ),
+        (
+            "As of this month, Kelp log format is JSONL. "
+            "This replaces the previous Kelp log format.",
+            "Kelp log format is JSONL.",
+            True,
+        ),
+        (
+            "As of this month, Lotus minimum Hermes version is 1.1.1. "
+            "This replaces the previous Lotus minimum Hermes version.",
+            "Lotus minimum Hermes version is 1.1.1.",
+            True,
+        ),
+        (
+            "I made a mistake earlier. The correct Heron database engine is PostgreSQL; "
+            "replace the previous value.",
+            "Heron database engine is PostgreSQL.",
+            True,
+        ),
+        (
+            "I made a mistake earlier. The correct Mica backup schedule is nightly; "
+            "replace the previous value.",
+            "Mica backup schedule is nightly.",
+            True,
+        ),
+        (
+            "Atlas uses PostgreSQL; supersede the earlier value.",
+            "Atlas uses PostgreSQL.",
+            True,
+        ),
+        (
+            "Atlas uses PostgreSQL. Overwrite the old setting.",
+            "Atlas uses PostgreSQL.",
+            True,
+        ),
+        (
+            "Atlas uses PostgreSQL. Correct the previous statement.",
+            "Atlas uses PostgreSQL.",
+            True,
+        ),
+        (
+            "Indigo 发布日是周四。替换之前的 Indigo 发布日。",
+            "Indigo 发布日是周四。",
+            True,
+        ),
+        (
+            "Heron 数据库是 PostgreSQL；覆盖旧值。",
+            "Heron 数据库是 PostgreSQL。",
+            True,
+        ),
+        (
+            "Atlas uses PostgreSQL. Maybe replace the previous value?",
+            "Atlas uses PostgreSQL.",
+            False,
+        ),
+        (
+            "Atlas uses PostgreSQL. Maybe replace the previous value.",
+            "Atlas uses PostgreSQL.",
+            False,
+        ),
+        (
+            "As of this month, Indigo release day is Thursday. "
+            "This replaces the previous billing address.",
+            "Indigo release day is Thursday.",
+            False,
+        ),
+        (
+            "Indigo 发布日是周四。替换之前的账单地址。",
+            "Indigo 发布日是周四。",
+            False,
+        ),
+    ],
+)
+def test_correction_following_replacement_clauses(user, candidate_text, supported):
+    """Following replacement clauses match generic nouns or shared subject terms only."""
+    from qdrant_memory.admission import correction_supported
+
+    item = candidate(candidate_text, replacement_intent=True)
+    assert correction_supported({"user": user}, item) is supported
+
+
+@pytest.mark.parametrize(
     "user,supported",
     [
         ("Atlas uses PostgreSQL. Change the theme now.", False),

@@ -481,6 +481,51 @@ def rejection_reason(event, candidate):
     return None
 
 
+_GENERIC_REPLACEMENT_TARGETS = frozenset(
+    {
+        "",
+        "value",
+        "setting",
+        "fact",
+        "statement",
+        "preference",
+        "值",
+        "设置",
+        "事实",
+        "陈述",
+        "说法",
+        "偏好",
+        "内容",
+    }
+)
+_FOLLOWING_REPLACEMENT_EN = re.compile(
+    r"(?:(?:this|that|it)\s+(?:now\s+)?(?:replaces|replaced|corrects|supersedes|overwrites)"
+    r"|(?:please\s+)?(?:replace|correct|supersede|overwrite))\s+"
+    r"(?:the\s+|my\s+|our\s+)?(?:previous|old|earlier|former)"
+    r"(?:\s+(.+))?",
+    re.I,
+)
+_FOLLOWING_REPLACEMENT_ZH = re.compile(
+    r"(?:(?:这|该(?:项|条|设置|值)?)\s*)?(?:会|将|可以|请)?\s*"
+    r"(?:替换|覆盖|取代|更正|纠正)(?:掉)?\s*"
+    r"(?:之前|以前|先前|原有|原先|原来|旧)(?:的)?\s*(.*)",
+)
+
+
+def _following_supports_correction(stripped, candidate_text):
+    """Return whether a following clause replaces a generic or shared-subject prior value."""
+    cleaned = stripped.rstrip(" \t\r\n.!。！!")
+    match = _FOLLOWING_REPLACEMENT_EN.fullmatch(cleaned) or _FOLLOWING_REPLACEMENT_ZH.fullmatch(
+        cleaned
+    )
+    if not match:
+        return False
+    target = (match.group(1) or "").strip()
+    if target.casefold() in _GENERIC_REPLACEMENT_TARGETS:
+        return True
+    return bool(terms(candidate_text) & terms(target))
+
+
 def _adjacent_supports_correction(candidate_text, segments, index, adjacent_index):
     """Check whether an adjacent clause supplies local correction evidence."""
     if not 0 <= adjacent_index < len(segments):
@@ -488,20 +533,13 @@ def _adjacent_supports_correction(candidate_text, segments, index, adjacent_inde
     adjacent = segments[adjacent_index]
     if _UNCERTAIN.search(adjacent) or adjacent.rstrip().endswith(("?", "？")):
         return False
+    stripped = adjacent.strip()
+    if adjacent_index > index and _following_supports_correction(stripped, candidate_text):
+        return True
     if not _CURRENT_CORRECTION.search(adjacent):
         return False
-    stripped = adjacent.strip()
     standalone = re.fullmatch(r"(?:correction|actually|更正|纠正)[\s.:：,，!！-]*", stripped, re.I)
     if standalone:
-        return True
-    refers_to_previous = adjacent_index > index and re.fullmatch(
-        r"(?:this|that|it)\s+(?:now\s+)?(?:replaces|replaced|corrects)\s+"
-        r"(?:the\s+|my\s+|our\s+)?(?:previous|old|earlier|former)"
-        r"(?:\s+(?:value|setting|fact|statement|preference))?[\s.!]*",
-        stripped,
-        re.I,
-    )
-    if refers_to_previous:
         return True
     shared = terms(candidate_text) & terms(adjacent)
     obsolete_previous = adjacent_index < index and bool(

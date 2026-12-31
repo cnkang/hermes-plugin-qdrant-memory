@@ -172,6 +172,39 @@ def classify_embedding_stage(
     return selected[0]
 
 
+STARTUP_PROBE_TEXT = "embedding dimension probe"
+
+
+def classify_embed_stage(stack_frames, texts=None) -> str:
+    """Classify an embedding call from ``(module_name, function_name)`` frames and texts.
+
+    Startup dimension probes run during ``qdrant_store.initialize`` and must never
+    be attributed to ``capture_embedding``.
+    """
+    if texts and any(
+        isinstance(text, str) and text.strip() == STARTUP_PROBE_TEXT for text in texts
+    ):
+        return "startup_probe"
+    for mod, fn in stack_frames:
+        if mod.endswith(".qdrant_store") and fn == "initialize":
+            return "startup_probe"
+        if mod.endswith(".current_recall") or fn in ("deliver", "_search_current"):
+            return "recall_embedding"
+        if fn == "_run_recall":
+            return "background_prefetch"
+        if fn in (
+            "_run_event",
+            "process_event",
+            "_prepare_candidates",
+            "_candidate_plan",
+            "_decide_candidate",
+            "add",
+            "update",
+        ):
+            return "capture_embedding"
+    return "capture_embedding"
+
+
 def build_manifest_v2(
     *,
     run_id: str,
