@@ -9,6 +9,7 @@ import json
 import os
 import platform
 import queue
+import secrets
 import select
 import shutil
 import signal
@@ -450,7 +451,7 @@ def clean_environment(base, configs):
         "UV_NO_CONFIG": "1",
         "UV_PYTHON_DOWNLOADS": "never",
         "NO_COLOR": "1",
-        "OPENAI_API_KEY": "synthetic-evaluation-key",
+        "OPENAI_API_KEY": secrets.token_urlsafe(24),
     }
     for config in configs:
         for field in ("chat_key_env", "extraction_key_env", "qdrant_key_env"):
