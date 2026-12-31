@@ -342,6 +342,25 @@ def test_mid_search_revocation_prevents_background_cache_write(memory, monkeypat
         memory._native_owner = None
 
 
+def test_native_can_read_handles_error_by_provider_state(memory):
+    """Re-raise unexpected grant-check errors while READY; fail closed after shutdown begins."""
+
+    def boom(_scope):
+        raise RuntimeError("grant check failed")
+
+    native = SimpleNamespace(owner=SimpleNamespace(blocked=False), can_read=boom)
+    scope = memory._scope(memory.session_id)
+    with pytest.raises(RuntimeError, match="grant check failed"):
+        memory._native_can_read(native, scope)
+    with memory._condition:
+        memory._accepting = False
+    try:
+        assert memory._native_can_read(native, scope) is False
+    finally:
+        with memory._condition:
+            memory._accepting = True
+
+
 def test_concurrent_sessions_keep_their_own_scopes(memory):
     """Serialize bounded searches while isolating two users sharing one Runtime."""
     enable(memory)

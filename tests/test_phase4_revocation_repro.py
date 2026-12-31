@@ -190,7 +190,12 @@ def test_real_hermes_turn_context_separates_a_b_c_d_e(
         }
         if "moa_config" in inspect.signature(turn_context.build_api_messages).parameters:
             build_kwargs["moa_config"] = None
-        api_messages, _system = turn_context.build_api_messages(agent, messages, **build_kwargs)
+        try:
+            api_messages, _system = turn_context.build_api_messages(agent, messages, **build_kwargs)
+        except ModuleNotFoundError as exc:
+            if exc.name == "concurrent_log_handler":
+                pytest.skip("Hermes Windows logging dependency concurrent_log_handler unavailable")
+            raise
         user_wire = [m for m in api_messages if m.get("role") == "user"]
         cat_c_new_injection = "Brook preferred editor is Neovim." in str(
             user_wire[-1].get("content", "")
