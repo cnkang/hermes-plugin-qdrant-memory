@@ -7,6 +7,8 @@ from .models import timestamp
 SUPPLEMENTARY = frozenset({"session_end", "checkpoint"})
 AUTOMATIC = frozenset({"turn", "session_end", "checkpoint"})
 
+_UTC_OFFSET = "+00:00"
+
 # These annotations describe one particular value of a fact.
 VALUE_METADATA = frozenset(
     {
@@ -35,8 +37,8 @@ def newer(current, event_time):
     if not stored:
         return False
     try:
-        left = datetime.fromisoformat(timestamp(stored).replace("Z", "+00:00"))
-        right = datetime.fromisoformat(timestamp(event_time).replace("Z", "+00:00"))
+        left = datetime.fromisoformat(timestamp(stored).replace("Z", _UTC_OFFSET))
+        right = datetime.fromisoformat(timestamp(event_time).replace("Z", _UTC_OFFSET))
     except (TypeError, ValueError, OverflowError):
         # Do not let an automatic replacement overwrite a record of unknown age.
         return True
@@ -55,8 +57,8 @@ def transcript_time(ledger, session_id, event_time):
     if not event_time:
         return None
     try:
-        left = datetime.fromisoformat(timestamp(start).replace("Z", "+00:00"))
-        right = datetime.fromisoformat(timestamp(event_time).replace("Z", "+00:00"))
+        left = datetime.fromisoformat(timestamp(start).replace("Z", _UTC_OFFSET))
+        right = datetime.fromisoformat(timestamp(event_time).replace("Z", _UTC_OFFSET))
     except (TypeError, ValueError, OverflowError):
         return None
     return start if left < right else event_time

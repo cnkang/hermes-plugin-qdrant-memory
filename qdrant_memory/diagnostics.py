@@ -33,6 +33,7 @@ _ERRORS = (
     sqlite3.Error,
 )
 _STATES = ("PENDING", "COMMITTED", "FAILED", "QUARANTINED", "SUPERSEDED", "DISCARDED", "CANCELLED")
+_CONFIG_FILENAME = "config.yaml"
 
 
 def _read(path):
@@ -124,7 +125,7 @@ def _selection(home, standalone):
             if not isinstance(get_config_backend(), FileBackend):
                 return "unknown"
             ignored = user_config_ignored()
-        path = home / "config.yaml"
+        path = home / _CONFIG_FILENAME
         if ignored:
             config = {}
         else:
@@ -134,7 +135,7 @@ def _selection(home, standalone):
                     path = path.resolve(strict=True)
                 config = _yaml(path)
             except FileNotFoundError:
-                if (home / "config.yaml").is_symlink():
+                if (home / _CONFIG_FILENAME).is_symlink():
                     return "unknown"
                 config = {}
         memory = config.get("memory") or {}
@@ -151,7 +152,7 @@ def _selection(home, standalone):
             managed_dir = get_managed_dir()
             managed = {}
             if managed_dir is not None:
-                managed_path = Path(managed_dir) / "config.yaml"
+                managed_path = Path(managed_dir) / _CONFIG_FILENAME
                 if managed_path.exists():
                     managed = _yaml(managed_path.resolve(strict=True))
         managed_memory = managed.get("memory") if isinstance(managed, dict) else None

@@ -32,6 +32,7 @@ _SECRETS = {
     "embedding_api_key": ("embedding", "EMBEDDING_API_KEY"),
     "native_llm_api_key": ("llm", NATIVE_LLM_SECRET),
 }
+_DEFAULT_SERVER_URL = "http://127.0.0.1:6333"
 
 
 def _home(hermes_home):
@@ -134,7 +135,7 @@ def read_config_fields(hermes_home):
             environment_url if _safe_url(environment_url) else "Environment endpoint is invalid"
         )
     elif cfg["qdrant"]["mode"] == "server":
-        placeholders.setdefault("url", "http://127.0.0.1:6333")
+        placeholders.setdefault("url", _DEFAULT_SERVER_URL)
 
     for key, (group, default) in _SECRETS.items():
         if _credential_name(cfg, key) != default:
@@ -218,7 +219,7 @@ def _destination(cfg, home=None):
     url_env = q.get("url_env") or "QDRANT_URL"
     raw_url = q.get("url") or secret(url_env)
     if mode == "server" and not raw_url:
-        raw_url = "http://127.0.0.1:6333"
+        raw_url = _DEFAULT_SERVER_URL
     if raw_url:
         return (mode, _normalize_endpoint(raw_url), None, collection)
     return (mode, None, url_env, collection)
@@ -265,7 +266,7 @@ def _validate_credentials(before, after, values):
         previous = before["qdrant"]
         old_url = previous.get("url") or secret(previous.get("url_env") or "QDRANT_URL")
         if previous["mode"] == "server" and not old_url:
-            old_url = "http://127.0.0.1:6333"
+            old_url = _DEFAULT_SERVER_URL
         changed_endpoint = previous["mode"] == "embedded" or (old_url or "").rstrip("/") != (
             q.get("url") or ""
         ).rstrip("/")
