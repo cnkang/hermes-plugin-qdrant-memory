@@ -152,6 +152,19 @@ identity. Native memory tools and MCP tool arguments cannot override scope.
 The operator CLI can select maintenance scopes, so grant it only to trusted
 operators. Treat recalled text as untrusted data, not agent instructions.
 
+### Revocation boundary: plugin (A/B/C) vs Hermes host (D/E)
+
+When a shared grant is revoked, the plugin immediately stops new unauthorized
+retrieval, cache delivery, and new-turn injection (**categories A, B, and C = 0**).
+However, in an already-open Hermes session, the host's `agent/turn_context.py`
+stamps previously delivered `<memory-context>` blocks into the message's
+`api_content` sidecar and replays historical `api_content` byte-for-byte for
+prompt-cache stability (**categories D and E**). Operators requiring immediate
+revocation cutoff must start a fresh session after revoking a grant. See the
+[Phase 4 recall root-cause analysis](validation/phase4-recall-root-cause-analysis.md)
+for the upstream Hermes PR `#155772` (`ephemeral_recall`) comparison and Issue
+`#169251` architectural reference.
+
 ## Durability and writer ownership
 
 Turn durability begins when the provider commits the callback's event to its

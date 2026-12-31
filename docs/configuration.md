@@ -97,7 +97,16 @@ policy. They do not skip relation adjudication or delete old facts. Similarity a
 or above the review threshold triggers factual relation classification even at
 very high similarity. `min_score` is unset until calibrated against real data.
 Optional `search.current_turn` enables bounded recall for the current question;
-see [current-turn recall](current-turn-recall.md). It is disabled by default.
+see [current-turn recall](current-turn-recall.md). It is **experimental and
+disabled by default**. Optional guarded extraction admission is likewise
+**experimental and disabled by default** (see the
+[Phase 7 validation summary](validation/phase7-validation-summary.md)).
+
+On unreleased `main`, Hermes Dashboard provides a configuration panel for
+directory and wheel installations with embedding-change protection (refusing
+silent overwrites of existing embedding settings), and `recall_status()`
+reports the number of memories injected by the latest recall for the host
+recall indicator.
 
 ## Minimal deployment examples
 

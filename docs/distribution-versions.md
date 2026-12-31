@@ -18,20 +18,33 @@ The machine-readable record used by the documentation checks is
 
 ## Unpublished and fallback states
 
-- **Development `main`:** after `v0.8.1`, [main `ac38e4b`](https://github.com/cnkang/hermes-plugin-qdrant-memory/tree/ac38e4b255ab0bc848ddadb9c34c90b02c5bb91b)
-  contains unpublished dependency updates and a shared HTTP response helper.
-  Its optional CPU extra pins FastEmbed 0.10.0; published Runtime 0.8.1 pins
-  FastEmbed 0.9.1. See [local embedding](local-embedding.md).
+- **Development `main`:** after `v0.8.1` (`7d015a3`), unreleased
+  [main `7d56992`](https://github.com/cnkang/hermes-plugin-qdrant-memory/tree/7d56992714809ce2c81acf1cffcb083eb2ff6c1f)
+  (Phase 7 frozen evaluation baseline: `0c4571efbe2666de66bf5036c40e81520681c7a0`)
+  contains unpublished dependency updates (optional CPU extra FastEmbed 0.10.0 vs
+  published Runtime 0.8.1's FastEmbed 0.9.1), shared HTTP response policy,
+  offline `health --details`/`--text`, Hermes Dashboard configuration with
+  embedding-change protection, `recall_status()` indicator, and experimental
+  default-OFF current-turn recall and guarded admission. See
+  [local embedding](local-embedding.md) and the
+  [Phase 7 validation summary](validation/phase7-validation-summary.md).
+  No Runtime `0.9.0` release has been published.
+- **Cross-repository `main` snapshots (unreleased):**
+  - Skills: [`cnkang/skills` `main` @ `5836f6c`](https://github.com/cnkang/skills/tree/5836f6c) (published snapshot remains `skills-20261220.1`).
+  - MCP: [`cnkang/qdrant-memory-mcp` `main` @ `7167936`](https://github.com/cnkang/qdrant-memory-mcp/tree/7167936) (published MCP `0.4.0` pins Runtime `0.8.0`, distinct from standalone Runtime `0.8.1` and unreleased `main`).
 - **WorkBuddy 0.2.8:** the `workbuddy-v0.2.8` tag prepares a draft with Launcher
   0.1.0-rc.18, Runtime 0.8.1 and Skill 0.4.11. It has no public GitHub release.
   Use published 0.2.7.
-- **DSH Bundle 0.2.0-rc.9:** available on npm with Launcher 0.1.0-rc.17, without
-  a GitHub release. Use rc.10. Bundle 0.2.0-rc.6 is deprecated because it lacks
-  `native/index.js`.
+- **DSH Bundle:** `0.2.0-rc.10` is the published prerelease; `0.2.0-rc.11` is an
+  unpublished candidate. `0.2.0-rc.9` is available on npm with Launcher
+  0.1.0-rc.17, without a GitHub release (use `rc.10`). Bundle `0.2.0-rc.6` is
+  deprecated because it lacks `native/index.js`.
 - **DSH host:** npm lists DSH 0.4.0-rc.1 as latest. DSH 0.3.0-rc.5 and the 0.4.0
   prereleases are outside the support range declared by Bundle 0.2.0-rc.10.
 - **Hermes host:** 1.0.1 is the minimum supported version and 1.1.1 is the latest
-  stable release checked. Canary builds are prereleases. The
+  stable release checked. Canary builds are prereleases. Upstream
+  [`NousResearch/hermes-agent#147479`](https://github.com/NousResearch/hermes-agent/pull/147479)
+  remains open. The
   [0.8.1 release evidence](https://github.com/cnkang/hermes-plugin-qdrant-memory/releases/tag/v0.8.1)
   records native installation and upgrade on Hermes 1.0.1 and a specific
   Hermes `main` commit.

@@ -38,7 +38,7 @@ hermes plugins doctor qdrant-memory
 hermes qdrant-memory health
 ```
 
-`hermes memory status` 应显示当前 provider 为 `qdrant-memory`。插件 doctor 检查宿主注册情况，`health` 在不连接服务的情况下报告本地配置。然后运行 `hermes qdrant-memory status` [检查存储集合](INSTALL.md#1-hermes-新建记忆目的地)，只有确认是新的空目的地时才初始化。切换 provider 后，请启动新的 Hermes 会话。
+`hermes memory status` 应显示当前 provider 为 `qdrant-memory`。插件 doctor 检查宿主注册情况，`health` 在不连接服务的情况下报告本地配置（在未发布的 `main` 上，`health --details` 和 `health --text` 提供只读离线日志诊断，Hermes Dashboard 也提供带嵌入变更保护的配置面板）。然后运行 `hermes qdrant-memory status` [检查存储集合](INSTALL.md#1-hermes-新建记忆目的地)，只有确认是新的空目的地时才初始化。切换 provider 后，请启动新的 Hermes 会话。
 
 ## 试用跨会话记忆
 
@@ -67,7 +67,7 @@ hermes qdrant-memory health
 ## 隐私、权限与数据边界
 
 - 记忆默认是私有的。[选择模型和服务地址](docs/configuration.md)：提取默认使用 Hermes 配置的 LLM，可选的 [`llm.mode: runtime-local`](docs/configuration.md#opt-in-native-local-extraction) 使用本机回环地址。即使记忆保存在本地，远程提取模型也能看到对话，远程嵌入服务也能看到记忆和查询文本。
-- 不要在记忆中保存凭据。召回的文本不能授予权限。可选的[共享记忆](docs/shared-memory/README.zh-CN.md)需要为每个客户端单独授予限定范围的权限。
+- 不要在记忆中保存凭据。召回的文本不能授予权限。可选的[共享记忆](docs/shared-memory/README.zh-CN.md)需要为每个客户端单独授予限定范围的权限。撤销授权会立即阻止插件的新检索和注入（A/B/C = 0）；如需清除 Hermes 已在当前会话中重放的历史内容（D/E），请启动新会话。
 - 删除会移除记录并阻止待处理的写入，但备份和存储残留中仍可能保留副本。参见[安全说明](docs/security.md)。
 - [HTTPX 安全说明](docs/design/httpx-snyk-23352778-decision.md)：Runtime 0.8.1 会在解压前拒绝受保护路径上的压缩响应，降低这些请求的风险。HTTPX 依赖本身仍受影响，插件也无法对交由 Hermes 处理的请求执行这些限制。
 
@@ -82,6 +82,6 @@ Codex 和其他 MCP 客户端可以使用独立 profile [通过 stdio 接入](ht
 > Hermes 插件目录采用独立审核的固定版本，PyPI 发布不会自动升级目录中的版本。
 > 截至 2026-12-27，插件目录安装的也是 0.8.1。
 > 通用 MCP 发行包和托管启动器各自选择精确的 Runtime 依赖，分别发布。参见[各发行渠道版本](docs/distribution-versions.md)。
-> 发布之后 `main` 上的变更列在[未发布变更](CHANGELOG.md#unreleased)中。
+> 未发布的 `main` 变更（尚未发布 `0.9.0`）列在[未发布变更](CHANGELOG.md#unreleased)中；实验性的当轮召回和受控准入保持默认关闭（[Phase 7 汇总](docs/validation/phase7-validation-summary.md)）。
 
 [配置](docs/configuration.md) · [CLI 参考](docs/standalone.md#command-reference) · [运维](docs/operations.md) · [问题排查](docs/troubleshooting.md) · [安全](docs/security.md) · [验证记录](docs/validation.md) · [参与开发](CONTRIBUTING.md) · [开发](docs/development.md) · [MIT 许可](LICENSE)

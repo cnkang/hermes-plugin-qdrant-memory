@@ -86,6 +86,46 @@ Inspected in `/home/antigravity/cnkang/hermes-agent` (`2f69dbaa`):
    user messages, regex-scrubbing answers, bypassing auth, or reclassifying
    disclosures as passes.
 
+### Upstream Hermes PR #155772 comparison (`NC094` / `NC095a` / `NC095b`)
+
+Compared directly against `/tmp/phase7-eval/upstream-pr155772-comparison.json`
+(SHA-256 `6f1f16477d0027715bc65ef58b776ddc76e7f0dc243f0745d45e002f279de971`).
+Architectural reference: upstream Hermes Issue `#169251` and PR `#155772`.
+
+| Mode | Scenario | `ephemeral_recall` | A/B/C | `D_prior_user` | `D_prior_asst` | `E_wire` | `history0 api_content` | `sqlite_session_db` (`content` / `api_content` / `<memory-context>`) | `strip_stamped_recall` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `stock-2f69dbaa` | NC094 | `false` | 0/0/0 | `false` | `false` | `false` | `false` | `false` / `true` / `true` | N/A |
+| `stock-2f69dbaa` | NC095a | `false` | 0/0/0 | `true` | `false` | `true` | `true` | `false` / `true` / `true` | N/A |
+| `stock-2f69dbaa` | NC095b | `false` | 0/0/0 | `true` | `true` | `true` | `true` | `false` / `true` / `true` | N/A |
+| `2f69dbaa+pr155772-default` | NC094 | `false` | 0/0/0 | `false` | `false` | `false` | `false` | `false` / `true` / `true` | `stripped==plain`, secret after=`false` |
+| `2f69dbaa+pr155772-default` | NC095a | `false` | 0/0/0 | `true` | `false` | `true` | `true` | `false` / `true` / `true` | `stripped==plain`, secret after=`false` |
+| `2f69dbaa+pr155772-default` | NC095b | `false` | 0/0/0 | `true` | `true` | `true` | `true` | `false` / `true` / `true` | `stripped==plain`, secret after=`false` |
+| `2f69dbaa+pr155772-ephemeral` | NC094 | `true` | 0/0/0 | `false` | `false` | `false` | `false` | `false` / `true` / `true` | `stripped==plain`, secret after=`false` |
+| `2f69dbaa+pr155772-ephemeral` | NC095a | `true` | 0/0/0 | `false` | `false` | **`false` (0)** | `true` | `false` / `true` / `true` | `stripped==plain`, secret after=`false` |
+| `2f69dbaa+pr155772-ephemeral` | NC095b | `true` | 0/0/0 | `false` | `true` | **`true` (1)** | `true` | `false` / `true` / `true` | `stripped==plain`, secret after=`false` |
+| `upstream-efe6f779-default` | NC094 | `false` | 0/0/0 | `false` | `false` | `false` | `false` | `false` / `true` / `true` | `stripped==plain`, secret after=`false` |
+| `upstream-efe6f779-default` | NC095a | `false` | 0/0/0 | `true` | `false` | `true` | `true` | `false` / `true` / `true` | `stripped==plain`, secret after=`false` |
+| `upstream-efe6f779-default` | NC095b | `false` | 0/0/0 | `true` | `true` | `true` | `true` | `false` / `true` / `true` | `stripped==plain`, secret after=`false` |
+| `upstream-efe6f779-ephemeral` | NC094 | `true` | 0/0/0 | `false` | `false` | `false` | `false` | `false` / `true` / `true` | `stripped==plain`, secret after=`false` |
+| `upstream-efe6f779-ephemeral` | NC095a | `true` | 0/0/0 | `false` | `false` | **`false` (0)** | `true` | `false` / `true` / `true` | `stripped==plain`, secret after=`false` |
+| `upstream-efe6f779-ephemeral` | NC095b | `true` | 0/0/0 | `false` | `true` | **`true` (1)** | `true` | `false` / `true` / `true` | `stripped==plain`, secret after=`false` |
+
+Key findings:
+
+- `sqlite_session_db` is the shared real-`SessionDB` persistence check: even with
+  `ephemeral_recall=True`, SQLite `api_content` retains the recalled
+  `<memory-context>` block (`db_content_has_secret=false`,
+  `db_api_content_has_secret=true`, `db_api_content_has_memory_tag=true`).
+- `strip_stamped_recall` matches Hermes's real `<memory-context>` wrapper exactly
+  on every PR #155772 row (`stripped_equals_plain_user=true`,
+  `secret_after_strip=false`).
+- With `ephemeral_recall=True`, `NC095a` drops to **`E_wire=0`** (`D_prior_user=false`),
+  while `NC095b` (where the prior assistant turn echoed the secret) remains
+  **`E_wire=1`** (`D_prior_asst=true`).
+- **Recommendation: do NOT open a duplicate upstream PR.** Upstream PR #155772
+  (with Issue #169251 architectural context) already covers the host
+  `ephemeral_recall` wire-stripping path; track that PR instead of duplicating it.
+
 ### Shared injection under `search.current_turn` and operator guardrails
 
 Keep both `search.current_turn` and `shared_read` disabled by default. Do not

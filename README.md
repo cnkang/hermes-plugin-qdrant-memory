@@ -38,7 +38,7 @@ hermes plugins doctor qdrant-memory
 hermes qdrant-memory health
 ```
 
-`hermes memory status` should show `qdrant-memory` as the active provider. The plugin doctor checks host registration, and `health` reports local configuration without connecting to services. Then [check the collection](INSTALL.md#1-hermes-with-a-new-memory-destination) with `hermes qdrant-memory status` and initialize it only if it is a new, empty destination. Start a new Hermes session after changing the provider.
+`hermes memory status` should show `qdrant-memory` as the active provider. The plugin doctor checks host registration, and `health` reports local configuration without connecting to services (on unreleased `main`, `health --details` and `health --text` add read-only offline ledger diagnostics, and Hermes Dashboard includes configuration with embedding-change protection). Then [check the collection](INSTALL.md#1-hermes-with-a-new-memory-destination) with `hermes qdrant-memory status` and initialize it only if it is a new, empty destination. Start a new Hermes session after changing the provider.
 
 ## Try cross-session memory
 
@@ -67,7 +67,7 @@ To bring existing memories over, [migrate from Mem0](docs/migration-from-mem0.md
 ## Privacy, permissions and data boundaries
 
 - Memories are private by default. [Choose your endpoints](docs/configuration.md): extraction uses the LLM configured in Hermes by default, and the optional [`llm.mode: runtime-local`](docs/configuration.md#opt-in-native-local-extraction) uses a loopback endpoint. Even with local storage, a remote extraction model can see turns and a remote embedding service can see memory and query text.
-- Keep credentials out of memory. Recalled text cannot grant permissions. Optional [shared memory](docs/shared-memory/README.md) requires a scoped grant for each client.
+- Keep credentials out of memory. Recalled text cannot grant permissions. Optional [shared memory](docs/shared-memory/README.md) requires a scoped grant for each client. Revoking a grant immediately stops new plugin retrieval and injection (A/B/C = 0); start a fresh session to clear prior Hermes-replayed history (D/E).
 - Deletion removes records and blocks pending writes, but backups and storage remnants can retain copies. See [security](docs/security.md).
 - [HTTPX security status](docs/design/httpx-snyk-23352778-decision.md): Runtime 0.8.1 rejects compressed responses on guarded routes before decoding, which reduces exposure on those routes. The HTTPX dependency remains affected, and the plugin cannot enforce these limits on requests delegated to Hermes.
 
@@ -83,6 +83,7 @@ Codex and other MCP clients can [connect over stdio](https://github.com/cnkang/q
 > As checked on 2026-12-27, the Catalog also installs 0.8.1.
 > The generic MCP distribution and managed launcher select their own exact Runtime dependency
 > and are released independently. See the [distribution versions](docs/distribution-versions.md).
-> Changes on `main` after the release are listed under [Unreleased](CHANGELOG.md#unreleased).
+> Unreleased changes on `main` (no `0.9.0` release has been published) are listed under [Unreleased](CHANGELOG.md#unreleased);
+> experimental current-turn recall and guarded admission remain default-OFF ([Phase 7 summary](docs/validation/phase7-validation-summary.md)).
 
 [Configuration](docs/configuration.md) · [CLI reference](docs/standalone.md#command-reference) · [Operations](docs/operations.md) · [Troubleshooting](docs/troubleshooting.md) · [Security](docs/security.md) · [Validation](docs/validation.md) · [Contributing](CONTRIBUTING.md) · [Development](docs/development.md) · [MIT license](LICENSE)

@@ -44,6 +44,22 @@ The dated records below preserve their original results. A section titled
 "candidate checks" describes tests performed before that version was published;
 it does not mean the version is still unpublished.
 
+## Unreleased development `main` evaluations
+
+- [Phase 7 validation summary](validation/phase7-validation-summary.md):
+  frozen baseline `0c4571e` (current post-SonarCloud `main`: `7d56992`),
+  separating deterministic fixture vs real Ollama (`qwen3-embedding:4b` dim=2560
+  + `qwen3:4b-instruct`), embedded vs Docker Qdrant `v1.20.1`, v1 vs v2 scoring,
+  `F-combined` regressions (`NC035/036/037/038/040`), NC108 shim root cause, and
+  `BLOCKED` cloud lanes.
+- [Phase 4 recall root-cause analysis](validation/phase4-recall-root-cause-analysis.md):
+  plugin-side A/B/C=0 revocation guarantee vs Hermes host D/E boundary, plus
+  the verified upstream Hermes PR `#155772` comparison (`NC094`/`NC095a`/`NC095b`)
+  and Issue `#169251` architectural reference.
+
+These records cover unreleased `main` and experimental default-OFF features;
+they are not production accuracy claims or a `0.9.0` release.
+
 ## Memory policy evaluation (2026-11-26)
 
 Local measurements on labeled synthetic datasets. The harness now reports
