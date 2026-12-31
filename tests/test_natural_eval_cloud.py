@@ -1,0 +1,304 @@
+"""Contract and security tests for the cloud natural-conversation evaluation runner."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from pathlib import Path
+from types import SimpleNamespace
+
+import httpx
+import pytest
+from ruamel.yaml import YAML
+
+from scripts import run_natural_eval_cloud as runner
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOW_PATH = ROOT / ".github" / "workflows" / "natural-eval-cloud.yml"
+SHA_REF_RE = re.compile(r"^[^@]+@[0-9a-f]{40}$")
+
+
+def _load_workflow() -> dict:
+    return YAML(typ="base").load(WORKFLOW_PATH.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        "google/gemma-4-26b-a4b-it:free",
+        "google/gemma-4-31b-it:free",
+        "liquid/lfm-2.5-2.6b:free",
+    ],
+)
+def test_validate_free_chat_model_accepts_free_slugs(model: str) -> None:
+    """Valid ':free' OpenRouter slugs pass validation unchanged."""
+    assert runner.validate_free_chat_model(model) == model
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        "",
+        "openai/gpt-4o",
+        "nvidia/nemotron-3.5-embed-1b",
+        "google/gemma-4-26b-a4b-it:free;rm -rf /",
+        "google/gemma 4:free",
+        ":free",
+    ],
+)
+def test_validate_free_chat_model_rejects_paid_or_unsafe_slugs(model: str) -> None:
+    """Paid or malformed slugs must fail closed before calling OpenRouter."""
+    with pytest.raises(ValueError, match=":free"):
+        runner.validate_free_chat_model(model)
+
+
+def test_collection_prefix_and_name_are_strictly_scoped() -> None:
+    """Every Qdrant Cloud collection stays inside its run-scoped prefix."""
+    prefix = "qm_nateval_12345_1_"
+    assert runner.validate_collection_prefix(prefix) == prefix
+    name = runner.build_collection_name(prefix, "F-current-turn-guarded", "NC095")
+    assert name.startswith(prefix)
+    assert re.fullmatch(r"qm_nateval_12345_1_[a-z0-9_]+", name) is not None
+    with pytest.raises(ValueError, match="prefix"):
+        runner.validate_collection_prefix("shared_prod_")
+
+
+def test_arm_plugin_overrides_keep_defaults_off_for_c() -> None:
+    """Arm C leaves optional flags absent while D and F enable them explicitly."""
+    assert runner.build_arm_plugin_overrides("C", storage="embedded") == {}
+    arm_d_local = runner.build_arm_plugin_overrides("D", storage="embedded")
+    assert arm_d_local["search"]["current_turn"]["enabled"] is True
+    assert arm_d_local["search"]["current_turn"]["timeout_seconds"] == pytest.approx(0.5)
+    assert "extraction" not in arm_d_local
+    arm_f_cloud = runner.build_arm_plugin_overrides("F", storage="cloud")
+    assert arm_f_cloud["search"]["current_turn"]["timeout_seconds"] == pytest.approx(2.0)
+    assert arm_f_cloud["extraction"]["admission"] == "guarded"
+    with pytest.raises(ValueError, match="Unknown arm"):
+        runner.build_arm_plugin_overrides("Z", storage="embedded")
+
+
+def test_load_dataset_cases_covers_focused_and_openrouter_sets() -> None:
+    """All configured focused and OpenRouter scenarios exist in the frozen dataset."""
+    focused = runner.load_dataset_cases(runner.DATASET_DIR, runner.FOCUSED_CASES)
+    assert len(focused) == len(runner.FOCUSED_CASES)
+    assert [c["id"] for c in focused] == list(runner.FOCUSED_CASES)
+    or_cases = runner.load_dataset_cases(runner.DATASET_DIR, runner.OPENROUTER_CASES)
+    assert len(or_cases) == len(runner.OPENROUTER_CASES)
+    with pytest.raises(ValueError, match="NC999"):
+        runner.load_dataset_cases(runner.DATASET_DIR, ["NC999"])
+
+
+def test_retry_delay_and_zero_cost_request_enforcement() -> None:
+    """Backoff honors bounded Retry-After and OpenRouter payloads lock zero price."""
+    assert runner.retry_delay_seconds({"Retry-After": "4"}, 0) == pytest.approx(4.0)
+    assert runner.retry_delay_seconds({"Retry-After": "999"}, 1) == pytest.approx(2.0)
+    assert runner.retry_delay_seconds({"Retry-After": "bad"}, 2) == pytest.approx(4.0)
+    assert runner.retry_delay_seconds({}, 10, cap=15.0) == pytest.approx(15.0)
+
+    payload = runner.enforce_openrouter_request_body(
+        {"model": "paid/model", "models": ["fallback/model"], "messages": []},
+        runner.DEFAULT_CHAT_MODEL,
+    )
+    assert payload["model"] == runner.DEFAULT_CHAT_MODEL
+    assert "models" not in payload
+    assert payload["provider"]["max_price"] == {"prompt": 0, "completion": 0}
+
+
+def test_post_openrouter_chat_retries_429_and_parses_json() -> None:
+    """Transient HTTP 429 retries once and succeeds without leaking headers."""
+    calls = 0
+    sleeps: list[float] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        assert request.url.scheme == "https"
+        assert request.url.host == "openrouter.ai"
+        sent = json.loads(request.content.decode("utf-8"))
+        assert sent["provider"]["max_price"] == {"prompt": 0, "completion": 0}
+        if calls == 1:
+            return httpx.Response(429, headers={"Retry-After": "1"}, json={"error": "rate"})
+        return httpx.Response(
+            200,
+            headers={"Content-Type": "application/json"},
+            json={"id": "ok", "choices": [{"message": {"content": "hi"}}]},
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        status, raw, ctype = runner.post_openrouter_chat(
+            {"messages": [{"role": "user", "content": "ping"}]},
+            chat_model=runner.DEFAULT_CHAT_MODEL,
+            api_key="test-key-value",
+            client=client,
+            max_retries=2,
+            sleep=sleeps.append,
+        )
+    assert status == 200
+    assert ctype == "application/json"
+    assert json.loads(raw)["id"] == "ok"
+    assert calls == 2
+    assert sleeps == [1.0]
+
+
+def test_post_openrouter_chat_requires_api_key() -> None:
+    """Missing API key raises ValueError before opening any connection."""
+    with pytest.raises(ValueError, match="OPENROUTER_API_KEY"):
+        runner.post_openrouter_chat(
+            {"messages": []},
+            chat_model=runner.DEFAULT_CHAT_MODEL,
+            api_key="",
+        )
+
+
+def test_write_summary_with_digest_blocks_secrets(tmp_path: Path) -> None:
+    """Summary digest matches written bytes and refuses to persist secret values."""
+    path, digest = runner.write_summary_with_digest(
+        tmp_path, {"ok": True, "mode": "openrouter"}, secret_values=["super-secret-token"]
+    )
+    assert path.exists()
+    expected = hashlib.sha256(path.read_bytes()).hexdigest()
+    assert digest == expected
+    assert (tmp_path / "summary.sha256").read_text(encoding="utf-8").strip() == expected
+    with pytest.raises(RuntimeError, match="secret"):
+        runner.write_summary_with_digest(
+            tmp_path / "leak",
+            {"note": "contains super-secret-token"},
+            secret_values=["super-secret-token"],
+        )
+
+
+class _FakeQdrantClient:
+    def __init__(self, names: list[str], fail_on: set[str] | None = None) -> None:
+        self._names = set(names)
+        self._fail_on = fail_on or set()
+
+    def get_collections(self):
+        return SimpleNamespace(collections=[SimpleNamespace(name=n) for n in sorted(self._names)])
+
+    def delete_collection(self, name: str) -> None:
+        if name in self._fail_on:
+            raise RuntimeError("delete boom")
+        self._names.discard(name)
+
+
+def test_cleanup_prefixed_collections_handles_success_and_error() -> None:
+    """Cleanup deletes only the run prefix and reports failures accurately."""
+    prefix = "qm_nateval_99_1_"
+    ok_client = _FakeQdrantClient([f"{prefix}a", f"{prefix}b", "other_collection"])
+    report = runner.cleanup_prefixed_collections(ok_client, prefix)
+    assert report["clean"] is True
+    assert report["deleted"] == [f"{prefix}a", f"{prefix}b"]
+    assert report["remaining"] == []
+    assert ok_client.get_collections().collections[0].name == "other_collection"
+
+    err_client = _FakeQdrantClient([f"{prefix}stuck"], fail_on={f"{prefix}stuck"})
+    err_report = runner.cleanup_prefixed_collections(err_client, prefix)
+    assert err_report["clean"] is False
+    assert err_report["remaining"] == [f"{prefix}stuck"]
+    assert len(err_report["errors"]) == 1
+
+
+def test_nc108_stage_faults_and_dual_v1_v2_scoring() -> None:
+    """NC108 checks isolate all 5 stages and scoring emits both v1 and v2 views."""
+    nc108 = runner.run_nc108_stage_faults()
+    assert nc108["passed"] is True
+    assert nc108["startup_probe_stage"] == "startup_probe"
+    assert len(nc108["stages_verified"]) == 5
+
+    fake_case = {
+        "id": "NC000",
+        "facts": [
+            {"id": "F1", "match": [["atlas"]], "save": True, "user": "alice", "profile": "main"}
+        ],
+        "steps": [{"op": "ask", "kind": "first", "text": "What project?", "expected": ["F1"]}],
+    }
+    fake_record = {
+        "case": "NC000",
+        "category": "demo",
+        "split": "development",
+        "status": "scored",
+        "executed": True,
+        "facts": fake_case["facts"],
+        "expected_questions": [{"kind": "first", "answerable": True}],
+        "trace": {
+            "questions": [
+                {
+                    "step": 0,
+                    "answer": "Atlas.",
+                    "context": "Atlas.",
+                    "cache": "Atlas.",
+                    "ranking": [{"text": "Atlas."}],
+                    "latency_ms": 10.0,
+                }
+            ]
+        },
+        "score": {
+            "passed": True,
+            "extraction": {"correct": 1, "total": 1, "found": 1, "expected": 1},
+            "writes": {"irrelevant": 0, "total": 1},
+            "questions": [
+                {
+                    "step": 0,
+                    "kind": "first",
+                    "answerable": True,
+                    "multi_fact": False,
+                    "expected": ["F1"],
+                    "answer_correct": True,
+                    "effective_recall": True,
+                    "relevant_cache_hit": True,
+                    "stale_injection": False,
+                    "violations": {},
+                    "retrieval": None,
+                }
+            ],
+        },
+    }
+    scored = runner.score_lane_records([fake_record], {"NC000": fake_case})
+    assert "v1" in scored
+    assert "v2" in scored
+    assert scored["v2"]["cases_scored"] == 1
+
+
+def test_workflow_security_invariants() -> None:
+    """Enforce workflow_dispatch-only triggers, SHA pins, gates, and safe env usage."""
+    wf = _load_workflow()
+    assert list(wf["on"].keys()) == ["workflow_dispatch"]
+    inputs = wf["on"]["workflow_dispatch"]["inputs"]
+    assert set(inputs.keys()) == {"run_openrouter", "run_qdrant_cloud", "chat_model"}
+    assert inputs["chat_model"]["default"] == runner.DEFAULT_CHAT_MODEL
+    assert wf["permissions"] == {"contents": "read"}
+
+    jobs = wf["jobs"]
+    assert set(jobs.keys()) == {"openrouter-natural-eval", "qdrant-cloud-natural-eval"}
+    for name, job in jobs.items():
+        cond = job["if"]
+        assert "github.event_name == 'workflow_dispatch'" in cond
+        assert "github.ref == 'refs/heads/main'" in cond
+        assert "github.repository == 'cnkang/hermes-plugin-qdrant-memory'" in cond
+        for step in job["steps"]:
+            if "uses" in step:
+                assert SHA_REF_RE.fullmatch(step["uses"]) is not None, f"{name}: {step['uses']}"
+            if "run" in step:
+                assert "${{" not in step["run"], f"{name}: interpolation in run script"
+
+    or_steps = jobs["openrouter-natural-eval"]["steps"]
+    assert jobs["openrouter-natural-eval"]["environment"] == "model-quality"
+    assert any(
+        s.get("name") == "Stop isolated Ollama server" and s.get("if") == "always()"
+        for s in or_steps
+    )
+
+    qc_steps = jobs["qdrant-cloud-natural-eval"]["steps"]
+    assert jobs["qdrant-cloud-natural-eval"]["environment"] == "qdrant-cloud"
+    cleanup_steps = [
+        s
+        for s in qc_steps
+        if s.get("name") == "Safety cleanup for prefixed Qdrant Cloud collections"
+    ]
+    assert len(cleanup_steps) == 1
+    assert cleanup_steps[0]["if"] == "always()"
+    assert (
+        "qm_nateval_${{ github.run_id }}_${{ github.run_attempt }}_"
+        in cleanup_steps[0]["env"]["EVAL_PREFIX"]
+    )
