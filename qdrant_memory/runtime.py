@@ -287,66 +287,78 @@ class Runtime:
             self._commit_action(action, group)
             start = end
 
+    def _automatic_event_for_upsert(self, row, value):
+        """Return the automatic extraction event bound to an upsert row, if any."""
+        if row.get("source_id") not in (CREATE, REPLACE):
+            return None
+        metadata = value.get("metadata") or {}
+        if isinstance(metadata, dict) and metadata.get("write_origin") in AUTOMATIC:
+            return self.ledger.automatic_event_for_operation(row["idempotency_key"])
+        return None
+
+    def _ensure_transcript_start(self, row, automatic_event, transcript_times):
+        """Cache and persist the transcript boundary for a supplementary event."""
+        if not supplementary(automatic_event) or "transcript_start" in automatic_event:
+            return
+        cache_key = (automatic_event.get("session_id"), automatic_event.get("created_at"))
+        if cache_key not in transcript_times:
+            transcript_times[cache_key] = event_transcript_time(self.ledger, automatic_event)
+        automatic_event["transcript_start"] = transcript_times[cache_key]
+        event_key = self.ledger.bound_event_id(row["idempotency_key"])
+        if event_key:
+            self.ledger.prepare_event(event_key, automatic_event)
+
+    def _stale_upsert_related(self, row, value, scope, current):
+        """Resolve the existing record that a pending automatic upsert would replace or conflict with."""
+        if row.get("source_id") == REPLACE:
+            if current is not None and scope_key(current) == scope_key(scope):
+                return current
+            return None
+        if row.get("source_id") == CREATE:
+            conflict_id = (value.get("metadata") or {}).get("conflicts_with")
+            conflict = self.store.get(conflict_id, scope) if conflict_id else None
+            return conflict.payload if conflict else None
+        return None
+
+    def _upsert_fence_status(self, row, transcript_times):
+        """Classify whether one pending upsert is delete-fenced or stale."""
+        value = json.loads(row["payload_json"])
+        scope = Scope(value["user_id"], value.get("agent_id"))
+        # Migration preserves source timestamps; its ledger insertion time
+        # records admission. Event payloads retain the original event age.
+        admitted_at = (
+            row.get("created_at")
+            if (row.get("source_id") or "").startswith("mem0:")
+            else value.get("updated_at")
+        )
+        automatic_event = self._automatic_event_for_upsert(row, value)
+        current = None
+        applied = False
+        if automatic_event is not None:
+            self._ensure_transcript_start(row, automatic_event, transcript_times)
+            current = self.store.read_payload(row["point_id"])
+            applied = current == value
+            if supplementary(automatic_event) and not applied:
+                admitted_at = event_transcript_time(self.ledger, automatic_event)
+        fenced = self.ledger.is_delete_fenced(
+            row["point_id"],
+            scope,
+            admitted_at,
+            row.get("content_hash") or value.get("content_hash"),
+        )
+        stale = False
+        if automatic_event is not None and not applied and not fenced:
+            related = self._stale_upsert_related(row, value, scope, current)
+            if related is not None:
+                stale = self._stale_candidate(automatic_event, related)
+        return fenced, stale
+
     def _fenced_upsert_group(self, group):
         """Drop and supersede operations that a later delete already fenced."""
         active_group = []
         transcript_times = {}
         for row in group:
-            value = json.loads(row["payload_json"])
-            scope = Scope(value["user_id"], value.get("agent_id"))
-            # Migration preserves source timestamps; its ledger insertion time
-            # records admission. Event payloads retain the original event age.
-            admitted_at = (
-                row.get("created_at")
-                if (row.get("source_id") or "").startswith("mem0:")
-                else value.get("updated_at")
-            )
-            automatic_event = None
-            if row.get("source_id") in (CREATE, REPLACE):
-                metadata = value.get("metadata") or {}
-                if isinstance(metadata, dict) and metadata.get("write_origin") in AUTOMATIC:
-                    automatic_event = self.ledger.automatic_event_for_operation(
-                        row["idempotency_key"]
-                    )
-            current = None
-            applied = False
-            if automatic_event is not None:
-                if supplementary(automatic_event):
-                    cache_key = (
-                        automatic_event.get("session_id"),
-                        automatic_event.get("created_at"),
-                    )
-                    if "transcript_start" not in automatic_event:
-                        if cache_key not in transcript_times:
-                            transcript_times[cache_key] = event_transcript_time(
-                                self.ledger, automatic_event
-                            )
-                        automatic_event["transcript_start"] = transcript_times[cache_key]
-                        event_key = self.ledger.bound_event_id(row["idempotency_key"])
-                        if event_key:
-                            self.ledger.prepare_event(event_key, automatic_event)
-                current = self.store.read_payload(row["point_id"])
-                applied = current == value
-                if supplementary(automatic_event) and not applied:
-                    admitted_at = event_transcript_time(self.ledger, automatic_event)
-            fenced = self.ledger.is_delete_fenced(
-                row["point_id"],
-                scope,
-                admitted_at,
-                row.get("content_hash") or value.get("content_hash"),
-            )
-            stale = False
-            if automatic_event is not None and not applied and not fenced:
-                related = None
-                if row.get("source_id") == REPLACE and current is not None:
-                    if scope_key(current) == scope_key(scope):
-                        related = current
-                elif row.get("source_id") == CREATE:
-                    conflict_id = (value.get("metadata") or {}).get("conflicts_with")
-                    conflict = self.store.get(conflict_id, scope) if conflict_id else None
-                    related = conflict.payload if conflict else None
-                if related is not None:
-                    stale = self._stale_candidate(automatic_event, related)
+            fenced, stale = self._upsert_fence_status(row, transcript_times)
             if fenced or stale:
                 if stale:
                     self.ledger.increment("stale_extraction_rejected")
@@ -400,6 +412,55 @@ class Runtime:
                 "operations", row["idempotency_key"], exc, terminal=True, count_attempt=False
             )
 
+    def _is_unattributed_owner_op(self, action, row, value):
+        """Check whether an Owner operation lacks its authorizing capture event."""
+        if action == "UPSERT":
+            return self._unattributed_owner_write(row, value)
+        return action == "DELETE" and self._unattributed_legacy_delete(row)
+
+    def _handle_unattributed_owner_op(self, action, row, value, reconciliation):
+        """Acknowledge an already-applied unattributed write or hold it for reconciliation."""
+        current = self.store.read_payload(row["point_id"])
+        if action == "UPSERT" and current == value:
+            self.ledger.finish("operations", row["idempotency_key"])
+            self._drop_operation_scope(row["idempotency_key"])
+            return
+        error = CaptureReconciliationRequired(
+            "Owner capture has no authorizing event; operator reconciliation required"
+        )
+        self.ledger.failure("operations", row["idempotency_key"], error, terminal=True)
+        self._drop_operation_scope(row["idempotency_key"])
+        reconciliation.append(error)
+
+    def _handle_revoked_capture_op(self, action, row, value, event, reconciliation):
+        """Acknowledge, hold, or supersede an operation whose capture grant was revoked."""
+        current = self.store.read_payload(row["point_id"])
+        # Acknowledge an already applied write without performing another mutation.
+        already_applied = action == "UPSERT" and current == value
+        if (
+            action == "DELETE"
+            and event.get("kind") == "builtin"
+            and event.get("action") == "replace"
+            and current is None
+        ):
+            # The old mirror is already absent. Preserve this fact so the
+            # replacement half is retained for reconciliation if necessary.
+            already_applied = True
+        if already_applied:
+            self.ledger.finish("operations", row["idempotency_key"])
+        elif action == "UPSERT" and self._partial_mirror_replacement(event, row):
+            error = CaptureReconciliationRequired(
+                "Capture grant revoked after removing the previous mirror; "
+                "operator reconciliation required"
+            )
+            self.ledger.failure("operations", row["idempotency_key"], error, terminal=True)
+            self.ledger.increment("capture_partial_replacement_revoked")
+            reconciliation.append(error)
+        else:
+            self.ledger.finish("operations", row["idempotency_key"], "SUPERSEDED")
+            self.ledger.increment("capture_grant_revoked")
+        self._drop_operation_scope(row["idempotency_key"])
+
     def _authorized_group(self, action, group):
         """Supersede unapplied Owner captures whose grants are no longer active."""
         if self.capture_authorizer is None:
@@ -411,52 +472,10 @@ class Runtime:
             event = None
             if action == "DELETE" or value.get("source") in ("owner_lifecycle", "builtin_memory"):
                 event = self.ledger.capture_event_for_operation(row["idempotency_key"])
-            unattributed_write = (
-                event is None and action == "UPSERT" and self._unattributed_owner_write(row, value)
-            )
-            unattributed_delete = (
-                event is None and action == "DELETE" and self._unattributed_legacy_delete(row)
-            )
-            if unattributed_write or unattributed_delete:
-                current = self.store.read_payload(row["point_id"])
-                if unattributed_write and current == value:
-                    self.ledger.finish("operations", row["idempotency_key"])
-                    self._drop_operation_scope(row["idempotency_key"])
-                    continue
-                error = CaptureReconciliationRequired(
-                    "Owner capture has no authorizing event; operator reconciliation required"
-                )
-                self.ledger.failure("operations", row["idempotency_key"], error, terminal=True)
-                self._drop_operation_scope(row["idempotency_key"])
-                reconciliation.append(error)
-                continue
-            if event is not None and self._capture_denied(event):
-                current = self.store.read_payload(row["point_id"])
-                # Acknowledge an already applied write without performing another mutation.
-                already_applied = action == "UPSERT" and current == value
-                if (
-                    action == "DELETE"
-                    and event.get("kind") == "builtin"
-                    and event.get("action") == "replace"
-                    and current is None
-                ):
-                    # The old mirror is already absent. Preserve this fact so the
-                    # replacement half is retained for reconciliation if necessary.
-                    already_applied = True
-                if already_applied:
-                    self.ledger.finish("operations", row["idempotency_key"])
-                elif action == "UPSERT" and self._partial_mirror_replacement(event, row):
-                    error = CaptureReconciliationRequired(
-                        "Capture grant revoked after removing the previous mirror; "
-                        "operator reconciliation required"
-                    )
-                    self.ledger.failure("operations", row["idempotency_key"], error, terminal=True)
-                    self.ledger.increment("capture_partial_replacement_revoked")
-                    reconciliation.append(error)
-                else:
-                    self.ledger.finish("operations", row["idempotency_key"], "SUPERSEDED")
-                    self.ledger.increment("capture_grant_revoked")
-                self._drop_operation_scope(row["idempotency_key"])
+            if event is None and self._is_unattributed_owner_op(action, row, value):
+                self._handle_unattributed_owner_op(action, row, value, reconciliation)
+            elif event is not None and self._capture_denied(event):
+                self._handle_revoked_capture_op(action, row, value, event, reconciliation)
             else:
                 active.append(row)
         self._capture_reconciliation = getattr(self, "_capture_reconciliation", [])
@@ -501,23 +520,19 @@ class Runtime:
             )
         )
 
-    def _partial_mirror_replacement(self, event, row):
-        """Return whether a revoked mirror replacement already removed its previous record."""
-        if event.get("kind") != "builtin" or event.get("action") != "replace":
-            return False
-        previous_hash = (event.get("metadata") or {}).get("previous_content_hash")
-        if not previous_hash:
-            previous_content = (event.get("metadata") or {}).get("previous_content")
-            if previous_content is not None:
-                previous_hash = content_hash(previous_content)
-        if not previous_hash:
-            return False
-        scope = Scope(**event["scope"])
-        previous_id = point_id(scope, "builtin_memory", [event["target"], previous_hash])
-        if previous_id == row["point_id"]:
-            return False
-        keys = event.get("operation_keys") or []
-        for key in keys:
+    @staticmethod
+    def _previous_mirror_hash(event):
+        """Return the content hash of the mirror replaced by a builtin event."""
+        metadata = event.get("metadata") or {}
+        previous_hash = metadata.get("previous_content_hash")
+        if previous_hash:
+            return previous_hash
+        previous_content = metadata.get("previous_content")
+        return content_hash(previous_content) if previous_content is not None else None
+
+    def _previous_delete_settled(self, event, previous_id):
+        """Check whether the previous mirror's DELETE already completed or vanished."""
+        for key in event.get("operation_keys") or []:
             previous = self.ledger.row("operations", key)
             if previous and previous["action"] == "DELETE" and previous["point_id"] == previous_id:
                 if previous["status"] == "COMMITTED":
@@ -528,6 +543,19 @@ class Runtime:
         # An unlinked event may have lost its in-memory operation list after a crash.
         # If the previous mirror is absent, retain the replacement for reconciliation.
         return self.store.read_payload(previous_id) is None
+
+    def _partial_mirror_replacement(self, event, row):
+        """Return whether a revoked mirror replacement already removed its previous record."""
+        if event.get("kind") != "builtin" or event.get("action") != "replace":
+            return False
+        previous_hash = self._previous_mirror_hash(event)
+        if not previous_hash:
+            return False
+        scope = Scope(**event["scope"])
+        previous_id = point_id(scope, "builtin_memory", [event["target"], previous_hash])
+        if previous_id == row["point_id"]:
+            return False
+        return self._previous_delete_settled(event, previous_id)
 
     def _commit_action(self, action, group):
         """Retry one homogeneous action group and acknowledge it after confirmation."""
@@ -842,6 +870,39 @@ class Runtime:
             self.ledger.increment("admission_correction_intent_removed")
         return result, None
 
+    def _candidate_target_state(self, event, scope, action, identifier, relation, candidate_hash):
+        """Validate fences, collisions, and staleness; return (allowed, old_record)."""
+        fence_time = (
+            event_transcript_time(self.ledger, event)
+            if supplementary(event)
+            else event.get("created_at")
+        )
+        if self.ledger.is_delete_fenced(identifier, scope, fence_time, candidate_hash):
+            self._count_decision(action)
+            return False, None
+        if action == "ADD" and (
+            relation.get("conflicts_with") == identifier
+            or self.store.read_payload(identifier) is not None
+        ):
+            # A correction preserves the original ID. A later non-replacing
+            # mention is neither permission to undo it nor a second fact.
+            self.ledger.increment(COLLISION)
+            self._count_decision("SKIP")
+            return False, None
+        old = self.store.get(identifier, scope) if action == "UPDATE" else None
+        if action == "UPDATE" and old is None:
+            self._count_decision("SKIP")
+            return False, None
+        related = old.payload if old else None
+        if action == "ADD" and relation.get("conflicts_with"):
+            conflict = self.store.get(relation["conflicts_with"], scope)
+            related = conflict.payload if conflict else None
+        if related is not None and self._stale_candidate(event, related):
+            self.ledger.increment("stale_extraction_rejected")
+            self._count_decision("SKIP")
+            return False, None
+        return True, old
+
     def _candidate_plan(self, event, scope, candidate, filters):
         """Authorize a candidate before preparing any durable operation."""
         owner_event = event.get("source") == "owner_lifecycle"
@@ -851,37 +912,15 @@ class Runtime:
         if action == "SKIP":
             if relation.get("admission_duplicate"):
                 self._reject_candidate(event, self._admission_index, "duplicate")
-                return None
-            self._count_decision(action)
+            else:
+                self._count_decision(action)
             return None
         candidate_hash = content_hash(candidate["text"])
         identifier = identifier or point_id(scope, self._candidate_source(event), candidate_hash)
-        fence_time = event.get("created_at")
-        if supplementary(event):
-            fence_time = event_transcript_time(self.ledger, event)
-        if self.ledger.is_delete_fenced(identifier, scope, fence_time, candidate_hash):
-            self._count_decision(action)
-            return None
-        if action == "ADD" and (
-            relation.get("conflicts_with") == identifier
-            or self.store.read_payload(identifier) is not None
-        ):
-            # A correction preserves the original ID. A later non-replacing
-            # mention is neither permission to undo it nor a second fact.
-            self.ledger.increment(COLLISION)
-            self._count_decision("SKIP")
-            return None
-        old = self.store.get(identifier, scope) if action == "UPDATE" else None
-        if action == "UPDATE" and old is None:
-            self._count_decision("SKIP")
-            return None
-        related = old.payload if old else None
-        if action == "ADD" and relation.get("conflicts_with"):
-            conflict = self.store.get(relation["conflicts_with"], scope)
-            related = conflict.payload if conflict else None
-        if related is not None and self._stale_candidate(event, related):
-            self.ledger.increment("stale_extraction_rejected")
-            self._count_decision("SKIP")
+        allowed, old = self._candidate_target_state(
+            event, scope, action, identifier, relation, candidate_hash
+        )
+        if not allowed:
             return None
         value = payload(
             candidate["text"],

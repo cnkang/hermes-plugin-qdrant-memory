@@ -619,6 +619,31 @@ class Ledger:
                 for cursor in queries:
                     cursor.close()
 
+    @staticmethod
+    def _parse_lineage_parents(lineage):
+        """Parse persisted parent session identifiers, or return None if invalid."""
+        try:
+            parents = json.loads(lineage["value"])
+        except (TypeError, ValueError):
+            return None
+        if not isinstance(parents, list) or not all(isinstance(parent, str) for parent in parents):
+            return None
+        return parents
+
+    @staticmethod
+    def _earliest_event_time(rows, earliest):
+        """Fold valid event timestamps into the earliest observed datetime."""
+        for row in rows:
+            try:
+                value = datetime.fromisoformat(
+                    timestamp(row["created_at"]).replace("Z", _UTC_OFFSET)
+                )
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if earliest is None or value < earliest:
+                earliest = value
+        return earliest
+
     def session_start(self, session_id):
         """Return the earliest admission time across a session and its continuations."""
         if not session_id:
@@ -638,13 +663,8 @@ class Ledger:
                     (self.collection, _SESSION_LINEAGE_PREFIX + current),
                 ).fetchone()
                 if lineage:
-                    try:
-                        parents = json.loads(lineage["value"])
-                    except (TypeError, ValueError):
-                        return None
-                    if not isinstance(parents, list) or not all(
-                        isinstance(parent, str) for parent in parents
-                    ):
+                    parents = self._parse_lineage_parents(lineage)
+                    if parents is None:
                         return None
                     pending.extend(parents)
                 rows = self.db.execute(
@@ -653,15 +673,7 @@ class Ledger:
                     (self.collection, current),
                 ).fetchall()
                 count += len(rows)
-                for row in rows:
-                    try:
-                        value = datetime.fromisoformat(
-                            timestamp(row["created_at"]).replace("Z", _UTC_OFFSET)
-                        )
-                    except (TypeError, ValueError, OverflowError):
-                        continue
-                    if earliest is None or value < earliest:
-                        earliest = value
+                earliest = self._earliest_event_time(rows, earliest)
         if count < 2:
             return None
         return timestamp(earliest.isoformat()) if earliest is not None else None

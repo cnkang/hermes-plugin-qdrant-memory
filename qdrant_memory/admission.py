@@ -361,6 +361,77 @@ def _attribution(candidate, segment):
     return subject.casefold() not in _fold(candidate)
 
 
+def _screen_candidate_text(text):
+    """Reject candidate text containing credentials, filler, secret assignments, or injections."""
+    if _CHATTER.fullmatch(canonical(text)):
+        return "chatter"
+    secret = _SECRET_VALUE.search(text)
+    if secret and any(char.isdigit() or char in "_-!@#$%" for char in secret.group(0).split()[-1]):
+        return "sensitive"
+    if _INJECTION.search(text):
+        return "prompt_injection"
+    return None
+
+
+def _privacy_or_temporary_reason(text, direct_segments, segment, support):
+    """Check sensitive privacy exclusions and temporary-scope statements."""
+    # A standalone privacy instruction applies to the whole turn.
+    for part in direct_segments:
+        if _SENSITIVE.search(part):
+            remaining = terms(_SENSITIVE.sub(" ", part))
+            if not remaining or _coverage(text, part) >= 0.4:
+                return "sensitive"
+    if _SENSITIVE.search(text):
+        return "sensitive"
+    if _TEMPORARY.search(text) or (segment and support >= 0.4 and _TEMPORARY.search(segment)):
+        return "temporary"
+    return None
+
+
+def _clause_rejection(text, segment, direct_support, untrusted_support):
+    """Apply claim-level rejection checks to a well-supported source clause."""
+    if segment.rstrip().endswith(("?", "？")):
+        return "untrusted_source" if untrusted_support > direct_support else "unconfirmed"
+    if _REJECTED.search(segment) and not _REJECTION_PRESERVED.search(text):
+        return "rejected_option"
+    if _OUTDATED.search(segment) and not _OUTDATED.search(text):
+        # A later current clause may restate the same subject with a new value.
+        return "outdated"
+    if _attribution(text, segment):
+        return "attribution"
+    projects = [match.group(1) for match in _PROJECT.finditer(segment)]
+    if projects and not any(_fold(project) in _fold(text) for project in projects):
+        return "project_scope"
+    historical = [a or b for a, b in _HISTORICAL.findall(segment)]
+    if (
+        historical
+        and not any(year in text for year in historical)
+        and re.search(r"\b(?:was|were|used|had|lived|worked|preferred)\b|曾经|当时", segment, re.I)
+    ):
+        return "time_scope"
+    return None
+
+
+def _untrusted_rejection(untrusted, direct_support, untrusted_support, confirmed):
+    """Reject claims primarily supported by unconfirmed external or assistant text."""
+    if direct_support >= 0.5 or untrusted_support < 0.5:
+        return None
+    if not confirmed:
+        return "untrusted_source"
+    if any(_INJECTION.search(source) for source in untrusted):
+        return "prompt_injection"
+    return None
+
+
+def _is_unsupported(user, text, direct_support, confirmed, untrusted_support):
+    """Reject same-language claims lacking lexical overlap with direct user text."""
+    if not user or direct_support >= 0.25 or (confirmed and untrusted_support >= 0.5):
+        return False
+    user_cjk = bool(re.search(r"[\u3400-\u9fff]", user))
+    text_cjk = bool(re.search(r"[\u3400-\u9fff]", text))
+    return user_cjk == text_cjk and bool(terms(text))
+
+
 def rejection_reason(event, candidate):
     """Return a content-free reason to reject an automatic candidate, or None."""
     invalid = structural_reason(candidate)
@@ -369,19 +440,14 @@ def rejection_reason(event, candidate):
     text = candidate["text"]
     if contains_credential(candidate):
         return "credential"
-    if _CHATTER.fullmatch(canonical(text)):
-        return "chatter"
-    secret = _SECRET_VALUE.search(text)
-    if secret and any(char.isdigit() or char in "_-!@#$%" for char in secret.group(0).split()[-1]):
-        return "sensitive"
-    if _INJECTION.search(text):
-        return "prompt_injection"
+    screened = _screen_candidate_text(text)
+    if screened:
+        return screened
 
     user = event.get("user")
     assistant = event.get("assistant")
     user = user if isinstance(user, str) else ""
     assistant = assistant if isinstance(assistant, str) else ""
-
     if not user.strip():
         return "missing_source"
 
@@ -391,66 +457,57 @@ def rejection_reason(event, candidate):
     confirmed = _confirmed(direct)
     segment, support = _best(text, direct_segments)
 
-    # A standalone privacy instruction applies to the whole turn.
-    for part in direct_segments:
-        if _SENSITIVE.search(part):
-            remaining = terms(_SENSITIVE.sub(" ", part))
-            if not remaining or _coverage(text, part) >= 0.4:
-                return "sensitive"
-    if _SENSITIVE.search(text):
-        return "sensitive"
-
-    if _TEMPORARY.search(text):
-        return "temporary"
-    if segment and support >= 0.4 and _TEMPORARY.search(segment):
-        return "temporary"
+    privacy = _privacy_or_temporary_reason(text, direct_segments, segment, support)
+    if privacy:
+        return privacy
 
     untrusted = external + ([assistant] if assistant else [])
     untrusted_segments = [part for source in untrusted for part in _segments(source)]
     _, untrusted_support = _best(text, untrusted_segments)
     direct_support = _coverage(text, direct)
 
-    if direct_support < 0.5 and untrusted_support >= 0.5:
-        if not confirmed:
-            return "untrusted_source"
-        if any(_INJECTION.search(source) for source in untrusted):
-            return "prompt_injection"
-
+    untrusted_reason = _untrusted_rejection(untrusted, direct_support, untrusted_support, confirmed)
+    if untrusted_reason:
+        return untrusted_reason
     if segment and support >= 0.25 and _UNCERTAIN.search(segment):
         return "unconfirmed"
-
     if segment and support >= 0.4:
-        if segment.rstrip().endswith(("?", "？")):
-            if untrusted_support > direct_support:
-                return "untrusted_source"
-            return "unconfirmed"
-        if _REJECTED.search(segment) and not _REJECTION_PRESERVED.search(text):
-            return "rejected_option"
-        if _OUTDATED.search(segment) and not _OUTDATED.search(text):
-            # A later current clause may restate the same subject with a new value.
-            return "outdated"
-        if _attribution(text, segment):
-            return "attribution"
-        projects = [match.group(1) for match in _PROJECT.finditer(segment)]
-        if projects and not any(_fold(project) in _fold(text) for project in projects):
-            return "project_scope"
-        historical = [a or b for a, b in _HISTORICAL.findall(segment)]
-        if (
-            historical
-            and not any(year in text for year in historical)
-            and re.search(
-                r"\b(?:was|were|used|had|lived|worked|preferred)\b|曾经|当时", segment, re.I
-            )
-        ):
-            return "time_scope"
-
+        clause_reason = _clause_rejection(text, segment, direct_support, untrusted_support)
+        if clause_reason:
+            return clause_reason
     # Cross-language extraction cannot be checked by lexical overlap.
-    if user and direct_support < 0.25 and not (confirmed and untrusted_support >= 0.5):
-        user_cjk = bool(re.search(r"[\u3400-\u9fff]", user))
-        text_cjk = bool(re.search(r"[\u3400-\u9fff]", text))
-        if user_cjk == text_cjk and terms(text):
-            return "unsupported"
+    if _is_unsupported(user, text, direct_support, confirmed, untrusted_support):
+        return "unsupported"
     return None
+
+
+def _adjacent_supports_correction(candidate_text, segments, index, adjacent_index):
+    """Check whether an adjacent clause supplies local correction evidence."""
+    if not 0 <= adjacent_index < len(segments):
+        return False
+    adjacent = segments[adjacent_index]
+    if _UNCERTAIN.search(adjacent) or adjacent.rstrip().endswith(("?", "？")):
+        return False
+    if not _CURRENT_CORRECTION.search(adjacent):
+        return False
+    stripped = adjacent.strip()
+    standalone = re.fullmatch(r"(?:correction|actually|更正|纠正)[\s.:：,，!！-]*", stripped, re.I)
+    if standalone:
+        return True
+    refers_to_previous = adjacent_index > index and re.fullmatch(
+        r"(?:this|that|it)\s+(?:now\s+)?(?:replaces|replaced|corrects)\s+"
+        r"(?:the\s+|my\s+|our\s+)?(?:previous|old|earlier|former)"
+        r"(?:\s+(?:value|setting|fact|statement|preference))?[\s.!]*",
+        stripped,
+        re.I,
+    )
+    if refers_to_previous:
+        return True
+    shared = terms(candidate_text) & terms(adjacent)
+    obsolete_previous = adjacent_index < index and bool(
+        _OUTDATED.search(adjacent) or re.search(r"\bno longer\b", adjacent, re.I)
+    )
+    return bool(shared and obsolete_previous)
 
 
 def correction_supported(event, candidate):
@@ -461,45 +518,18 @@ def correction_supported(event, candidate):
     if not isinstance(user, str) or not user.strip():
         # Pre-extracted Owner candidates carry replacement context when required.
         return False
-    direct = _TOOL.sub("\n", user)
-    segments = _segments(direct)
+    segments = _segments(_TOOL.sub("\n", user))
     segment, score = _best(candidate["text"], segments)
-    if score < 0.25:
-        return False
-    if _UNCERTAIN.search(segment) or segment.rstrip().endswith(("?", "？")):
+    if score < 0.25 or _UNCERTAIN.search(segment) or segment.rstrip().endswith(("?", "？")):
         return False
     if _CURRENT_CORRECTION.search(segment):
         return True
-
     # _best selects the last segment when scores tie.
     index = max(i for i, value in enumerate(segments) if value == segment)
-    for adjacent_index in (index - 1, index + 1):
-        if not 0 <= adjacent_index < len(segments):
-            continue
-        adjacent = segments[adjacent_index]
-        if _UNCERTAIN.search(adjacent) or adjacent.rstrip().endswith(("?", "？")):
-            continue
-        if not _CURRENT_CORRECTION.search(adjacent):
-            continue
-        standalone = re.fullmatch(
-            r"(?:correction|actually|更正|纠正)[\s.:：,，!！-]*",
-            adjacent.strip(),
-            re.I,
-        )
-        refers_to_previous = adjacent_index > index and re.fullmatch(
-            r"(?:this|that|it)\s+(?:now\s+)?(?:replaces|replaced|corrects)\s+"
-            r"(?:the\s+|my\s+|our\s+)?(?:previous|old|earlier|former)"
-            r"(?:\s+(?:value|setting|fact|statement|preference))?[\s.!]*",
-            adjacent.strip(),
-            re.I,
-        )
-        shared = terms(candidate["text"]) & terms(adjacent)
-        obsolete_previous = adjacent_index < index and bool(
-            _OUTDATED.search(adjacent) or re.search(r"\bno longer\b", adjacent, re.I)
-        )
-        if standalone or refers_to_previous or (shared and obsolete_previous):
-            return True
-    return False
+    return any(
+        _adjacent_supports_correction(candidate["text"], segments, index, adjacent_index)
+        for adjacent_index in (index - 1, index + 1)
+    )
 
 
 def enabled(cfg):

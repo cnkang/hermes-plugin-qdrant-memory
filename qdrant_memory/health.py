@@ -69,6 +69,33 @@ def _explicit(values):
     return False
 
 
+def _validate_reference(value):
+    """Reject empty or malformed environment variable references."""
+    if not isinstance(value, str) or not value.strip() or "\x00" in value or "=" in value:
+        raise ValueError("Invalid reference")
+
+
+def _validate_endpoint_host(url, mode, api_key):
+    """Validate endpoint syntax and hostname offline without resolving DNS."""
+    if not isinstance(url, str) or any(ch.isspace() or ord(ch) < 32 for ch in url):
+        raise ValueError("Invalid endpoint")
+    validate_url(url, cloud=mode == "cloud", api_key=api_key)
+    parts = urlsplit(url)
+    hostname = parts.hostname or ""
+    if parts.username is not None or parts.port == 0 or parts.netloc.endswith(":"):
+        raise ValueError("Invalid endpoint authority")
+    if ":" not in hostname and not all(
+        re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?", label)
+        for label in hostname.encode("idna").decode("ascii").rstrip(".").split(".")
+    ):
+        raise ValueError("Invalid endpoint host")
+    if not api_key and (
+        mode == "cloud" or (parts.scheme == "http" and not _loopback_host(hostname))
+    ):
+        return "credential_unresolved"
+    return None
+
+
 def _offline_destination(cfg):
     q = cfg["qdrant"]
     if "path" in q:
@@ -80,33 +107,11 @@ def _offline_destination(cfg):
     if q["mode"] == "embedded":
         return None
     for field in ("url_env", "api_key_env"):
-        if (
-            not isinstance(q[field], str)
-            or not q[field].strip()
-            or "\x00" in q[field]
-            or "=" in q[field]
-        ):
-            raise ValueError("Invalid reference")
+        _validate_reference(q[field])
     url = q.get("url")
     if url is None:
         return "endpoint_unresolved"
-    if not isinstance(url, str) or any(ch.isspace() or ord(ch) < 32 for ch in url):
-        raise ValueError("Invalid endpoint")
-    validate_url(url, cloud=q["mode"] == "cloud", api_key=q.get("api_key"))
-    parts = urlsplit(url)
-    hostname = parts.hostname or ""
-    if parts.username is not None or parts.port == 0 or parts.netloc.endswith(":"):
-        raise ValueError("Invalid endpoint authority")
-    if ":" not in hostname and not all(
-        re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?", label)
-        for label in hostname.encode("idna").decode("ascii").rstrip(".").split(".")
-    ):
-        raise ValueError("Invalid endpoint host")
-    if not q.get("api_key") and (
-        q["mode"] == "cloud" or (parts.scheme == "http" and not _loopback_host(hostname))
-    ):
-        return "credential_unresolved"
-    return None
+    return _validate_endpoint_host(url, q["mode"], q.get("api_key"))
 
 
 def _validate_snapshot(home, config_loader, reader):
@@ -117,6 +122,48 @@ def _validate_snapshot(home, config_loader, reader):
             return config_loader(home, resolve_secrets=False, json_reader=reader)
         return validated_settings(reader(None), defaults=STANDALONE_DEFAULTS)
     return validated_settings(reader(None))
+
+
+def _read_settings_snapshot(path, entry):
+    """Read a bounded regular settings file and verify its identity did not change."""
+    if not stat.S_ISREG(entry.st_mode):
+        raise ValueError("Not a regular settings file")
+    limit = 1024 * 1024
+    with os.fdopen(_open_settings(path), "rb") as stream:
+        opened = os.fstat(stream.fileno())
+        # Path and descriptor stat metadata may be represented differently
+        # on Windows. Compare identity across APIs; compare change stamps
+        # only against another sample from the same API.
+        if (
+            not os.path.samestat(opened, entry)
+            or not stat.S_ISREG(opened.st_mode)
+            or opened.st_size != entry.st_size
+            or opened.st_size > limit
+        ):
+            raise ValueError("Settings changed or too large")
+        data = stream.read(limit + 1)
+        if len(data) != entry.st_size or _stamp(os.fstat(stream.fileno())) != _stamp(opened):
+            raise ValueError("Settings changed while reading")
+    return data
+
+
+def _apply_offline_outcome(result, explicit, deferred_reason):
+    """Populate status, reason, and next step for a valid offline settings snapshot."""
+    if not explicit or deferred_reason:
+        result.update(
+            status="degraded",
+            reason="no_effective_settings" if not explicit else deferred_reason,
+            next_step="Confirm explicit settings and endpoint references for this profile; no secrets were resolved.",
+        )
+        return result
+    result["checks"]["configured"] = "pass"
+    result.update(
+        status="configured",
+        reason="explicit_settings_valid_offline",
+        next_step="Confirm the host selects this profile. With separate authorization, run "
+        "doctor to check connectivity, then test a synthetic save and blind recall in a new session.",
+    )
+    return result
 
 
 def offline_report(home, *, config_loader=None, _capture=None):
@@ -145,24 +192,7 @@ def offline_report(home, *, config_loader=None, _capture=None):
                 "Do not initialize or switch a provider without approval.",
             )
             return result
-        if not stat.S_ISREG(entry.st_mode):
-            raise ValueError("Not a regular settings file")
-        limit = 1024 * 1024
-        with os.fdopen(_open_settings(path), "rb") as stream:
-            opened = os.fstat(stream.fileno())
-            # Path and descriptor stat metadata may be represented differently
-            # on Windows. Compare identity across APIs; compare change stamps
-            # only against another sample from the same API.
-            if (
-                not os.path.samestat(opened, entry)
-                or not stat.S_ISREG(opened.st_mode)
-                or opened.st_size != entry.st_size
-                or opened.st_size > limit
-            ):
-                raise ValueError("Settings changed or too large")
-            data = stream.read(limit + 1)
-            if len(data) != entry.st_size or _stamp(os.fstat(stream.fileno())) != _stamp(opened):
-                raise ValueError("Settings changed while reading")
+        data = _read_settings_snapshot(path, entry)
         consumed = False
         explicit = False
 
@@ -199,18 +229,4 @@ def offline_report(home, *, config_loader=None, _capture=None):
         return result
     if _capture is not None:
         _capture["cfg"] = cfg
-    if not explicit or deferred_reason:
-        result.update(
-            status="degraded",
-            reason="no_effective_settings" if not explicit else deferred_reason,
-            next_step="Confirm explicit settings and endpoint references for this profile; no secrets were resolved.",
-        )
-        return result
-    result["checks"]["configured"] = "pass"
-    result.update(
-        status="configured",
-        reason="explicit_settings_valid_offline",
-        next_step="Confirm the host selects this profile. With separate authorization, run "
-        "doctor to check connectivity, then test a synthetic save and blind recall in a new session.",
-    )
-    return result
+    return _apply_offline_outcome(result, explicit, deferred_reason)
