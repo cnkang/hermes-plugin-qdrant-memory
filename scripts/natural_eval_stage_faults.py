@@ -115,6 +115,11 @@ class StageFaultController:
             )
             return matched
 
+    def check_embedding(self, frames, texts=None, *, turn=None):
+        """Classify at the caller and never count non-target origins as fault stages."""
+        stage = classify_embed_stage(frames, texts)
+        return stage, self.check(stage, turn=turn) if stage in VALID_STAGES else None
+
     @property
     def events(self) -> list[dict[str, Any]]:
         """Return a snapshot copy of all recorded stage observations."""
@@ -188,11 +193,11 @@ def classify_embed_stage(stack_frames, texts=None) -> str:
     ):
         return "startup_probe"
     frames = tuple(stack_frames)
+    if any(mod.endswith(".qdrant_store") and fn == "initialize" for mod, fn in frames):
+        return "startup_probe"
     if any(fn == "diagnostic" for _, fn in frames):
         return "diagnostic"
     for mod, fn in frames:
-        if mod.endswith(".qdrant_store") and fn == "initialize":
-            return "startup_probe"
         if mod.endswith(".current_recall") or fn in ("deliver", "_search_current"):
             return "recall_embedding"
         if fn == "_run_recall":

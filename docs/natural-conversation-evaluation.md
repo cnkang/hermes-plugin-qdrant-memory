@@ -108,3 +108,21 @@ cases. If a resource guard stops the run, unattempted cases remain pending.
 An empty denominator produces a null metric. A lane passes its gates only when
 every scheduled case is validly scored and every gate passes. These synthetic
 samples do not establish production quality.
+
+## Stage-specific embedding outages
+
+For a new comparison, set `"stage_embedding_faults": true` in every participating
+memory lane's config before freezing the manifest. Leave the flag absent when
+replaying the original benchmark. Its `embed_once` targets the next embedding
+request, regardless of origin. Do not pool scores across these protocols.
+
+With this option, the worker observes HTTP embedding batches on the calling
+thread while the fault is armed, before the loopback proxy loses the call stack.
+Startup probes take precedence over diagnostic frames. Diagnostics, unknown
+callers, current recall and background prefetch cannot consume the one-shot
+capture failure. The worker records `embedding_stage` events without input text
+and simulates HTTP 503 locally on the first capture. That failed batch does
+not reach the model service. If no capture occurs before drain, the run fails
+with `FaultNotExercisedError`. Check candidate production and cache hits before
+comparing arms. This option requires the HTTP embedding adapter. Live Ollama
+and any external worker shim require separate verification.
