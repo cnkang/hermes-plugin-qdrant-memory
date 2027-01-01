@@ -386,6 +386,11 @@ def _require_upload_window(now=None):
     _unexpired((now or datetime.now(UTC)) + timedelta(minutes=20))
 
 
+def _require_preflight_window():
+    """Reserve 40 minutes for the build and human review before upload admission."""
+    _require_upload_window(datetime.now(UTC) + timedelta(minutes=40))
+
+
 def _verify_signature(payload, signature, signers=None):
     _require(
         isinstance(signature, str)
@@ -747,7 +752,7 @@ def offline_preflight(argv):
         "use --prepare CI_RUN CLOUD_RUN or --preflight APPROVAL_JSON SSH_SIGNATURE",
     )
     sha = checkout()
-    _unexpired()
+    _require_preflight_window()
     _require_immutable_tags(gh_api, privileged_preflight=True)
     existing = gh_api(f"git/matching-refs/tags/{TAG}")
     _require(
@@ -758,7 +763,7 @@ def offline_preflight(argv):
     if argv[0] == "--prepare":
         _require(argv[1].isdecimal() and argv[2].isdecimal(), "run IDs must be decimal")
         proposal = observed_payload(gh_api, _download_artifact, sha, int(argv[1]), int(argv[2]))
-        _unexpired()
+        _require_preflight_window()
         sys.stdout.buffer.write(canonical(proposal))
     else:
         payload, signature = map(Path, argv[1:])
@@ -773,6 +778,7 @@ def offline_preflight(argv):
             {"approval": approval, "signature": signature.read_text(encoding="ascii")}
         )
         _accept(envelope, sha)
+        _require_preflight_window()
         print(
             "Signed one-time approval and exact main evidence verified; no tag created.",
             file=sys.stderr,

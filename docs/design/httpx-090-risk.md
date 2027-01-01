@@ -2,7 +2,10 @@
 
 Pending independent signature. Only the first protected push of v0.9.0 in
 cnkang/hermes-plugin-qdrant-memory is eligible. The deadline is **2027-01-04
-12:00 UTC**, exclusive. The final pre-upload check refuses to start the
+12:00 UTC**, exclusive. Proposal preparation and signed preflight must both
+finish before 11:00 UTC that day. Tag immediately after rechecking the
+preflight. Allow for runner queues, builds and human review before proceeding.
+The final pre-upload check refuses to start the
 publisher at or after 11:40 UTC that day. The entire signed PyPI job is
 limited to 15 minutes, leaving at least five minutes for cancellation.
 A runner deadline cannot revoke a request already accepted by PyPI or
