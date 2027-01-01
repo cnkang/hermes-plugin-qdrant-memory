@@ -237,7 +237,8 @@ def post_openrouter_chat(
             with active.stream("POST", url, json=payload, headers=headers) as response:
                 status, resp_headers = _read_error_status_and_headers(response)
                 if status in (429, 502, 503, 504) and attempt < max_retries:
-                    response.read()
+                    # Drop the error stream before backoff without running a decoder.
+                    response.close()
                     sleep(retry_delay_seconds(resp_headers, attempt))
                     continue
                 if status == 200:
@@ -246,7 +247,7 @@ def post_openrouter_chat(
                         max_bytes=http_response.MAX_OWNER_RESPONSE_BYTES,
                     )
                     return 200, json.dumps(data).encode("utf-8"), "application/json"
-                raw = response.read()[:65536]
+                raw = http_response.read_identity_bytes(response, max_bytes=65536)
                 return status, raw, resp_headers.get("content-type", "application/json")
     finally:
         if own_client:
