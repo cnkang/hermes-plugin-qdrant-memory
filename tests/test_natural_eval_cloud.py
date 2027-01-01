@@ -357,6 +357,9 @@ def test_workflow_security_invariants() -> None:
                 assert "${{" not in step["run"], f"{name}: interpolation in run script"
 
     or_steps = jobs["openrouter-natural-eval"]["steps"]
+    assert int(jobs["openrouter-natural-eval"]["timeout-minutes"]) == 45
+    assert "NATEVAL_OPENROUTER_DEADLINE=" in or_steps[0]["run"]
+    assert "+ 2400" in or_steps[0]["run"]
     assert jobs["openrouter-natural-eval"]["environment"] == "model-quality"
     assert any(
         s.get("name") == "Stop isolated Ollama server" and s.get("if") == "always()"
@@ -573,3 +576,40 @@ def test_free_chat_budget_is_uniform_and_bounded(monkeypatch, tmp_path):
         (arm["id"], case_id, 450) for arm in runner.ARMS for case_id in runner.OPENROUTER_CASES
     ]
     assert runner.read_json(tmp_path / "summary.json")["case_timeout_seconds"] == 450
+
+
+@pytest.mark.parametrize("expired", [True, False])
+def test_incomplete_openrouter_run_preserves_failure_checkpoint(monkeypatch, tmp_path, expired):
+    """An exhausted job or a hung worker must never look like a scored run."""
+    monkeypatch.setenv("OPENROUTER_API_KEY", "synthetic-test-only")
+    monkeypatch.setenv(
+        "NATEVAL_OPENROUTER_DEADLINE", str(int(runner.time.time()) + (100 if expired else 900))
+    )
+    monkeypatch.setattr(runner, "_preflight_ollama", lambda *_: None)
+
+    def timeout(*args, **kwargs):
+        """An exhausted job cannot start a worker."""
+        assert not expired
+        raise runner.subprocess.TimeoutExpired("case", 450)
+
+    monkeypatch.setattr(runner, "_run_case_subprocess", timeout)
+    args = SimpleNamespace(
+        chat_model=runner.DEFAULT_CHAT_MODEL,
+        ollama_url="http://localhost",
+        host=tmp_path,
+        output=tmp_path,
+        run_id="deadline",
+    )
+    if expired:
+        assert runner._cmd_openrouter(args) == 1
+    else:
+        with pytest.raises(runner.subprocess.TimeoutExpired):
+            runner._cmd_openrouter(args)
+    path = tmp_path / "summary.json"
+    data = runner.read_json(path)
+    assert data["status"] == "incomplete" and "arms" not in data
+    assert data["reason"] == ("insufficient_job_budget" if expired else "worker_pending")
+    assert data["case"] == runner.OPENROUTER_CASES[0]
+    assert (
+        hashlib.sha256(path.read_bytes()).hexdigest() in (tmp_path / "summary.sha256").read_text()
+    )

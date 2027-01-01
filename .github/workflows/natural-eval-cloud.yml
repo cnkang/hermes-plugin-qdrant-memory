@@ -31,6 +31,8 @@ jobs:
     environment: model-quality
     timeout-minutes: 45
     steps:
+      - name: Reserve time for cleanup and evidence upload
+        run: echo "NATEVAL_OPENROUTER_DEADLINE=$(( $(date +%s) + 2400 ))" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
