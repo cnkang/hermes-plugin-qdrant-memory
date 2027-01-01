@@ -222,7 +222,8 @@ def _timeout_progress(stderr: bytes | str | None) -> str:
     """Never forward arbitrary child logs, URLs, headers, bodies or errors."""
     if isinstance(stderr, bytes):
         stderr = stderr.decode("utf-8", errors="replace")
-    lines = [line for line in (stderr or "").splitlines() if _PROGRESS_LINE.fullmatch(line)]
+    complete = (stderr or "").rpartition("\n")[0]
+    lines = [line for line in complete.splitlines() if _PROGRESS_LINE.fullmatch(line)]
     return " | ".join(lines[-24:]) or "no request progress"
 
 

@@ -113,10 +113,25 @@ def test_post_openrouter_chat_retries_429_and_parses_json(capsys) -> None:
     class RetryStream(httpx.SyncByteStream):
         """Fail if the transient response body is consumed before backoff."""
 
+        closed = False
+
         def __iter__(self):
+            """Reject any attempt to consume the retry response."""
             raise AssertionError("unexpected retry body read")
 
+        def close(self):
+            """Record when the transport is released."""
+            self.closed = True
+
+    retry_stream = RetryStream()
+
+    def backoff(delay):
+        """Verify that the transport is already closed during backoff."""
+        assert retry_stream.closed
+        sleeps.append(delay)
+
     def handler(request: httpx.Request) -> httpx.Response:
+        """Return a transient error followed by a successful completion."""
         nonlocal calls
         calls += 1
         assert request.url.scheme == "https"
@@ -124,7 +139,7 @@ def test_post_openrouter_chat_retries_429_and_parses_json(capsys) -> None:
         sent = json.loads(request.content.decode("utf-8"))
         assert sent["provider"]["max_price"] == {"prompt": 0, "completion": 0}
         if calls == 1:
-            return httpx.Response(429, headers={"Retry-After": "1"}, stream=RetryStream())
+            return httpx.Response(429, headers={"Retry-After": "1"}, stream=retry_stream)
         return httpx.Response(
             200,
             headers={"Content-Type": "application/json"},
@@ -142,7 +157,7 @@ def test_post_openrouter_chat_retries_429_and_parses_json(capsys) -> None:
             api_key="test-key-value",
             client=client,
             max_retries=2,
-            sleep=sleeps.append,
+            sleep=backoff,
         )
     assert status == 200
     assert ctype == "application/json"
@@ -168,6 +183,7 @@ def test_openrouter_final_error_is_bounded(encoding, size, error):
     """Apply the response guard even after the last retry."""
 
     def handler(request):
+        """Stream a terminal error outside the body policy."""
         return httpx.Response(
             429, headers={"Content-Encoding": encoding}, stream=httpx.ByteStream(b"x" * size)
         )
@@ -188,6 +204,7 @@ def test_openrouter_error_at_limit_is_preserved():
     body = b"x" * 65536
 
     def handler(request):
+        """Stream an identity response exactly at the limit."""
         return httpx.Response(
             400, headers={"Content-Type": "text/plain"}, stream=httpx.ByteStream(body)
         )
@@ -480,6 +497,7 @@ def test_case_timeout_reports_only_bounded_progress(monkeypatch, capsys, tmp_pat
     """Preserve the timeout while excluding untrusted stderr and partial lines."""
 
     def timeout(cmd, **kwargs):
+        """Simulate a timeout with mixed untrusted and diagnostic lines."""
         assert kwargs["timeout"] == 300
         raise runner.subprocess.TimeoutExpired(
             cmd,
@@ -490,7 +508,7 @@ def test_case_timeout_reports_only_bounded_progress(monkeypatch, capsys, tmp_pat
                 + b"eval_ms=32 response=429 synthetic-secret\n"
                 + b"eval_ms=33 tokens=synthetic-secret\n"
                 + b"eval_ms=34 response=429\n"
-                + b"eval_ms=35 backoff_ms="
+                + b"eval_ms=35 backoff_ms=1"
             ),
         )
 
