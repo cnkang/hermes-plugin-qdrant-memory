@@ -146,22 +146,102 @@ def test_startup_probe_is_never_classified_as_capture_embedding():
 
 def test_diagnostic_search_and_unknown_frames_cannot_consume_capture_fault():
     """Require a real capture frame even when an evaluation ends with a search."""
-    from scripts.natural_eval_stage_faults import classify_embed_stage
-
     controller = StageFaultController([FaultSpec(stage="capture_embedding")])
     search = ("qdrant_memory.qdrant_store", "search")
     diagnostic = ("scripts.natural_eval.worker", "diagnostic")
     for frames, expected in (
+        ([diagnostic, ("qdrant_memory.qdrant_store", "initialize")], "startup_probe"),
         ([search, diagnostic], "diagnostic"),
         ([("wrapper", "add"), search, diagnostic], "diagnostic"),
         ([search], "unclassified"),
         ([], "unclassified"),
     ):
-        stage = classify_embed_stage(iter(frames))
+        stage, fault = controller.check_embedding(iter(frames))
+        assert fault is None
         assert stage == expected
         assert stage not in VALID_STAGES
     with pytest.raises(FaultNotExercisedError):
         controller.assert_target_stages_exercised()
-    capture = classify_embed_stage([("qdrant_memory.runtime", "_run_event")])
-    assert controller.check(capture) is not None
+    _, hit = controller.check_embedding([("qdrant_memory.runtime", "_run_event")])
+    assert hit is not None
     controller.assert_target_stages_exercised()
+
+
+@pytest.mark.parametrize("capture", [False, True])
+def test_worker_diagnostic_does_not_consume_embedding_outage(tmp_path, monkeypatch, capture):
+    """Exercise a diagnostic query and a capture through the same HTTP embedder."""
+    import threading
+    from types import SimpleNamespace
+
+    import httpx
+
+    from qdrant_memory.embedding import HTTPEmbeddingProvider
+    from qdrant_memory.models import Scope
+    from scripts.natural_eval.worker import Driver, initial_trace
+
+    service = SimpleNamespace(calls=[], phase="capture", set_fault=lambda value: None)
+    driver = Driver(
+        dict(
+            case={},
+            lane={},
+            config={"stage_embedding_faults": True},
+            work=tmp_path,
+            profile="main",
+            trace=initial_trace(),
+        ),
+        service,
+    )
+    monkeypatch.setattr(
+        HTTPEmbeddingProvider, "_embed", driver.wrap_embedding(HTTPEmbeddingProvider._embed)
+    )
+    transport = httpx.MockTransport(lambda req: httpx.Response(200, json={"embeddings": [[1.0]]}))
+    with httpx.Client(transport=transport) as client:
+        provider = HTTPEmbeddingProvider(
+            dict(provider="ollama", base_url="http://127.0.0.1", dimensions=1, model="test"),
+            client=client,
+            secret_reader=lambda name: None,
+        )
+
+        def search(question, scope, top_k):
+            assert provider.embed_query(question) == [1.0]
+            return []
+
+        def _run_event():
+            driver.diagnostic()
+            if capture:
+                with pytest.raises(httpx.HTTPStatusError) as error:
+                    provider.embed_query("candidate")
+                assert error.value.response.status_code == 503
+                assert provider.embed_query("retry") == [1.0]
+
+        def conversation(text, **kwargs):
+            _run_event()
+            service.calls.append({"kind": "chat", "turn": 1})
+            return {"final_response": "ok"}
+
+        driver.agent = SimpleNamespace(run_conversation=conversation)
+        driver.ensure = lambda user: None
+        driver.drain = lambda: None
+        driver.provider = SimpleNamespace(
+            default_scope=Scope("alice", None),
+            runtime=SimpleNamespace(lock=threading.Lock(), store=SimpleNamespace(search=search)),
+        )
+        driver.trace["questions"].append(
+            dict(question="probe", profile="main", session=None, user="alice")
+        )
+        step = {"text": "fact", "fault": "embed_once"}
+        if capture:
+            driver.converse(1, step, "capture")
+        else:
+            with pytest.raises(FaultNotExercisedError, match="capture_embedding"):
+                driver.converse(1, step, "capture")
+        assert driver.embedding_faults is None
+        events = [
+            (e["stage"], e["fault_injected"])
+            for e in driver.trace["events"]
+            if e["kind"] == "embedding_stage"
+        ]
+        expected = [("diagnostic", False)]
+        if capture:
+            expected.extend([("capture_embedding", True), ("capture_embedding", False)])
+        assert events == expected

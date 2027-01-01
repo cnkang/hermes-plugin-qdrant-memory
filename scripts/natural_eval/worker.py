@@ -15,6 +15,7 @@ import time
 import traceback
 from pathlib import Path
 
+from ..natural_eval_stage_faults import FaultSpec, StageFaultController
 from .models import ModelService
 from .scoring import matches
 
@@ -195,6 +196,7 @@ class Driver:
         self.last_sync = None
         self.lock = threading.RLock()
         self.patched = set()
+        self.embedding_faults = None
         self.revoked = bool(self.trace.get("revoked"))
 
     def event(self, kind, **data):
@@ -301,6 +303,33 @@ class Driver:
         functools.update_wrapper(replacement, original)
         setattr(cls, name, replacement)
         self.patched.add(key)
+
+    def wrap_embedding(self, original):
+        """Inject a synthetic HTTP failure before crossing the model service thread boundary."""
+
+        def wrapped(provider, texts):
+            """Use the caller stack instead of the shared model service phase."""
+            controller = self.embedding_faults
+            if controller is not None:
+                frames = (
+                    (frame.f_globals.get("__name__", ""), frame.f_code.co_name)
+                    for frame, _ in traceback.walk_stack(sys._getframe())
+                )
+                stage, fault = controller.check_embedding(frames, texts, turn=self.service.turn)
+                self.event(
+                    "embedding_stage",
+                    stage=stage,
+                    turn=self.service.turn,
+                    fault_injected=fault is not None,
+                )
+                if fault is not None:
+                    import httpx
+
+                    request = httpx.Request("POST", "http://127.0.0.1/api/embed")
+                    httpx.Response(fault.status, request=request).raise_for_status()
+            return original(provider, texts)
+
+        return wrapped
 
     def instrument(self, provider):
         """Observe extraction, admission, writes, retrieval, and recall without changing them."""
@@ -462,6 +491,9 @@ class Driver:
 
             return wrapped
 
+        if self.config.get("stage_embedding_faults") is True:
+            embedding_cls = importlib.import_module(package + ".embedding").HTTPEmbeddingProvider
+            self.wrap(embedding_cls, "_embed", self.wrap_embedding)
         self.wrap(extractor_cls, "extract", extract_factory)
         self.wrap(runtime_cls, "_candidate_plan", plan_factory)
         self.wrap(store_cls, "upsert", upsert_factory)
@@ -637,7 +669,9 @@ class Driver:
         self.service.mode = mode
         self.service.question = step["text"]
         self.service.assistant = step.get("assistant")
-        if step.get("fault"):
+        if step.get("fault") == "embed_once" and self.config.get("stage_embedding_faults") is True:
+            self.embedding_faults = StageFaultController([FaultSpec(stage="capture_embedding")])
+        elif step.get("fault"):
             self.service.set_fault(step["fault"])
         before = len(self.service.calls)
         started = time.monotonic()
@@ -645,9 +679,14 @@ class Driver:
         params = inspect.signature(self.agent.run_conversation).parameters
         if "turn_author" in params:
             kwargs["turn_author"] = {"id": user}
-        result = self.agent.run_conversation(step["text"], **kwargs)
-        elapsed = (time.monotonic() - started) * 1000
-        self.drain()
+        try:
+            result = self.agent.run_conversation(step["text"], **kwargs)
+            elapsed = (time.monotonic() - started) * 1000
+            self.drain()
+            if self.embedding_faults is not None:
+                self.embedding_faults.assert_target_stages_exercised()
+        finally:
+            self.embedding_faults = None
         if not isinstance(result, dict):
             raise RuntimeError("Hermes returned a non-dictionary conversation result")
         answer = result.get("final_response")
