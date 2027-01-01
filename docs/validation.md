@@ -522,3 +522,13 @@ Retrieval and recovery measurements are separate synthetic checks. See the
 [retrieval baseline](retrieval-baseline.json) and
 [recovery benchmark](recovery-benchmark.md) for fixture sizes, measured revisions
 and limitations. They do not establish production retrieval quality or capacity.
+
+### Free OpenRouter case budget
+
+The [default NC035 probe](https://github.com/cnkang/hermes-plugin-qdrant-memory/actions/runs/53125435400/job/164509906538)
+started another chat request at 296.819 seconds, just before its 300-second
+deadline. The development runner now allows 450 seconds per OpenRouter case
+in every arm and reports that budget in the summary. The 90-second request,
+60-second drain, retry limits, zero-price policy and 45-minute job limit
+remain in force. Qdrant Cloud fixture cases retain 300 seconds. Timeouts
+remain failures and do not yield quality scores.
