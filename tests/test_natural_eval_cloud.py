@@ -522,3 +522,24 @@ def test_case_timeout_reports_only_bounded_progress(monkeypatch, capsys, tmp_pat
     assert log.count("eval_ms=") == 24
     assert log.endswith("eval_ms=34 response=429\n")
     assert runner._timeout_progress(None) == "no request progress"
+
+
+@pytest.mark.parametrize("phase", ["capture", "recall", "diagnostic", "unknown"])
+def test_embedding_progress_preserves_known_service_phases(phase, monkeypatch, capsys):
+    """A diagnostic or unknown phase must never be reported as capture."""
+
+    def forward(self, url, body, key_env):
+        """Return a synthetic embedding response without opening a connection."""
+        return 200, b"{}", "application/json"
+
+    monkeypatch.setattr(runner.ModelService, "forward", forward)
+    service = object.__new__(runner.OpenRouterModelService)
+    service.phase = phase
+    service.forward("http://localhost/embeddings", {}, None)
+    trace = runner._timeout_progress(capsys.readouterr().err)
+    expected = [] if phase == "unknown" else [f"{phase}=0"]
+    assert [item.split()[-1] for item in trace.split(" | ")] == [
+        *expected,
+        "embedding=0",
+        "response=200",
+    ]

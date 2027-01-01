@@ -207,7 +207,7 @@ def _read_error_status_and_headers(response: httpx.Response) -> tuple[int, dict[
 
 _CASE_START = time.monotonic()
 _PROGRESS_LINE = re.compile(
-    r"eval_ms=[0-9]{1,9} (?:chat|embedding|response|backoff_ms|tokens|capture|recall)=-?[0-9]{1,9}"
+    r"eval_ms=[0-9]{1,9} (?:chat|embedding|response|backoff_ms|tokens|capture|recall|diagnostic)=-?[0-9]{1,9}"
 )
 
 
@@ -295,7 +295,9 @@ class OpenRouterModelService(ModelService):
 
     def forward(self, url: str, body: dict[str, Any], key_env: str | None):
         """Route chat completions to bounded zero-cost OpenRouter and embeddings locally."""
-        _progress("recall" if self.phase == "recall" else "capture")
+        phase = self.phase
+        if phase in ("capture", "recall", "diagnostic"):
+            _progress(phase)
         if url.endswith("/chat/completions"):
             upstream = dict(body)
             upstream["stream"] = False
