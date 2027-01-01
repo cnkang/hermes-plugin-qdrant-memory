@@ -663,6 +663,9 @@ def _cmd_openrouter(args: argparse.Namespace) -> int:
     api_key = os.environ.get("OPENROUTER_API_KEY", "")
     if not api_key:
         raise SystemExit("OPENROUTER_API_KEY is required")
+    deadline = os.environ.get("NATEVAL_OPENROUTER_DEADLINE")
+    remaining = min(2400, int(deadline) - time.time()) if deadline else 2400
+    stop_at = time.monotonic() + remaining
     _preflight_ollama(args.ollama_url, OLLAMA_EMBED_MODEL)
     cases = load_dataset_cases(DATASET_DIR, OPENROUTER_CASES)
     cases_by_id = {c["id"]: c for c in cases}
@@ -703,6 +706,23 @@ def _cmd_openrouter(args: argparse.Namespace) -> int:
                         "collection_name": None,
                     },
                 )
+                # Keep a score-free checkpoint even if the isolated worker times out.
+                exhausted = stop_at - time.monotonic() < OPENROUTER_CASE_TIMEOUT_SECONDS
+                checkpoint = {
+                    "format": "natural-eval-openrouter-incomplete-v1",
+                    "status": "incomplete",
+                    "reason": "insufficient_job_budget" if exhausted else "worker_pending",
+                    "case_timeout_seconds": OPENROUTER_CASE_TIMEOUT_SECONDS,
+                    "chat_model": chat_model,
+                    "arm": arm["id"],
+                    "case": case["id"],
+                    "completed_arms": list(arms_report),
+                    "returned_cases_in_arm": len(records),
+                }
+                write_summary_with_digest(Path(args.output), checkpoint, secret_values=secrets_list)
+                if exhausted:
+                    print("Insufficient job budget for another full case", file=sys.stderr)
+                    return 1
                 records.append(
                     _run_case_subprocess(
                         payload,

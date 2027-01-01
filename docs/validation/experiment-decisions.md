@@ -36,3 +36,24 @@ Keep `search.current_turn` disabled by default.
 Give the record an ID, hypothesis, changed condition and link to the prior decision. Freeze independent fixtures, hashes, scoring rules, safety gates and resource limits before running the candidate. Record the released and development commits, Qdrant version/mode, model digests, settings, hardware, corpus size and distribution, per-case failures, costs, uncertainty and raw evidence. Distinguish calibration from confirmation. Preserve immutable evidence and append a superseding record when conditions change.
 
 Use **ADOPTED** only after independent acceptance and production gates. Use **EXPERIMENTAL** for bounded research, **NOT BENEFICIAL UNDER TESTED CONDITIONS** for a completed negative test, **INCONCLUSIVE** for inadequate evidence, and **DEFERRED** for a documented reason to wait. Reserve **REJECTED ON FUNDAMENTAL GROUNDS** for an unresolved architectural, ownership or security conflict. Elapsed time or a new version alone does not authorize rerunning or enabling a candidate.
+
+## OR-450 · free chat completion budget
+
+**EXPERIMENTAL**. Freeze before the first 450-second run. At
+[4cb4433](https://github.com/cnkang/hermes-plugin-qdrant-memory/actions/runs/53125435400/job/164509906538)
+C-default NC035 began another chat request at 296.819 seconds and timed
+out at 300. NC036 was never reached. No baseline quality score exists.
+Hypothesis: additional wall time can let the same isolated worker finish.
+Keep that revision's development and holdout JSON, ordered 15 cases, C/D/F
+arms, Hermes pin, v1/v2 scoring, zero-price Gemma 4 31B free route and pinned
+Ollama qwen3-embedding:0.6b. No Runtime default changes.
+
+Allow 450 seconds per case in every arm. Retain request and drain limits of
+90 and 60 seconds, three transient retries and 45 minutes for the entire job.
+Reserve the last five minutes for evidence and cleanup. Do not start a case
+without its full budget. A checkpoint is incomplete and cannot be scored.
+Require NC035 to finish and NC036 to start for evidence of progress. Require
+all 45 worker results, zero failures, unchanged authorization boundaries and
+no paid requests for a complete comparison. Record each failure and stop at
+the limits. Do not combine scores with the 300-second runs or promote an
+experimental default from this probe.
