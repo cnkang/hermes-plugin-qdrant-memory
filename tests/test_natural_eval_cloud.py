@@ -105,7 +105,7 @@ def test_retry_delay_and_zero_cost_request_enforcement() -> None:
     assert payload["provider"]["max_price"] == {"prompt": 0, "completion": 0}
 
 
-def test_post_openrouter_chat_retries_429_and_parses_json() -> None:
+def test_post_openrouter_chat_retries_429_and_parses_json(capsys) -> None:
     """Transient HTTP 429 retries once and succeeds without leaking headers."""
     calls = 0
     sleeps: list[float] = []
@@ -128,7 +128,11 @@ def test_post_openrouter_chat_retries_429_and_parses_json() -> None:
         return httpx.Response(
             200,
             headers={"Content-Type": "application/json"},
-            json={"id": "ok", "choices": [{"message": {"content": "hi"}}]},
+            json={
+                "id": "ok",
+                "usage": {"total_tokens": 19},
+                "choices": [{"message": {"content": "hi"}}],
+            },
         )
 
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
@@ -145,6 +149,15 @@ def test_post_openrouter_chat_retries_429_and_parses_json() -> None:
     assert json.loads(raw)["id"] == "ok"
     assert calls == 2
     assert sleeps == [1.0]
+    trace = runner._timeout_progress(capsys.readouterr().err)
+    assert [item.split()[-1] for item in trace.split(" | ")] == [
+        "chat=1",
+        "response=429",
+        "backoff_ms=1000",
+        "chat=2",
+        "response=200",
+        "tokens=19",
+    ]
 
 
 @pytest.mark.parametrize(
@@ -461,3 +474,33 @@ def test_validate_free_chat_model_imports_without_httpx() -> None:
         text=True,
     )
     assert proc.stdout.strip() == "google/gemma-4-31b-it:free"
+
+
+def test_case_timeout_reports_only_bounded_progress(monkeypatch, capsys, tmp_path):
+    """Preserve the timeout while excluding untrusted stderr and partial lines."""
+
+    def timeout(cmd, **kwargs):
+        assert kwargs["timeout"] == 300
+        raise runner.subprocess.TimeoutExpired(
+            cmd,
+            300,
+            stderr=(
+                b"eval_ms=10 capture=0\n" * 30
+                + b"Authorization: Bearer synthetic-secret\n"
+                + b"eval_ms=32 response=429 synthetic-secret\n"
+                + b"eval_ms=33 tokens=synthetic-secret\n"
+                + b"eval_ms=34 response=429\n"
+                + b"eval_ms=35 backoff_ms="
+            ),
+        )
+
+    monkeypatch.setattr(runner.subprocess, "run", timeout)
+    with pytest.raises(runner.subprocess.TimeoutExpired):
+        runner._run_case_subprocess(
+            tmp_path / "input", tmp_path / "out", secret_values=["synthetic-secret"]
+        )
+    log = capsys.readouterr().err
+    assert "synthetic-secret" not in log
+    assert log.count("eval_ms=") == 24
+    assert log.endswith("eval_ms=34 response=429\n")
+    assert runner._timeout_progress(None) == "no request progress"

@@ -205,6 +205,27 @@ def _read_error_status_and_headers(response: httpx.Response) -> tuple[int, dict[
     return response.status_code, dict(response.headers)
 
 
+_CASE_START = time.monotonic()
+_PROGRESS_LINE = re.compile(
+    r"eval_ms=[0-9]{1,9} (?:chat|embedding|response|backoff_ms|tokens|capture|recall)=-?[0-9]{1,9}"
+)
+
+
+def _progress(event: str, count: int = 0) -> None:
+    """Emit only fixed labels and counts inside the isolated worker."""
+    if type(count) is int and -1 <= count <= 999_999_999:
+        elapsed = int((time.monotonic() - _CASE_START) * 1000)
+        print(f"eval_ms={elapsed} {event}={count}", file=sys.stderr, flush=True)
+
+
+def _timeout_progress(stderr: bytes | str | None) -> str:
+    """Never forward arbitrary child logs, URLs, headers, bodies or errors."""
+    if isinstance(stderr, bytes):
+        stderr = stderr.decode("utf-8", errors="replace")
+    lines = [line for line in (stderr or "").splitlines() if _PROGRESS_LINE.fullmatch(line)]
+    return " | ".join(lines[-24:]) or "no request progress"
+
+
 def post_openrouter_chat(
     body: dict[str, Any],
     *,
@@ -234,18 +255,25 @@ def post_openrouter_chat(
         active = client
     try:
         for attempt in range(max_retries + 1):
+            _progress("chat", attempt + 1)
             with active.stream("POST", url, json=payload, headers=headers) as response:
                 status, resp_headers = _read_error_status_and_headers(response)
+                _progress("response", status)
                 if status in (429, 502, 503, 504) and attempt < max_retries:
                     # Drop the error stream before backoff without running a decoder.
                     response.close()
-                    sleep(retry_delay_seconds(resp_headers, attempt))
+                    delay = retry_delay_seconds(resp_headers, attempt)
+                    _progress("backoff_ms", int(delay * 1000))
+                    sleep(delay)
                     continue
                 if status == 200:
                     data = http_response.read_identity_json(
                         response,
                         max_bytes=http_response.MAX_OWNER_RESPONSE_BYTES,
                     )
+                    usage = data.get("usage") if isinstance(data, dict) else None
+                    if isinstance(usage, dict):
+                        _progress("tokens", usage.get("total_tokens", -1))
                     return 200, json.dumps(data).encode("utf-8"), "application/json"
                 raw = http_response.read_identity_bytes(response, max_bytes=65536)
                 return status, raw, resp_headers.get("content-type", "application/json")
@@ -266,6 +294,7 @@ class OpenRouterModelService(ModelService):
 
     def forward(self, url: str, body: dict[str, Any], key_env: str | None):
         """Route chat completions to bounded zero-cost OpenRouter and embeddings locally."""
+        _progress("recall" if self.phase == "recall" else "capture")
         if url.endswith("/chat/completions"):
             upstream = dict(body)
             upstream["stream"] = False
@@ -275,7 +304,10 @@ class OpenRouterModelService(ModelService):
                 api_key=self._api_key,
                 timeout=float(self.config.get("request_timeout", 90)),
             )
-        return super().forward(url, body, key_env)
+        _progress("embedding")
+        result = super().forward(url, body, key_env)
+        _progress("response", result[0])
+        return result
 
 
 def assert_no_secrets(text: str, secret_values: list[str]) -> None:
@@ -586,7 +618,13 @@ def _run_case_subprocess(
         "--output",
         str(out_path),
     ]
-    proc = subprocess.run(cmd, check=False, timeout=timeout, capture_output=True, text=True)
+    try:
+        proc = subprocess.run(cmd, check=False, timeout=timeout, capture_output=True, text=True)
+    except subprocess.TimeoutExpired as exc:
+        progress = _timeout_progress(exc.stderr)
+        assert_no_secrets(progress, secret_values or [])
+        print(f"Isolated case timed out after {timeout}s: {progress}", file=sys.stderr)
+        raise
     if proc.returncode != 0 or not out_path.exists():
         tail = _last_nonempty_line(proc.stderr or proc.stdout or "")
         detail = _redact_text(tail, secret_values or []) if tail else "no output"
