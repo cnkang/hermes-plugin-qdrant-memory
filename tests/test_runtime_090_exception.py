@@ -677,14 +677,15 @@ def test_preflight_uses_committed_inputs_even_with_a_dirty_worktree(
 
 
 @pytest.mark.parametrize("mode", ["--prepare", "--preflight"])
+@pytest.mark.parametrize("minutes_left", [60, 0])
 def test_preflight_expiring_during_evidence_validation_writes_nothing(
-    policy, monkeypatch, tmp_path, capsys, mode
+    policy, monkeypatch, tmp_path, capsys, mode, minutes_left
 ):
     """Start just before expiry and reject a result that completes at the deadline."""
     e = _Fixture(policy)
     report = e.payload()
     deadline = datetime.fromisoformat(policy.EXPIRES)
-    now = deadline - timedelta(seconds=1)
+    now = deadline - timedelta(hours=1, seconds=1)
     original_observe = policy.observed_payload
     original_accept = policy._accept
 
@@ -697,7 +698,7 @@ def test_preflight_expiring_during_evidence_validation_writes_nothing(
         nonlocal now
         assert now < deadline
         result = original_observe(*args)
-        now = deadline
+        now = deadline - timedelta(minutes=minutes_left)
         return result
 
     replies = {"rulesets/24971126": e.rules, f"git/matching-refs/tags/{policy.TAG}": []}
