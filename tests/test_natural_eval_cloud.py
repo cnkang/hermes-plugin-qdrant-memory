@@ -543,3 +543,33 @@ def test_embedding_progress_preserves_known_service_phases(phase, monkeypatch, c
         "embedding=0",
         "response=200",
     ]
+
+
+def test_free_chat_budget_is_uniform_and_bounded(monkeypatch, tmp_path):
+    """Give every real-model arm the same wall clock without extending request limits."""
+    observed = []
+    monkeypatch.setenv("OPENROUTER_API_KEY", "synthetic-test-only")
+    monkeypatch.setattr(runner, "_preflight_ollama", lambda *args: None)
+
+    def record_case(payload, out, *, timeout, secret_values):
+        """Inspect the exact worker inputs without making a network call."""
+        data = runner.read_json(payload)
+        assert data["config"]["request_timeout"] == 90
+        assert data["config"]["drain_timeout"] == 60
+        observed.append((data["arm"]["id"], data["case"]["id"], timeout))
+        return {}
+
+    monkeypatch.setattr(runner, "_run_case_subprocess", record_case)
+    monkeypatch.setattr(runner, "_score_arm_with_failures", lambda *_: {})
+    args = SimpleNamespace(
+        chat_model=runner.DEFAULT_CHAT_MODEL,
+        ollama_url="http://localhost",
+        host=tmp_path,
+        output=tmp_path,
+        run_id="budget",
+    )
+    assert runner._cmd_openrouter(args) == 1  # Missing scores still fail.
+    assert observed == [
+        (arm["id"], case_id, 450) for arm in runner.ARMS for case_id in runner.OPENROUTER_CASES
+    ]
+    assert runner.read_json(tmp_path / "summary.json")["case_timeout_seconds"] == 450

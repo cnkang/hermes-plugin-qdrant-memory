@@ -91,6 +91,8 @@ FOCUSED_CASES: tuple[str, ...] = (
     "NC095",
 )
 
+# Paid calls remain disabled. Allow for several sequential completions per case.
+OPENROUTER_CASE_TIMEOUT_SECONDS = 450
 OPENROUTER_CASES: tuple[str, ...] = (
     "NC035",
     "NC036",
@@ -702,12 +704,18 @@ def _cmd_openrouter(args: argparse.Namespace) -> int:
                     },
                 )
                 records.append(
-                    _run_case_subprocess(payload, out, timeout=300, secret_values=secrets_list)
+                    _run_case_subprocess(
+                        payload,
+                        out,
+                        timeout=OPENROUTER_CASE_TIMEOUT_SECONDS,
+                        secret_values=secrets_list,
+                    )
                 )
             arms_report[arm["id"]] = _score_arm_with_failures(records, cases_by_id, secrets_list)
     summary = {
         "format": "natural-eval-cloud-v1",
         "mode": "openrouter",
+        "case_timeout_seconds": OPENROUTER_CASE_TIMEOUT_SECONDS,
         "generated_at": datetime.now(UTC).isoformat(),
         "chat_model": chat_model,
         "embedding_model": OLLAMA_EMBED_MODEL,
