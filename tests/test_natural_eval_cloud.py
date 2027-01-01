@@ -110,6 +110,12 @@ def test_post_openrouter_chat_retries_429_and_parses_json() -> None:
     calls = 0
     sleeps: list[float] = []
 
+    class RetryStream(httpx.SyncByteStream):
+        """Fail if the transient response body is consumed before backoff."""
+
+        def __iter__(self):
+            raise AssertionError("unexpected retry body read")
+
     def handler(request: httpx.Request) -> httpx.Response:
         nonlocal calls
         calls += 1
@@ -118,7 +124,7 @@ def test_post_openrouter_chat_retries_429_and_parses_json() -> None:
         sent = json.loads(request.content.decode("utf-8"))
         assert sent["provider"]["max_price"] == {"prompt": 0, "completion": 0}
         if calls == 1:
-            return httpx.Response(429, headers={"Retry-After": "1"}, json={"error": "rate"})
+            return httpx.Response(429, headers={"Retry-After": "1"}, stream=RetryStream())
         return httpx.Response(
             200,
             headers={"Content-Type": "application/json"},
@@ -139,6 +145,44 @@ def test_post_openrouter_chat_retries_429_and_parses_json() -> None:
     assert json.loads(raw)["id"] == "ok"
     assert calls == 2
     assert sleeps == [1.0]
+
+
+@pytest.mark.parametrize(
+    ("encoding", "size", "error"),
+    [("gzip", 1, "content encoding"), ("identity", 65537, "size limit")],
+)
+def test_openrouter_final_error_is_bounded(encoding, size, error):
+    """Apply the response guard even after the last retry."""
+
+    def handler(request):
+        return httpx.Response(
+            429, headers={"Content-Encoding": encoding}, stream=httpx.ByteStream(b"x" * size)
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        with pytest.raises(ValueError, match=error):
+            runner.post_openrouter_chat(
+                {},
+                chat_model=runner.DEFAULT_CHAT_MODEL,
+                api_key="synthetic",
+                client=client,
+                max_retries=0,
+            )
+
+
+def test_openrouter_error_at_limit_is_preserved():
+    """Forward an allowed terminal error unchanged."""
+    body = b"x" * 65536
+
+    def handler(request):
+        return httpx.Response(
+            400, headers={"Content-Type": "text/plain"}, stream=httpx.ByteStream(body)
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        assert runner.post_openrouter_chat(
+            {}, chat_model=runner.DEFAULT_CHAT_MODEL, api_key="synthetic", client=client
+        ) == (400, body, "text/plain")
 
 
 def test_post_openrouter_chat_requires_api_key() -> None:
