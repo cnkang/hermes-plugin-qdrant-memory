@@ -14,7 +14,7 @@ import tomllib
 import urllib.error
 import urllib.request
 import zipfile
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from check_release_gate import REQUIRED_WORKFLOWS, check_release_gate
@@ -379,6 +379,11 @@ def observed_payload(api, download, sha, ci_run, cloud_run):
 
 def _unexpired(now=None):
     _require((now or datetime.now(UTC)) < datetime.fromisoformat(EXPIRES), "exception expired")
+
+
+def _require_upload_window(now=None):
+    """Reserve the entire 15-minute protected job plus five minutes for cancellation."""
+    _unexpired((now or datetime.now(UTC)) + timedelta(minutes=20))
 
 
 def _verify_signature(payload, signature, signers=None):
@@ -795,7 +800,7 @@ def main(argv):
             )
             _accept(approval, sha)
             verify_upload(sha)
-            _unexpired()
+            _require_upload_window()
         return
 
     repo, sha = os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_SHA"]

@@ -581,6 +581,14 @@ def test_maintainer_preflight_requires_explicitly_empty_tag_bypass_list(policy, 
         policy._require_immutable_tags(lambda _: rule, privileged_preflight=True)
 
 
+def test_upload_reserves_the_entire_job_and_cancellation_window(policy):
+    """Refuse an otherwise valid signature if publication could overrun its deadline."""
+    cutoff = datetime.fromisoformat(policy.EXPIRES) - timedelta(minutes=20)
+    policy._require_upload_window(cutoff - timedelta(seconds=1))
+    with pytest.raises(policy.Denied, match="expired"):
+        policy._require_upload_window(cutoff)
+
+
 def test_publication_workflow_keeps_existing_boundaries():
     """The protected publish job cannot start before verified build and attestation."""
     from ruamel.yaml import YAML
@@ -594,6 +602,10 @@ def test_publication_workflow_keeps_existing_boundaries():
     assert "actions/attest-build-provenance@" in str(build["steps"])
     assert publish["needs"] == "build"
     assert publish["environment"] == "pypi"
+    assert (
+        publish["timeout-minutes"]
+        == "${{ needs.build.outputs.one_time_exception == 'true' && 15 || 360 }}"
+    )
     steps = publish["steps"]
     upload = next(i for i, step in enumerate(steps) if step.get("uses", "").startswith("pypa/"))
     assert steps[upload - 1]["run"] == "python scripts/check_runtime_090_exception.py --upload"

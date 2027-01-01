@@ -68,6 +68,8 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     environment: pypi
+    # The signed route reserves this whole job before starting the publisher.
+    timeout-minutes: ${{ needs.build.outputs.one_time_exception == 'true' && 15 || 360 }}
     permissions:
       contents: read
       actions: read
