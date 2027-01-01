@@ -18,19 +18,19 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from check_release_gate import REQUIRED_WORKFLOWS, check_release_gate
-from snyk_evidence import HTTPX_081_FINDING
+from snyk_evidence import HTTPX_090_FINDING
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "cnkang/hermes-plugin-qdrant-memory"
 REPO_ID = 1406620757
 MAINTAINER_ID = 555836
 PYPI_ENVIRONMENT_ID = 24139542509
-VERSION = "0.8.1"
+VERSION = "0.9.0"
 TAG = f"v{VERSION}"
-EXPIRES = "2026-12-23T00:00:00Z"
-NAMESPACE = "qdrant-memory-runtime-081-risk"
-SIGNERS = "scripts/keys/runtime-081-approval-signers"
-RISK_RECORD = "docs/design/httpx-snyk-23352778-decision.md"
+EXPIRES = "2027-01-04T12:00:00Z"
+NAMESPACE = "qdrant-memory-runtime-090-risk"
+SIGNERS = "scripts/keys/runtime-090-approval-signers"
+RISK_RECORD = "docs/design/httpx-090-risk.md"
 PUBLISH = (382884977, ".github/workflows/publish.yml")
 DISTRIBUTIONS = (
     f"hermes_plugin_qdrant_memory-{VERSION}-py3-none-any.whl",
@@ -41,6 +41,9 @@ CLOUD = (376136208, ".github/workflows/cloud-smoke.yml")
 SNYK = "Snyk dependency security"
 SECURITY_GATE = "Required security scan gate"
 PASSED_CI_JOBS = {
+    "Resolve Hermes compatibility revisions",
+    "Host pin compatibility (latest-stable, Python 3.11)",
+    "Behavior contracts (latest-stable, Python 3.11)",
     "Ruff lint and format",
     "Host pin compatibility (minimum, Python 3.11)",
     "Host pin compatibility (latest-main, Python 3.11)",
@@ -287,7 +290,7 @@ def _download_artifact(artifact_id):
 def _receipt_paths(raw, sha, run, attempt):
     report = _decode(raw)
     expected = {
-        "schema": 2,
+        "schema": 3,
         "repository": REPO,
         "event_name": "push",
         "ref": "refs/heads/main",
@@ -321,7 +324,7 @@ def _receipt_paths(raw, sha, run, attempt):
                 "display_target_file_reported",
                 "exit_code",
                 "dependency_count",
-                "only_httpx_081_finding",
+                "only_httpx_090_finding",
                 "paths_sha256",
             }
             and scan["manifest"] == name
@@ -332,7 +335,7 @@ def _receipt_paths(raw, sha, run, attempt):
             and type(scan["target_file_reported"]) is bool
             and type(scan["display_target_file_reported"]) is bool
             and (scan["target_file_reported"] or scan["display_target_file_reported"])
-            and scan["only_httpx_081_finding"] is True
+            and scan["only_httpx_090_finding"] is True
             and isinstance(observed, list)
             and observed
             and all(_hex_value(x) for x in observed)
@@ -360,7 +363,7 @@ def observed_payload(api, download, sha, ci_run, cloud_run):
         "version": VERSION,
         "sha": sha,
         "expires_at": EXPIRES,
-        "finding": HTTPX_081_FINDING,
+        "finding": HTTPX_090_FINDING,
         "tag_ruleset_sha256": _require_immutable_tags(api),
         "risk_record_sha256": _digest(_committed(sha, RISK_RECORD)),
         "ci": {
@@ -423,7 +426,7 @@ def _accept(raw, sha, api=gh_api, download=_download_artifact, verifier=_verify_
         and approval.get("sha") == sha
         and approval.get("repository") == REPO
         and approval.get("version") == VERSION
-        and approval.get("finding") == HTTPX_081_FINDING
+        and approval.get("finding") == HTTPX_090_FINDING
         and approval.get("expires_at") == EXPIRES,
         "approval scope mismatch",
     )
@@ -439,10 +442,10 @@ def _accept(raw, sha, api=gh_api, download=_download_artifact, verifier=_verify_
 
 
 def checkout(api=gh_api):
-    """Require the actual 0.8.1 checkout at the current protected main tip."""
+    """Require the actual 0.9.0 checkout at the current protected main tip."""
     sha = command(["git", "rev-parse", "HEAD"]).decode().strip()
     p = tomllib.loads(_committed(sha, "pyproject.toml").decode("utf-8"))
-    error = "exception requires the exact protected 0.8.1 main checkout"
+    error = "exception requires the exact protected 0.9.0 main checkout"
     _require(p["project"]["version"] == VERSION, error)
     branch = api("branches/main")
     _require(
@@ -805,7 +808,7 @@ def main(argv):
         tag_object, approval = _tag_approval(sha)
         _accept(approval, sha)
         print(
-            "One-time signed 0.8.1 decision validated. Authenticated scan failures are unchanged."
+            "One-time signed 0.9.0 decision validated. Authenticated scan failures are unchanged."
         )
     with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
         output.write(f"exception={'false' if report['passed'] else 'true'}\n")
