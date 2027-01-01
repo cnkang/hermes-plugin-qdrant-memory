@@ -1,5 +1,9 @@
 # Security decision: SNYK-PYTHON-HTTPX-23352778 / CVE-2026-142228
 
+> Historical 0.8.1 decision. For read-only historical audits use a separate
+> checkout of v0.8.1 with its original checker. No earlier approval is valid
+> for the [0.9.0 request](httpx-090-risk.md).
+
 Status: **Runtime release BLOCKED** (rechecked 2026-12-17, Asia/Singapore)
 
 ## Advisory

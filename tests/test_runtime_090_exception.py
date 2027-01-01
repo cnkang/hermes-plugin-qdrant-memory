@@ -25,7 +25,7 @@ NAME = f"runtime-snyk-evidence-{CI}-1"
 def actual_policy(monkeypatch):
     """Import as the workflow does and isolate the test date."""
     monkeypatch.syspath_prepend(str(ROOT / "scripts"))
-    module = importlib.import_module("check_runtime_081_exception")
+    module = importlib.import_module("check_runtime_090_exception")
     monkeypatch.setattr(module, "EXPIRES", "2099-01-01T00:00:00Z")
     return module
 
@@ -97,13 +97,13 @@ class _Fixture:
                 "display_target_file_reported": True,
                 "exit_code": 1,
                 "dependency_count": 1,
-                "only_httpx_081_finding": True,
+                "only_httpx_090_finding": True,
                 "paths_sha256": [str(n) * 64],
             }
             for n, name in enumerate(policy.MANIFESTS, start=1)
         ]
         self.receipt = dict(
-            schema=2,
+            schema=3,
             repository=policy.REPO,
             event_name="push",
             ref="refs/heads/main",
@@ -251,9 +251,9 @@ def test_exact_approval_with_two_genuine_scans(policy):
     """Only the approved, complete failed workflow can satisfy this one-time rule."""
     e = _Fixture(policy)
     approval = e.payload()
-    assert approval["finding"] == policy.HTTPX_081_FINDING
-    assert approval["version"] == "0.8.1"
-    assert policy.NAMESPACE == "qdrant-memory-runtime-081-risk"
+    assert approval["finding"] == policy.HTTPX_090_FINDING
+    assert approval["version"] == "0.9.0"
+    assert policy.NAMESPACE == "qdrant-memory-runtime-090-risk"
     _accept(policy, e, approval)
 
 
@@ -313,7 +313,7 @@ def test_evidence_changes_fail_closed(policy, mutation):
             key, value = {
                 "manifest": ("manifest_sha256", "f" * 64),
                 "target": ("display_target_file_reported", False),
-                "more_findings": ("only_httpx_081_finding", False),
+                "more_findings": ("only_httpx_090_finding", False),
                 "new_path": ("paths_sha256", ["f" * 64]),
                 "exit_code": ("exit_code", 2),
             }[mutation]
@@ -351,6 +351,7 @@ def test_evidence_changes_fail_closed(policy, mutation):
     [
         ("repository", "owner/other"),
         ("version", "0.8.0"),
+        ("version", "0.8.1"),
         ("version", "0.8.2"),
         ("finding", {"id": "OTHER"}),
         ("expires_at", "2099-01-02T00:00:00Z"),
@@ -427,6 +428,52 @@ def test_real_detached_signature_binds_exact_bytes(policy, tmp_path):
     with pytest.raises(subprocess.CalledProcessError):
         policy._verify_signature({**original, "sha": "c" * 40}, sig, allowed)
 
+    legacy = tmp_path / "legacy.json"
+    legacy.write_bytes(doc.read_bytes())
+    subprocess.run(
+        [
+            "ssh-keygen",
+            "-Y",
+            "sign",
+            "-n",
+            "qdrant-memory-runtime-081-risk",
+            "-f",
+            str(key),
+            str(legacy),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    with pytest.raises(subprocess.CalledProcessError):
+        policy._verify_signature(original, legacy.with_suffix(".json.sig").read_text(), allowed)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Resolve Hermes compatibility revisions",
+        "Host pin compatibility (latest-stable, Python 3.11)",
+        "Behavior contracts (latest-stable, Python 3.11)",
+    ],
+)
+def test_hermes_checks_cannot_be_missing_or_skipped(policy, name):
+    """A dependency decision never authorizes missing Hermes coverage."""
+    jobs = _Fixture(policy).ci_jobs
+    jobs[name]["conclusion"] = "skipped"
+    with pytest.raises(policy.Denied, match="CI job"):
+        policy._require_ci(jobs)
+    del jobs[name]
+    with pytest.raises(policy.Denied, match="CI job"):
+        policy._require_ci(jobs)
+
+
+def test_previous_receipt_schema_is_rejected(policy):
+    """Even a relabelled legacy scan must fail before signature preparation."""
+    fixture = _Fixture(policy)
+    fixture.receipt["schema"] = 2
+    with pytest.raises(policy.Denied):
+        policy._receipt_paths(policy.canonical(fixture.receipt), SHA, CI, 1)
+
 
 def test_tag_annotation_never_authorizes_a_different_commit(policy):
     """A genuine protected tag can carry data only for its own exact commit."""
@@ -461,8 +508,8 @@ def test_tag_annotation_never_authorizes_a_different_commit(policy):
 def test_upload_rechecks_the_same_build_bytes(policy, tmp_path, monkeypatch, mutation):
     """A clean environment approval is not proof of artifact identity."""
     names = (
-        "hermes_plugin_qdrant_memory-0.8.1-py3-none-any.whl",
-        "hermes_plugin_qdrant_memory-0.8.1.tar.gz",
+        "hermes_plugin_qdrant_memory-0.9.0-py3-none-any.whl",
+        "hermes_plugin_qdrant_memory-0.9.0.tar.gz",
     )
     files = dict(zip(names, (b"candidate-wheel fixture", b"candidate-source fixture"), strict=True))
     archive = _archive(files)
@@ -543,13 +590,13 @@ def test_publication_workflow_keeps_existing_boundaries():
     build, publish = (workflow["jobs"][name] for name in ("build", "pypi"))
     assert build["if"] == "startsWith(github.ref, 'refs/tags/v')"
     assert build["permissions"]["actions"] == publish["permissions"]["actions"] == "read"
-    assert "python scripts/check_runtime_081_exception.py" in str(build["steps"])
+    assert "python scripts/check_runtime_090_exception.py" in str(build["steps"])
     assert "actions/attest-build-provenance@" in str(build["steps"])
     assert publish["needs"] == "build"
     assert publish["environment"] == "pypi"
     steps = publish["steps"]
     upload = next(i for i, step in enumerate(steps) if step.get("uses", "").startswith("pypa/"))
-    assert steps[upload - 1]["run"] == "python scripts/check_runtime_081_exception.py --upload"
+    assert steps[upload - 1]["run"] == "python scripts/check_runtime_090_exception.py --upload"
     assert steps[upload]["if"] == "steps.existing.outputs.exists != 'true'"
     assert steps[upload + 1]["run"] == "python scripts/check_pypi_release.py --require"
 
@@ -562,7 +609,7 @@ def test_checkout_must_match_protected_release_and_exact_version(policy, monkeyp
     project.write_text('[project]\nversion = "0.7.3"\n')
     with pytest.raises(policy.Denied, match="exact protected"):
         policy.checkout(api=lambda _: pytest.fail("network not needed for a wrong version"))
-    project.write_text('[project]\nversion = "0.8.1"\n')
+    project.write_text('[project]\nversion = "0.9.0"\n')
     branch = {"name": "main", "protected": True, "commit": {"sha": SHA}}
     assert policy.checkout(api={"branches/main": branch}.__getitem__) == SHA
     for changed in ({"protected": False}, {"commit": {"sha": "b" * 40}}, {"name": "candidate"}):
@@ -578,7 +625,7 @@ def test_preflight_uses_committed_inputs_even_with_a_dirty_worktree(
     monkeypatch.setattr(p, "ROOT", tmp_path)
     p.command(["git", "init", "-q", "--template="])
     inputs = {
-        "pyproject.toml": b'[project]\nversion = "0.8.1"\n',
+        "pyproject.toml": b'[project]\nversion = "0.9.0"\n',
         p.RISK_RECORD: b"committed risk explanation",
         p.SIGNERS: b"committed public signer",
         **{name: b"committed lock bytes" for name in p.MANIFESTS},
@@ -939,7 +986,7 @@ def test_public_audit_never_treats_redirects_or_outages_as_absence(
     policy, monkeypatch, code, target, absent
 ):
     """Read the exact official URL; only a 404 from that URL is not_observed."""
-    expected = "https://pypi.org/pypi/hermes-plugin-qdrant-memory/0.8.1/json"
+    expected = "https://pypi.org/pypi/hermes-plugin-qdrant-memory/0.9.0/json"
 
     class Opener:
         def open(self, url, *, timeout):
